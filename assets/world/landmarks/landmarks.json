@@ -11128,725 +11128,1172 @@
    "gpuBytes": 0
   },
   {
-   "id": "le_deck",
+   "id": "le_city_plaza",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    80,
-    240
+    14,
+    70
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    4982,
-    2160,
-    866
+    62916,
+    22642,
+    6162
    ],
    "materials": {
-    "le_deck_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_deck_wood": {
-     "colour": "le_deck_le_deck_wood_c",
-     "normal": "le_deck_le_deck_wood_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.392,
-     "metalness": 0.007,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "le_sector",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    80,
-    240
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    2052,
-    860,
-    328
-   ],
-   "materials": {
-    "le_sector_wood": {
-     "colour": "le_sector_le_sector_wood_c",
-     "normal": "le_sector_le_sector_wood_n",
-     "size": 1024,
-     "roughness": 0.575,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "le_sector_b",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    80,
-    240
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    2960,
-    1302,
-    540
-   ],
-   "materials": {
-    "le_sector_b_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_sector_b_wood": {
-     "colour": "le_sector_b_le_sector_b_wood_c",
-     "normal": "le_sector_b_le_sector_b_wood_n",
-     "size": 1024,
-     "roughness": 0.562,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "le_bridge_s",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    70,
-    200
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    3368,
-    1646,
-    746
-   ],
-   "materials": {
-    "le_bridge_s_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_bridge_s_wood": {
-     "colour": "le_bridge_s_le_bridge_s_wood_c",
-     "normal": "le_bridge_s_le_bridge_s_wood_n",
-     "size": 512,
-     "roughness": 0.72,
-     "metalness": 0.006,
-     "gpuBytes": 316864
-    }
-   },
-   "gpuBytes": 316864
-  },
-  {
-   "id": "le_bridge_l",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    80,
-    240
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    3764,
-    1828,
-    796
-   ],
-   "materials": {
-    "le_bridge_l_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_bridge_l_wood": {
-     "colour": "le_bridge_l_le_bridge_l_wood_c",
-     "normal": "le_bridge_l_le_bridge_l_wood_n",
-     "size": 1024,
-     "roughness": 0.674,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "le_stair",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    70,
-    220
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    722,
-    302,
-    108
-   ],
-   "materials": {
-    "le_stair_wood": {
-     "colour": "le_stair_le_stair_wood_c",
-     "normal": "le_stair_le_stair_wood_n",
-     "size": 1024,
-     "roughness": 0.589,
-     "metalness": 0.004,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "le_climb",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    70,
-    220
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    8826,
-    3713,
-    1409
-   ],
-   "materials": {
-    "le_climb_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_climb_root": {
-     "colour": "le_climb_le_climb_root_c",
-     "normal": "le_climb_le_climb_root_n",
-     "size": 1024,
-     "roughness": 0.424,
-     "metalness": 0.006,
-     "gpuBytes": 1252576
-    },
-    "le_climb_leaf": {
-     "colour": "le_climb_le_climb_leaf_c",
-     "normal": "le_climb_le_climb_leaf_n",
-     "size": 512,
-     "roughness": 0.698,
+     "roughness": 0.88,
      "metalness": 0,
-     "gpuBytes": 316864
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_climb_wood": {
-     "colour": "le_climb_le_climb_wood_c",
-     "normal": "le_climb_le_climb_wood_n",
-     "size": 512,
-     "roughness": 0.784,
-     "metalness": 0.004,
-     "gpuBytes": 316864
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1886304
+   "gpuBytes": 0
   },
   {
-   "id": "le_lift",
+   "id": "le_city_upper",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    60,
-    180
+    14,
+    70
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    5482,
-    2388,
-    972
+    13312,
+    5915,
+    1331
    ],
    "materials": {
-    "le_lift_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_lift_weave": {
-     "colour": "le_lift_le_lift_weave_c",
-     "normal": "le_lift_le_lift_weave_n",
-     "size": 512,
-     "roughness": 0.588,
-     "metalness": 0.002,
-     "gpuBytes": 316864
-    },
-    "le_lift_wood": {
-     "colour": "le_lift_le_lift_wood_c",
-     "normal": "le_lift_le_lift_wood_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.52,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1569440
+   "gpuBytes": 0
   },
   {
-   "id": "le_gantry",
+   "id": "le_city_low1",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    50,
-    150
+    14,
+    70
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    1080,
-    490,
-    200
+    12442,
+    4384,
+    1242
    ],
    "materials": {
-    "le_gantry_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_gantry_wood": {
-     "colour": "le_gantry_le_gantry_wood_c",
-     "normal": "le_gantry_le_gantry_wood_n",
-     "size": 512,
-     "roughness": 0.674,
-     "metalness": 0.005,
-     "gpuBytes": 316864
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 316864
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_mid",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    11122,
+    3986,
+    1112
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_n1",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    21832,
+    7806,
+    2162
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_n2",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    16466,
+    5911,
+    1644
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_n3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    15930,
+    5715,
+    1592
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_w1",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    16362,
+    6139,
+    1636
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_w2",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    15622,
+    6279,
+    1559
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_w3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    14470,
+    5886,
+    1441
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_low2",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    10138,
+    3634,
+    1012
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_low3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    24620,
+    8831,
+    2448
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_s1",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    13102,
+    5830,
+    1212
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_s2",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    15170,
+    5586,
+    1516
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_s3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    14374,
+    5716,
+    1431
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_range",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    23849,
+    8502,
+    2342
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_g1",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    25600,
+    9182,
+    2486
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_g2",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    26186,
+    9394,
+    2506
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_g3",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    22162,
+    7972,
+    2145
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_stair",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    16,
+    70
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    22083,
+    7938,
+    2196
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_city_glow",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    40,
+    160
+   ],
+   "shadow": -1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    3596,
+    1798,
+    899
+   ],
+   "materials": {
+    "le_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "le_hut",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    60,
-    180
+    18,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    8590,
-    3605,
-    1374
+    9338,
+    3319,
+    924
    ],
    "materials": {
-    "le_hut_weave": {
-     "colour": "le_hut_le_hut_weave_c",
-     "normal": "le_hut_le_hut_weave_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.566,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_hut_wood": {
-     "colour": "le_hut_le_hut_wood_c",
-     "normal": "le_hut_le_hut_wood_n",
-     "size": 512,
-     "roughness": 0.553,
-     "metalness": 0.003,
-     "gpuBytes": 316864
+    "le_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
     },
-    "le_hut_leaf": {
-     "colour": "le_hut_le_hut_leaf_c",
-     "normal": "le_hut_le_hut_leaf_n",
-     "size": 512,
-     "roughness": 0.297,
-     "metalness": 0.001,
-     "gpuBytes": 316864
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1886304
+   "gpuBytes": 0
+  },
+  {
+   "id": "le_hut_b",
+   "name": "LE-KORO",
+   "copies": true,
+   "lod": [
+    18,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    11992,
+    4250,
+    1183
+   ],
+   "materials": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "le_hut3",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    60,
-    180
+    18,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    11780,
-    4944,
-    1883
+    14568,
+    5202,
+    1439
    ],
    "materials": {
-    "le_hut3_weave": {
-     "colour": "le_hut3_le_hut3_weave_c",
-     "normal": "le_hut3_le_hut3_weave_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.621,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_hut3_wood": {
-     "colour": "le_hut3_le_hut3_wood_c",
-     "normal": "le_hut3_le_hut3_wood_n",
-     "size": 512,
-     "roughness": 0.595,
-     "metalness": 0.004,
-     "gpuBytes": 316864
+    "le_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
     },
-    "le_hut3_leaf": {
-     "colour": "le_hut3_le_hut3_leaf_c",
-     "normal": "le_hut3_le_hut3_leaf_n",
-     "size": 1024,
-     "roughness": 0.297,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 2822016
+   "gpuBytes": 0
   },
   {
    "id": "le_hut_hang",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    50,
-    150
+    18,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    5094,
-    2142,
-    816
+    7320,
+    2623,
+    719
    ],
    "materials": {
-    "le_hut_hang_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_hut_hang_weave": {
-     "colour": "le_hut_hang_le_hut_hang_weave_c",
-     "normal": "le_hut_hang_le_hut_hang_weave_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.584,
-     "metalness": 0.001,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_hut_hang_wood": {
-     "colour": "le_hut_hang_le_hut_hang_wood_c",
-     "normal": "le_hut_hang_le_hut_hang_wood_n",
-     "size": 512,
-     "roughness": 0.591,
-     "metalness": 0.003,
-     "gpuBytes": 316864
+    "le_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1569440
+   "gpuBytes": 0
   },
   {
    "id": "le_matau",
    "name": "TURAGA MATAU'S HOUSE",
    "copies": true,
    "lod": [
-    70,
-    200
+    20,
+    85
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    19776,
-    8303,
-    3162
+    37576,
+    13494,
+    3734
    ],
    "materials": {
-    "le_matau_weave": {
-     "colour": "le_matau_le_matau_weave_c",
-     "normal": "le_matau_le_matau_weave_n",
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
      "size": 1024,
-     "roughness": 0.661,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_matau_wood": {
-     "colour": "le_matau_le_matau_wood_c",
-     "normal": "le_matau_le_matau_wood_n",
-     "size": 512,
-     "roughness": 0.585,
-     "metalness": 0.003,
-     "gpuBytes": 316864
-    },
-    "le_matau_leaf": {
-     "colour": "le_matau_le_matau_leaf_c",
-     "normal": "le_matau_le_matau_leaf_n",
-     "size": 1024,
-     "roughness": 0.297,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
-    },
-    "le_matau_mask": {
-     "colour": "le_matau_le_matau_mask_c",
-     "normal": "le_matau_le_matau_mask_n",
-     "size": 1024,
-     "roughness": 0.529,
-     "metalness": 0.002,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 4074592
-  },
-  {
-   "id": "le_rail",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    25,
-    70
-   ],
-   "shadow": -1,
-   "far": 140,
-   "mound": false,
-   "tris": [
-    716,
-    354,
-    173
-   ],
-   "materials": {
-    "le_rail_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_rail_wood": {
-     "colour": "le_rail_le_rail_wood_c",
-     "normal": "le_rail_le_rail_wood_n",
-     "size": 256,
-     "roughness": 0.484,
-     "metalness": 0.001,
-     "gpuBytes": 80192
-    }
-   },
-   "gpuBytes": 80192
-  },
-  {
-   "id": "le_stair_rail",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    25,
-    70
-   ],
-   "shadow": -1,
-   "far": 140,
-   "mound": false,
-   "tris": [
-    756,
-    374,
-    183
-   ],
-   "materials": {
-    "le_stair_rail_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_stair_rail_wood": {
-     "colour": "le_stair_rail_le_stair_rail_wood_c",
-     "normal": "le_stair_rail_le_stair_rail_wood_n",
-     "size": 256,
-     "roughness": 0.416,
-     "metalness": 0.001,
-     "gpuBytes": 80192
-    }
-   },
-   "gpuBytes": 80192
-  },
-  {
-   "id": "le_lantern",
-   "name": "LE-KORO",
-   "copies": true,
-   "lod": [
-    30,
-    90
-   ],
-   "shadow": 2,
-   "far": 170,
-   "mound": false,
-   "tris": [
-    520,
-    260,
-    145
-   ],
-   "materials": {
-    "le_lantern_rope": {
-     "factor": [
-      0.56,
-      0.45,
-      0.3
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_lantern_glow": {
+    "le_glow": {
      "factor": [
       1,
-      0.86,
-      0.45
+      1,
+      1
      ],
-     "roughness": 0.6000000238418579,
-     "metalness": 0,
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
      "unlit": true
     },
-    "le_lantern_wood": {
-     "colour": "le_lantern_le_lantern_wood_c",
-     "normal": "le_lantern_le_lantern_wood_n",
-     "size": 256,
-     "roughness": 0.307,
-     "metalness": 0.003,
-     "gpuBytes": 80192
-    },
-    "le_lantern_weave": {
-     "colour": "le_lantern_le_lantern_weave_c",
-     "normal": "le_lantern_le_lantern_weave_n",
-     "size": 256,
-     "roughness": 0.773,
-     "metalness": 0.005,
-     "gpuBytes": 80192
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 160384
+   "gpuBytes": 0
   },
   {
-   "id": "le_drums",
+   "id": "le_lift_cage",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
     30,
-    90
+    110
    ],
-   "shadow": 2,
-   "far": 170,
+   "shadow": -1,
+   "far": 5000,
    "mound": false,
+   "moves": "cage",
    "tris": [
-    1348,
-    586,
-    346
+    5118,
+    2289,
+    511
    ],
    "materials": {
-    "le_drums_rope": {
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
+    },
+    "le_plain": {
      "factor": [
-      0.56,
-      0.45,
-      0.3
+      1,
+      1,
+      1
      ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "le_drums_wood": {
-     "colour": "le_drums_le_drums_wood_c",
-     "normal": "le_drums_le_drums_wood_n",
-     "size": 512,
-     "roughness": 0.738,
-     "metalness": 0.003,
-     "gpuBytes": 316864
-    },
-    "le_drums_weave": {
-     "colour": "le_drums_le_drums_weave_c",
-     "normal": "le_drums_le_drums_weave_n",
-     "size": 256,
-     "roughness": 0.508,
-     "metalness": 0.002,
-     "gpuBytes": 80192
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 397056
+   "gpuBytes": 0
   },
   {
-   "id": "le_perch",
+   "id": "le_lift_rope",
    "name": "LE-KORO",
    "copies": true,
    "lod": [
-    35,
-    100
+    30,
+    110
    ],
-   "shadow": 2,
-   "far": 200,
+   "shadow": -1,
+   "far": 5000,
    "mound": false,
+   "moves": "liftrope",
    "tris": [
-    824,
-    332,
-    115
+    14,
+    14,
+    14
    ],
    "materials": {
-    "le_perch_wood": {
-     "colour": "le_perch_le_perch_wood_c",
-     "normal": "le_perch_le_perch_wood_n",
-     "size": 512,
-     "roughness": 0.68,
-     "metalness": 0.004,
-     "gpuBytes": 316864
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
-    "le_perch_weave": {
-     "colour": "le_perch_le_perch_weave_c",
-     "normal": "le_perch_le_perch_weave_n",
-     "size": 256,
-     "roughness": 0.53,
-     "metalness": 0.002,
-     "gpuBytes": 80192
+    "le_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 397056
+   "gpuBytes": 0
   },
   {
    "id": "le_vines",
@@ -11871,593 +12318,1384 @@
      "size": 512,
      "roughness": 0.698,
      "metalness": 0,
-     "gpuBytes": 316864
+     "gpuBytes": 174848
     }
    },
-   "gpuBytes": 316864
+   "gpuBytes": 174848
   },
   {
-   "id": "ga_pad_a",
+   "id": "ga_city_square",
    "name": "GA-KORO",
    "copies": true,
    "lod": [
-    100,
-    300
+    14,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
-   "sink": 0.45,
    "tris": [
-    8768,
-    3682,
-    1391
+    72693,
+    26057,
+    7175
    ],
    "materials": {
-    "ga_pad_a_pad": {
-     "colour": "ga_pad_a_ga_pad_a_pad_c",
-     "normal": "ga_pad_a_ga_pad_a_pad_n",
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
      "size": 1024,
-     "roughness": 0.864,
-     "metalness": 0.019,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "ga_pad_b",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    90,
-    260
-   ],
-   "shadow": 2,
-   "mound": false,
-   "sink": 0.45,
-   "tris": [
-    6944,
-    2916,
-    1100
-   ],
-   "materials": {
-    "ga_pad_b_pad": {
-     "colour": "ga_pad_b_ga_pad_b_pad_c",
-     "normal": "ga_pad_b_ga_pad_b_pad_n",
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.867,
-     "metalness": 0.016,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "ga_pad_c",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    90,
-    260
-   ],
-   "shadow": 2,
-   "mound": false,
-   "sink": 0.45,
-   "tris": [
-    5328,
-    2237,
-    837
-   ],
-   "materials": {
-    "ga_pad_c_pad": {
-     "colour": "ga_pad_c_ga_pad_c_pad_c",
-     "normal": "ga_pad_c_ga_pad_c_pad_n",
-     "size": 1024,
-     "roughness": 0.867,
-     "metalness": 0.014,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "ga_pad_d",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    90,
-    260
-   ],
-   "shadow": 2,
-   "mound": false,
-   "sink": 0.45,
-   "tris": [
-    6312,
-    2651,
-    990
-   ],
-   "materials": {
-    "ga_pad_d_pad": {
-     "colour": "ga_pad_d_ga_pad_d_pad_c",
-     "normal": "ga_pad_d_ga_pad_d_pad_n",
-     "size": 1024,
-     "roughness": 0.85,
-     "metalness": 0.027,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "ga_hut_a",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    60,
-    180
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    9492,
-    5432,
-    3612
-   ],
-   "materials": {
-    "ga_hut_a_void": {
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
      "factor": [
-      0,
-      0,
-      0
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_shore",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    22649,
+    8186,
+    2260
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_field",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    49602,
+    17777,
+    4632
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_nokama",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    16243,
+    5826,
+    1611
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_w1",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    17616,
+    6324,
+    1750
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_w2",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    18274,
+    6577,
+    1821
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_w3",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    15202,
+    5532,
+    1498
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_w4",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    6753,
+    2529,
+    709
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_w5",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    13175,
+    4862,
+    1310
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_n1",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    21639,
+    7734,
+    2158
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_n2",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    11588,
+    4162,
+    1146
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_n3",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    12597,
+    4634,
+    1255
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_n4",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    7094,
+    2614,
+    756
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_n5",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    15905,
+    5814,
+    1589
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_watch",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    5546,
+    1995,
+    554
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_e1",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    12804,
+    4639,
+    1273
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_e2",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    11352,
+    4168,
+    1114
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_e3",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    14,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    24808,
+    8982,
+    2463
+   ],
+   "materials": {
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_city_glow",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    40,
+    160
+   ],
+   "shadow": -1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    5760,
+    2880,
+    1428
+   ],
+   "materials": {
+    "ga_glow": {
+     "factor": [
+      1,
+      1,
+      1
      ],
      "roughness": 1,
-     "metalness": 0,
+     "metalness": 1,
+     "tones": 2.4,
      "unlit": true
-    },
-    "ga_hut_a_pad": {
-     "colour": "ga_hut_a_ga_hut_a_pad_c",
-     "normal": "ga_hut_a_ga_hut_a_pad_n",
-     "size": 1024,
-     "roughness": 0.802,
-     "metalness": 0.05,
-     "gpuBytes": 1252576
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_hut",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    18,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    23289,
+    8366,
+    2622
+   ],
+   "materials": {
+    "ga_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "ga_hut_b",
    "name": "GA-KORO",
    "copies": true,
    "lod": [
-    60,
-    180
+    18,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    7692,
-    4676,
-    3324
+    20870,
+    7491,
+    2304
    ],
    "materials": {
-    "ga_hut_b_void": {
+    "ga_glow": {
      "factor": [
-      0,
-      0,
-      0
+      1,
+      1,
+      1
      ],
      "roughness": 1,
-     "metalness": 0,
+     "metalness": 1,
+     "tones": 2.4,
      "unlit": true
     },
-    "ga_hut_b_pad": {
-     "colour": "ga_hut_b_ga_hut_b_pad_c",
-     "normal": "ga_hut_b_ga_hut_b_pad_n",
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.807,
-     "metalness": 0.048,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
   },
   {
-   "id": "ga_hut_c",
+   "id": "ga_hut3",
    "name": "GA-KORO",
    "copies": true,
    "lod": [
-    60,
-    180
+    18,
+    75
    ],
-   "shadow": 2,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    7692,
-    4676,
-    3324
+    33073,
+    11894,
+    3411
    ],
    "materials": {
-    "ga_hut_c_void": {
+    "ga_glow": {
      "factor": [
-      0,
-      0,
-      0
+      1,
+      1,
+      1
      ],
      "roughness": 1,
-     "metalness": 0,
+     "metalness": 1,
+     "tones": 2.4,
      "unlit": true
     },
-    "ga_hut_c_pad": {
-     "colour": "ga_hut_c_ga_hut_c_pad_c",
-     "normal": "ga_hut_c_ga_hut_c_pad_n",
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.81,
-     "metalness": 0.045,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_hut_w",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    18,
+    75
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    13792,
+    4956,
+    1378
+   ],
+   "materials": {
+    "ga_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_watch",
+   "name": "GA-KORO TELESCOPE",
+   "copies": true,
+   "lod": [
+    18,
+    80
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    27229,
+    9772,
+    3070
+   ],
+   "materials": {
+    "ga_glow": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 1,
+     "metalness": 1,
+     "tones": 2.4,
+     "unlit": true
+    },
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "ga_nokama",
    "name": "TURAGA NOKAMA'S HOUSE",
    "copies": true,
    "lod": [
-    70,
-    200
+    20,
+    85
    ],
-   "shadow": 0,
+   "shadow": 1,
+   "far": 5000,
    "mound": false,
    "tris": [
-    24939,
-    13579,
-    8454
+    72386,
+    25978,
+    7236
    ],
    "materials": {
-    "ga_nokama_void": {
+    "ga_glow": {
      "factor": [
-      0,
-      0,
-      0
+      1,
+      1,
+      1
      ],
      "roughness": 1,
-     "metalness": 0,
+     "metalness": 1,
+     "tones": 2.4,
      "unlit": true
     },
-    "ga_nokama_back": {
-     "factor": [
-      0.07,
-      0.17,
-      0.02
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "ga_nokama_rope": {
-     "factor": [
-      0.55,
-      0.47,
-      0.33
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "ga_nokama_pad": {
-     "colour": "ga_nokama_ga_nokama_pad_c",
-     "normal": "ga_nokama_ga_nokama_pad_n",
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.758,
-     "metalness": 0.073,
-     "gpuBytes": 1252576
-    },
-    "ga_nokama_wood": {
-     "colour": "ga_nokama_ga_nokama_wood_c",
-     "normal": "ga_nokama_ga_nokama_wood_n",
-     "size": 1024,
-     "roughness": 0.839,
-     "metalness": 0.025,
-     "gpuBytes": 1252576
-    },
-    "ga_nokama_mask": {
-     "colour": "ga_nokama_ga_nokama_mask_c",
-     "normal": "ga_nokama_ga_nokama_mask_n",
-     "size": 1024,
-     "roughness": 0.852,
-     "metalness": 0.005,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 3757728
-  },
-  {
-   "id": "ga_gate",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    80,
-    240
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    19709,
-    8627,
-    3630
-   ],
-   "materials": {
-    "ga_gate_gem": {
-     "factor": [
-      0.05,
-      0.32,
-      0.85
-     ],
-     "roughness": 0.20000000298023224,
-     "metalness": 0
-    },
-    "ga_gate_rope": {
-     "factor": [
-      0.55,
-      0.47,
-      0.33
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "ga_gate_stone": {
-     "colour": "ga_gate_ga_gate_stone_c",
-     "normal": "ga_gate_ga_gate_stone_n",
-     "size": 1024,
-     "roughness": 0.858,
-     "metalness": 0.012,
-     "gpuBytes": 1252576
-    },
-    "ga_gate_mask": {
-     "colour": "ga_gate_ga_gate_mask_c",
-     "normal": "ga_gate_ga_gate_mask_n",
-     "size": 1024,
-     "roughness": 0.847,
-     "metalness": 0.021,
-     "gpuBytes": 1252576
-    },
-    "ga_gate_wood": {
-     "colour": "ga_gate_ga_gate_wood_c",
-     "normal": "ga_gate_ga_gate_wood_n",
-     "size": 512,
-     "roughness": 0.863,
-     "metalness": 0.003,
-     "gpuBytes": 316864
-    },
-    "ga_gate_root": {
-     "colour": "ga_gate_ga_gate_root_c",
-     "normal": "ga_gate_ga_gate_root_n",
-     "size": 512,
-     "roughness": 0.859,
-     "metalness": 0.012,
-     "gpuBytes": 316864
-    },
-    "ga_gate_leaf": {
-     "colour": "ga_gate_ga_gate_leaf_c",
-     "normal": "ga_gate_ga_gate_leaf_n",
-     "size": 512,
-     "roughness": 0.854,
-     "metalness": 0.011,
-     "gpuBytes": 316864
-    }
-   },
-   "gpuBytes": 3455744
-  },
-  {
-   "id": "ga_hut_t",
-   "name": "GA-KORO TELESCOPE",
-   "copies": true,
-   "lod": [
-    60,
-    180
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    13012,
-    6928,
-    4640
-   ],
-   "materials": {
-    "ga_hut_t_void": {
-     "factor": [
-      0,
-      0,
-      0
-     ],
-     "roughness": 1,
+     "roughness": 0.88,
      "metalness": 0,
-     "unlit": true
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
     },
-    "ga_hut_t_glow": {
+    "ga_plain": {
      "factor": [
-      0.08,
-      0.62,
-      0.22
+      1,
+      1,
+      1
      ],
-     "roughness": 0.25,
+     "roughness": 0.85,
      "metalness": 0,
-     "unlit": true
-    },
-    "ga_hut_t_pad": {
-     "colour": "ga_hut_t_ga_hut_t_pad_c",
-     "normal": "ga_hut_t_ga_hut_t_pad_n",
-     "size": 1024,
-     "roughness": 0.81,
-     "metalness": 0.049,
-     "gpuBytes": 1252576
-    },
-    "ga_hut_t_root": {
-     "colour": "ga_hut_t_ga_hut_t_root_c",
-     "normal": "ga_hut_t_ga_hut_t_root_n",
-     "size": 1024,
-     "roughness": 0.813,
-     "metalness": 0.018,
-     "gpuBytes": 1252576
+     "tones": 2.4
     }
    },
-   "gpuBytes": 2505152
-  },
-  {
-   "id": "ga_stalk",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    60,
-    180
-   ],
-   "shadow": 2,
-   "mound": false,
-   "tris": [
-    1668,
-    700,
-    266
-   ],
-   "materials": {
-    "ga_stalk_pad": {
-     "colour": "ga_stalk_ga_stalk_pad_c",
-     "normal": "ga_stalk_ga_stalk_pad_n",
-     "size": 1024,
-     "roughness": 0.852,
-     "metalness": 0.022,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
   },
   {
    "id": "ga_wheel",
    "name": "GA-KORO",
    "copies": true,
    "lod": [
-    35,
-    100
+    30,
+    95
    ],
-   "shadow": 2,
-   "far": 200,
+   "shadow": 1,
+   "far": 260,
    "mound": false,
    "tris": [
-    1442,
-    606,
-    208
+    6064,
+    2183,
+    601
    ],
    "materials": {
-    "ga_wheel_rope": {
-     "factor": [
-      0.55,
-      0.47,
-      0.33
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "ga_wheel_wood": {
-     "colour": "ga_wheel_ga_wheel_wood_c",
-     "normal": "ga_wheel_ga_wheel_wood_n",
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.829,
-     "metalness": 0.033,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
   },
   {
    "id": "ga_canoe",
    "name": "GA-KORO",
    "copies": true,
    "lod": [
-    30,
-    90
-   ],
-   "shadow": 2,
-   "far": 160,
-   "mound": false,
-   "tris": [
-    844,
-    354,
-    133
-   ],
-   "materials": {
-    "ga_canoe_wood": {
-     "colour": "ga_canoe_ga_canoe_wood_c",
-     "normal": "ga_canoe_ga_canoe_wood_n",
-     "size": 512,
-     "roughness": 0.85,
-     "metalness": 0.021,
-     "gpuBytes": 316864
-    }
-   },
-   "gpuBytes": 316864
-  },
-  {
-   "id": "ga_walk",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    30,
-    90
-   ],
-   "shadow": 2,
-   "far": 260,
-   "mound": false,
-   "tris": [
-    132,
-    54,
-    11
-   ],
-   "materials": {
-    "ga_walk_wood": {
-     "colour": "ga_walk_ga_walk_wood_c",
-     "normal": "ga_walk_ga_walk_wood_n",
-     "size": 1024,
-     "roughness": 0.855,
-     "metalness": 0.01,
-     "gpuBytes": 1252576
-    }
-   },
-   "gpuBytes": 1252576
-  },
-  {
-   "id": "ga_posts",
-   "name": "GA-KORO",
-   "copies": true,
-   "lod": [
-    25,
+    20,
     70
    ],
-   "shadow": 2,
-   "far": 150,
+   "shadow": 1,
+   "far": 200,
    "mound": false,
    "tris": [
-    2080,
-    911,
-    375
+    2158,
+    775,
+    215
    ],
    "materials": {
-    "ga_posts_rope": {
-     "factor": [
-      0.55,
-      0.47,
-      0.33
-     ],
-     "roughness": 0.8999999761581421,
-     "metalness": 0
-    },
-    "ga_posts_wood": {
-     "colour": "ga_posts_ga_posts_wood_c",
-     "normal": "ga_posts_ga_posts_wood_n",
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
      "size": 1024,
-     "roughness": 0.836,
-     "metalness": 0.027,
-     "gpuBytes": 1252576
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
     }
    },
-   "gpuBytes": 1252576
+   "gpuBytes": 0
+  },
+  {
+   "id": "ga_gate",
+   "name": "GA-KORO",
+   "copies": true,
+   "lod": [
+    28,
+    110
+   ],
+   "shadow": 1,
+   "far": 5000,
+   "mound": false,
+   "tris": [
+    39080,
+    14066,
+    3859
+   ],
+   "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "po_slab": {
+     "colour": "mason_po_slab_c",
+     "normal": "mason_po_slab_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_slab",
+     "tones": 2.4,
+     "tri": 4,
+     "bump": 0.9,
+     "tint": [
+      1.1,
+      0.96,
+      0.84
+     ]
+    },
+    "ga_plain": {
+     "factor": [
+      1,
+      1,
+      1
+     ],
+     "roughness": 0.85,
+     "metalness": 0,
+     "tones": 2.4
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "ga_lily",

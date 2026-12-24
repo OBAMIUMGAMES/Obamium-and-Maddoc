@@ -55,6 +55,7 @@ class Site:
         self.holes = []                            # where the ground is cut away for a mouth: boxes like `box`, with the height under which it is gone
         self.lights = []                           # lamps under the ground: [x, y, z, reach] (what lights a body there)
         self.floor = None                          # a deep site's floor height (where its walks begin)
+        self.lift = None                           # a cage that carries bodies between storeys (src/js/world/lift.js)
         self.trees = []                            # trees it plants that are the island's own (06_scatter.py places them with the rest)
 
     def piece(self, model, x, z, y, yaw, scale=1.0, pitch=0.0, sz=1.0, air=False):
@@ -104,7 +105,7 @@ class Site:
                 **({'climbs': self.climbs} if self.climbs else {}),
                 **({'cave': self.cave} if self.cave else {}), **({'mouths': self.mouths} if self.mouths else {}), **({'holes': self.holes} if self.holes else {}),
                 **({'lights': [[round(float(v), 1) for v in l] for l in self.lights]} if self.lights else {}), **({'floor': self.floor} if self.floor is not None else {}),
-                **({'trees': self.trees} if self.trees else {}),
+                **({'trees': self.trees} if self.trees else {}), **({'lift': self.lift} if self.lift else {}),
                 'pieces': self.pieces, 'obstacles': self.obstacles, 'decks': self.decks}
 
 
@@ -135,7 +136,7 @@ def local(x, z, yaw, lx, lz):
 # The huts' measures are Ta-Koro's in every Koro (the owner: "use the ta koro dimensions as standard both for the turaga hut and
 # matoran huts"; design/mata-nui/HUT_SIZES.md): a Matoran's hut 8.5 m wide with a door of 1.7 by 2.7 m or 6.3 m with one of 1.45
 # by 2.35, 5.4 to 6.7 m high; a Turaga's 18.5 by 11 m, 9.6 m high. What the older villages' baked huts are drawn times to be so:
-HUT_K = {'ga_hut_a': 1.0, 'ga_hut_t': 1.0, 'ga_hut_b': 1.12, 'ga_hut_c': 1.2, 'ga_nokama': 1.2, 'le_hut': 1.15, 'le_hut3': 1.15, 'le_matau': 1.4}
+HUT_K = {'ga_hut_a': 1.0, 'ga_hut_t': 1.0, 'ga_hut_b': 1.12, 'ga_hut_c': 1.2, 'ga_nokama': 1.2}
 
 
 def ta_koro(h, placed):
@@ -272,198 +273,96 @@ def ta_koro(h, placed):
 
 def ga_koro(h, placed):
     """
-    The village on its floating leaves (bible 5.2; kits/kit_koro_ga.py). Its ground is water: layout.SITES gives
-    200 by 180 m of Naho Bay, which the terrain step keeps deep enough. One great pad in the middle to fight on,
-    six round it, six more beyond, leaf walkways between them, and one walkway to the gate on the beach
-    ("with one connecting to a gate on the beach"). The plan is this project's: no source gives one.
+    The village on its lily pads (design/mata-nui/GA_KORO_CITY.md): eighteen leaves on Naho Bay, some afloat, some raised on their
+    stalks, each at a height of its own; great leaves and boardwalks between them; the square with the Suva and south of it the walkway
+    to the stone gate on the beach; over a causeway the Kolhii field; Turaga Nokama's leaf; the watch leaf with the one telescope; the
+    boats. Its plan is tools/landmarks/ga/ga_plan.py's (data/ga_koro_plan.json), what stands about on it ga_city.py's
+    (data/ga_koro_things.json), its pieces `lm/ga_<piece>`.
+
+    The plan's frame: x east, y north, z over the square's leaf; angles from east, a quarter turn north; its 0 the site's middle.
     """
-    WALK_W, WALK_PITCH, RIM_L = 6.0, 7.0, 3.0                        # (kits/kit_koro_ga.py's own: keep them in step)
-    DECK = 0.6                                                        # the leaves' tops above the sea
+    here = os.path.dirname(os.path.abspath(__file__))
+    P, things = (json.load(open(os.path.join(here, 'data', f'ga_koro_{n}.json'))) for n in ('plan', 'things'))
     rng = np.random.default_rng(SEED + 2)
     cx, cz = placed['sites']['ga_koro']
+    if np.hypot(cx - P['at'][0], cz - P['at'][1]) > 0.2:
+        raise SystemExit(f"ga_koro: its plan was drawn round {P['at']}, the site stands at {(cx, cz)}")
     site = Site('ga_koro', (cx, cz), 200)
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-    pol = lambda a, d: (cx + np.cos(a) * d, cz + np.sin(a) * d)
+    at = lambda q: np.array([cx + q[0], cz - q[1]])
+    deg = np.radians
+    D_ = lambda a: np.array([np.cos(a), np.sin(a)])                    # (a direction in the plan's frame)
+    lv = lambda z: round(P['y0'] + z, 2)
+    rp = lambda q: [round(float(v), 2) for v in at(q)]
+    pt = lambda q, z: {'x': rp(q)[0], 'y': lv(z), 'z': rp(q)[1]}
+    pads = P['pads']
 
-    # the way to the beach: of the directions within 50 degrees of the beach's middle, the one where dry sand is nearest
-    beach = W.map_to_world(*next(b['at'] for b in L.BEACHES if b['id'] == 'ga_beach'))
-    a_beach = float(np.arctan2(beach[1] - cz, beach[0] - cx))
+    def put(name, q, z, yaw=0.0, **k):
+        w = at(q)
+        site.piece(f'lm/ga_{name}', w[0], w[1], lv(z), yaw, **k)
 
-    def dry_at(a):
-        d = np.arange(40.0, 320.0, 1.0)
-        hh = F.sample(h, cx + np.cos(a) * d, cz + np.sin(a) * d)
-        return float(d[np.argmax(hh > DECK)]) if (hh > DECK).any() else 1e9
-    a0 = min(np.radians(np.arange(-50, 51, 2.0)) + a_beach, key=dry_at)
-    d_shore = dry_at(a0)
-    u = np.array([np.cos(a0), np.sin(a0)])
-    site.way_out = (u[0], u[1])
+    def solid(q, r, z0, z1):
+        w = at(q)
+        site.circle(w[0], w[1], r, lv(z1), foot=lv(z0))
 
-    # ---- the pads ----
-    pads = [{'m': 'pad_a', 'r': 22.0, 'at': (cx, cz), 'ring': 0}]
-    # (leaves grow where they will: no pad stands exactly on the ring or the spoke a compass would give it)
-    for k in range(6):
-        pads.append({'m': 'pad_b', 'r': 15.0, 'at': pol(a0 + k * np.pi / 3 + (rng.uniform(-0.1, 0.1) if k else 0.0), 44.0 + rng.uniform(-1.5, 4.0)), 'ring': 1})
-    for k in range(6):
-        big = k % 2 == 0
-        pads.append({'m': 'pad_c' if big else 'pad_d', 'r': 12.0 if big else 9.5, 'at': pol(a0 + np.pi / 6 + k * np.pi / 3 + rng.uniform(-0.13, 0.13), (82.0 if big else 78.0) + rng.uniform(-5.0, 4.0)), 'ring': 2})
-    # a leaf floats where there is water under all of it
-    def afloat(p):
-        t = np.linspace(0, 2 * np.pi, 24, endpoint=False)
-        xs = np.concatenate([[p['at'][0]], p['at'][0] + np.cos(t) * (p['r'] + 1.5)]); zs = np.concatenate([[p['at'][1]], p['at'][1] + np.sin(t) * (p['r'] + 1.5)])
-        return float(F.sample(h, xs, zs).max()) < -0.3              # (its lip goes 0.15 m under the water)
-    pads = [p for p in pads if afloat(p)]
-    # the leaves at different levels (the owner, after MNOG): the outer ring's lesser leaves (pad_d) stand raised on
-    # their stalks, each at its own height; the rest float
-    for i, p in enumerate(pads):
-        p['i'], p['ways'] = i, []
-        p['top'] = DECK
-    # ---- the walkways' pairs: every pad to its neighbours ----
-    walks = []
-
-    def join(p, q):
-        d = np.hypot(q['at'][0] - p['at'][0], q['at'][1] - p['at'][1])
-        if any({w[0]['i'], w[1]['i']} == {p['i'], q['i']} for w in walks):
-            return
-        walks.append((p, q, d))
-    for p in pads:
-        for q in pads:
-            if p['i'] >= q['i']:
-                continue
-            d = np.hypot(q['at'][0] - p['at'][0], q['at'][1] - p['at'][1])
-            gap = d - p['r'] - q['r']
-            if (p['ring'] == 0 and q['ring'] == 1) or (p['ring'] == 1 and q['ring'] == 1 and gap < 24.0) or (p['ring'] == 1 and q['ring'] == 2 and gap < 30.0):
-                join(p, q)
-    # the leaves at different levels (the owner, after MNOG): the great leaf floats; round it some float and some
-    # stand raised on stalks, each at its own height, higher the farther out; the highest of all (the owner's
-    # reference: a leaf over the others, its hut's roof holed for the telescope) a ring-2 leaf. Then each walkway is
-    # held to a pitch a body walks up (PITCH): where two leaves' heights differ more than their gap allows, the
-    # higher comes down.
-    PITCH = 0.45
-    OUT, IN, RAMP = 0.7, 1.4, 2.8                                     # (a walkway's landing over a rim, m out and in; its ramp on the leaf: lay)
-    LV1 = [0.0, 2.6, 0.0, 3.6, 1.4, 0.0]
-    LV2 = {'pad_c': [5.8, 0.0, 10.5], 'pad_d': [3.8, 7.2, 4.6]}
-    n1, n2 = 0, {'pad_c': 0, 'pad_d': 0}
-    for p in pads:
-        if p['ring'] == 1:
-            p['top'] = DECK + LV1[n1 % 6]; n1 += 1
-        elif p['ring'] == 2:
-            p['top'] = DECK + LV2[p['m']][n2[p['m']] % 3]; n2[p['m']] += 1
-    for _ in range(30):
-        for p, q, d in walks:
-            gap = max(d - p['r'] - q['r'] - 2 * OUT, 1.0)               # (the span's own length: lay)
-            hi, lo = (p, q) if p['top'] > q['top'] else (q, p)
-            if hi['top'] - lo['top'] > PITCH * gap + 1e-6:
-                hi['top'] = round(lo['top'] + PITCH * gap, 2)
-    scope_pad = max(pads, key=lambda p: (p['ring'] == 2, p['top']))
-    others = max(p['top'] for p in pads if p is not scope_pad)
-    if scope_pad['top'] <= others + 1.0:
-        print('ga_koro: the telescope leaf is not over the others:', scope_pad['top'], others)
-    raised = sum(1 for p in pads if p['top'] > DECK)
-    GA_PADS, GA_RIM = {}, {}
-    gp = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'ga_pads.json')
-    if os.path.exists(gp):
-        gd = json.load(open(gp))
-        GA_PADS = {k: v['outline'] for k, v in gd.items()}
-        GA_RIM = {k: (v['rim']['r0'], np.array([[-900 if c is None else c for c in row] for row in v['rim']['cm']]) / 100.0) for k, v in gd.items()}
-
-    def leaf(p, x, z):
-        """How high the leaf `p` stands over its own level at (x, z), read off the model (tools/landmarks/ga_rims.py)."""
-        r0, cm = GA_RIM[p['m']]
-        c_, s_, dx, dz = np.cos(p['yaw']), np.sin(p['yaw']), x - p['at'][0], z - p['at'][1]
-        bx, by = dx * c_ - dz * s_, -dx * s_ - dz * c_
-        a, k = np.degrees(np.arctan2(by, bx)) % 360.0, (np.hypot(bx, by) - r0) / 0.2
-        i0, k0 = int(a), int(np.floor(k))
-        if k0 >= cm.shape[1] - 1:
-            return -9.0
-        k0 = max(k0, 0)
-        return float(max(cm[i % 360, j] for i in (i0, i0 + 1) for j in (k0, k0 + 1)))
-    for i, p in enumerate(pads):
-        p['yaw'] = rng.uniform(0, 6.28)
-        site.piece(f"lm/ga_{p['m']}", p['at'][0], p['at'][1], p['top'], p['yaw'])      # (village_ga.py: veined, its rim curled)
-        # no rail: a body walks off a pad's edge into the bay (the owner: "if I want to I want to be able to jump off
-        # from everywhere"); the rim's curl is a 0.35 m lip, under a step
-        ol = GA_PADS.get(p['m'])
-        if ol:                                                        # (the leaf's own outline, village_ga.py: its rim wanders)
-            c_, s_ = np.cos(p['yaw']), np.sin(p['yaw'])
-            pts_ = [[round(p['at'][0] + bx * c_ - by * s_, 2), round(p['at'][1] - bx * s_ - by * c_, 2)] for bx, by in ol]
-            site.decks.append({'shape': 'poly', 'outline': pts_, 'top': p['top'], 'rail': False, 'id': f'ga_pad_{i}'})
+    # ---- the leaves with their stalks, all that stands on them, the houses ----
+    # (ga_pieces.py's domes, a little inside their thatch: keep them in step)
+    DOMES = {'hut': [(0, 0, 4.0, 5.7)], 'hut_b': [(-.9, 0, 3.4, 5.4), (2.45, -.95, 2.4, 3.7)], 'hut3': [(0, 0, 3.95, 6.0), (3.75, -1.2, 2.5, 3.9), (-3.6, -1.5, 2.25, 3.3)], 'hut_w': [(0, 0, 3.95, 5.5)], 'watch': [(0, 0, 4.1, 5.0)],
+             'nokama': [(0, 0, 5.0, 9.4), (5.6, -.5, 3.35, 5.8), (-5.5, -.7, 3.2, 5.3), (-2.6, -4.3, 2.95, 4.9), (3.0, -4.2, 2.75, 4.4)]}
+    # (the posts before a door: how far out, how far to each side, how thick)
+    PORCH = {'hut': (4.45, 1.38, .17), 'hut_b': (3.95, 1.25, .17), 'hut3': (4.45, 1.38, .17), 'hut_w': (4.45, 1.38, .17), 'watch': (4.65, 1.38, .17), 'nokama': (5.5, 1.78, .17)}
+    put('city_glow', (0, 0), 0.0)
+    for name, d in pads.items():
+        put(f'city_{name}', (0, 0), 0.0)
+        # no rail: a body walks off a leaf's edge into the bay (the owner: "if I want to I want to be able to jump off from everywhere")
+        site.decks.append({'shape': 'poly', 'outline': [rp(q) for q in things['outlines'][name]], 'top': lv(d['z']), 'rail': False, 'thick': 0.5, 'id': f'ga_{name}'})
+        if d['z'] >= 1:
+            solid(d['c'], 1.75 * d['r'] / 12, d['bed'], d['z'] - 0.9)
+        for v in d['huts']:
+            yaw = deg(v['look'] - 90)
+            put(v['m'], (v['x'], v['y']), d['z'], yaw)
+            o, ex, ey = np.array([v['x'], v['y']]), D_(yaw), D_(yaw + np.pi / 2)
+            for bx, by, r, tall in DOMES[v['m']]:
+                solid(o + ex * bx + ey * by, r, d['z'], d['z'] + tall)
+            out, side, r = PORCH[v['m']]
+            c_ = -0.9 if v['m'] == 'hut_b' else 0.0
+            for sg in (-1, 1):
+                solid(o + ex * (c_ + sg * side) + ey * out, r, d['z'], d['z'] + 3.2)
+    for kind, x, y, a_, b_, turn, z0, z1 in things['solids']:
+        w = at((x, y))
+        if kind == 'circle':
+            site.circle(w[0], w[1], a_, lv(z1), foot=lv(z0))
         else:
-            site.decks.append({'shape': 'disc', 'x': round(p['at'][0], 2), 'z': round(p['at'][1], 2), 'r': round(p['r'] - 0.25, 2), 'top': p['top'], 'rail': False, 'id': f'ga_pad_{i}'})
-        if p['top'] > DECK:                                           # (its stalk, from the sea up)
-            if p['m'] != 'pad_d':                                     # (pad_d is baked with its own; the others stand on `stalk`)
-                site.piece('lm/ga_stalk', p['at'][0], p['at'][1], p['top'] - 0.4, rng.uniform(0, 6.28), scale=round(p['r'] / 12.0, 3))
-            site.circle(p['at'][0], p['at'][1], 2.6 * max(1.0, p['r'] / 12.0), p['top'] - 0.7, foot=-3.0)
+            site.box(w[0], w[1], a_, b_, turn, lv(z1), foot=lv(z0))
 
-    n_walk = 0
+    # ---- the ways: great leaves laid from pad to pad, boardwalks on piles; and what a body must be able to walk (walkcheck.mjs) ----
+    def way(b, name, pads_=True):
+        p, q = np.array(b['p'][:2], float), np.array(b['q'][:2], float)
+        u, L, leafy = (q - p) / np.hypot(*(q - p)), b['span'], b.get('kind') == 'leaves'
+        e = 0.75 if leafy else 0.6                                     # (ga_kit.py `leaves`, `planks`: how far over each rim it lies level)
+        z0, z1 = b['p'][2], b['q'][2]
+        up = 0.07 if leafy else 0.12
+        ends = [(-1.3, z0), (-e, z0), (L + (e if pads_ else 0.0), z1)] + ([(L + 1.3, z1)] if pads_ else [])
+        site.decks.append({'shape': 'path', 'points': [pt(p + u * s, z + up) for s, z in ends], 'width': 4.3 if leafy else 3.9, 'rail': not leafy, 'thick': 0.3, 'id': f'ga_way_{name}'})
+        return p, q, u, L
+    for b in P['ways']:
+        p, q, u, L = way(b, f"{b['a']}_{b['b']}")
+        run = [rp(p - u * 3.2)] + [rp(p + u * v) for v in np.linspace(0, L, 5)] + [rp(q + u * 3.2)]
+        site.climbs.append({'id': f"ga_way_{b['a']}_{b['b']}", 'points': run, 'to': lv(b['q'][2]), 'from': lv(b['p'][2]) + 0.1})
+        site.climbs.append({'id': f"ga_way_{b['b']}_{b['a']}", 'points': run[::-1], 'to': lv(b['p'][2]), 'from': lv(b['q'][2]) + 0.1})
+    e3 = pads['e3']                                                    # the boats' stage (ga_city.py dock)
+    ds = D_(deg(P['stage']))
+    s0 = np.array(e3['c']) + ds * e3['r']
+    way({'p': [*s0, e3['z']], 'q': [*(s0 + ds * 9.0), e3['z']], 'span': 9.0}, 'stage', False)
 
-    def lay(A, B, name):
-        """
-        A plank walkway (village_ga.py `walk`: 4 m stretches, laid end to end, stretched a little to fit) from leaf A to
-        leaf B, or to a spot on the sand B = (x, z). Over each rim a level landing, clear of the curled lip and of every
-        wave of the leaf under its whole width (`leaf`: the model's own heights; the stringers hang 0.3 m under the
-        planks); from the landing a short ramp down onto the leaf, its foot a step high; between the landings one even
-        pitch. So no plank passes through a leaf. A bamboo gateway (`posts`) stands on the leaf about each landing. Its
-        deck: the planks' path. No rail: a body steps off it into the bay where it will.
-        """
-        nonlocal n_walk
-        (ax, az), (bx, bz) = A['at'], B['at'] if isinstance(B, dict) else B
-        d = float(np.hypot(bx - ax, bz - az))
-        w = np.array([bx - ax, bz - az]) / d
-        at = lambda t, off=0.0: (ax + w[0] * t - w[1] * off, az + w[1] * t + w[0] * off)
-        UNDER = 0.33                                                  # (planks' top over what they pass: stringers and a finger's room)
-
-        def end(P, sgn):
-            """The points of the way over P's rim, from the leaf out: (distance along, height)."""
-            t_of = (lambda q: q) if sgn > 0 else (lambda q: d - q)     # (q: from the leaf's middle)
-            high = lambda q0, q1: P['top'] + max(leaf(P, *at(t_of(q), o)) for q in np.arange(q0, q1 + 0.01, 0.15) for o in np.arange(-1.8, 1.81, 0.3))
-            # (where the rim really is across the way: it wanders in and out by as much as a metre and a half)
-            rims = [max(q for q in np.arange(P['r'] - 4.0, P['r'] + 3.3, 0.1) if leaf(P, *at(t_of(q), o)) > -5.0) for o in np.arange(-PX, PX + 0.01, PX / 6)]
-            r_, r_out = min(rims), max(rims) + 0.15
-            top = high(r_ - IN - 0.1, r_out + 0.1) + UNDER
-            foot = high(r_ - IN - RAMP - 0.1, r_ - IN - RAMP + 0.3) + UNDER - 0.02
-            for q in np.arange(r_ - IN - RAMP, r_ - IN, 0.2):         # (the ramp too clears the leaf all along)
-                f = (q - (r_ - IN - RAMP)) / RAMP
-                if f < 0.8:
-                    foot = max(foot, (high(q - 0.15, q + 0.15) + UNDER - 0.02 - top * f) / (1 - f))
-            y_ = P['top'] + min(leaf(P, *at(t_of(r_ - 0.9), sx * PX)) for sx in (-1, 1)) + 0.2
-            site.piece('lm/ga_posts', *at(t_of(r_ - 0.9)), y_, facing(w[0], w[1]), scale=PS)
-            for sx in (-1, 1):                                        # (its two posts: solid; village_ga.py PX, PH)
-                site.circle(*at(t_of(r_ - 0.9), sx * PX), 0.2, y_ + 7.1 * PS, foot=y_ - 0.3)
-            clear.append(y_ + (7.1 - 0.95 - 0.13) * PS - top)
-            return [(t_of(r_ - IN - RAMP - 0.9), P['top'], False), (t_of(r_ - IN - RAMP), foot, True), (t_of(r_ - IN), top, True), (t_of(r_out), top, True)]
-        way = end(A, 1.0)
-        if isinstance(B, dict):
-            way += end(B, -1.0)[::-1]
-        else:                                                         # (to the sand: its last plank a step over it)
-            way += [(d, max(ground(*at(d - q, o)) for q in (0.0, 0.5) for o in (-1.6, 0.0, 1.6)) + 0.3, True), (d + 0.9, ground(*at(d + 0.9)), False)]
-        for (t0, y0, _), (t1, y1, on) in zip(way, way[1:]):
-            if not on or not _:
-                continue
-            n = max(1, int(round((t1 - t0) / 3.9)))
-            ln, slope = (t1 - t0) / n, (y1 - y0) / (t1 - t0)
-            steepest[0] = max(steepest[0], abs(slope))
-            for k in range(n):
-                t = t0 + (k + 0.5) * ln
-                site.piece('lm/ga_walk', *at(t), y0 + (t - t0) * slope, facing(w[0], w[1]), pitch=-float(np.arctan(slope)), sz=float(np.hypot(ln, ln * slope)) / 4.0)
-            n_walk += n
-        site.decks.append({'shape': 'path', 'points': [{'x': round(float(at(t)[0]), 2), 'y': round(float(y), 2), 'z': round(float(at(t)[1]), 2)} for t, y, _ in way],
-                           'width': 3.2, 'rail': False, 'thick': 0.3, 'id': name})
-        return w
-    PX, PS, clear, steepest = 2.1 * 1.08, 1.08, [], [0.0]              # (the gateways a little over their own size: room for Dreadnought, 5.2 m, over the landing)
-    for p, q, d in walks:
-        w = lay(p, q, f"ga_walk_{p['i']}_{q['i']}")
-        p['ways'].append(float(np.arctan2(w[1], w[0]))); q['ways'].append(float(np.arctan2(-w[1], -w[0])))
-    # the walkway to the beach, from the pad that lies that way, level until the sand rises to meet it
-    shore_pad = min((p for p in pads if p['ring'] == 1), key=lambda p: np.hypot(p['at'][0] - (cx + u[0] * 44), p['at'][1] - (cz + u[1] * 44)))
-    # (it ends where the sand begins, not up at the slope behind: between them the beach lies flat, room for the gate)
-    ds = np.arange(60.0, d_shore, 0.5)
-    sand = F.sample(h, cx + u[0] * ds, cz + u[1] * ds) >= 0.17
-    d_end = float(ds[len(sand) - np.argmin(sand[::-1])]) + 1.0 if not sand.all() else float(ds[0])
-    end = (cx + u[0] * d_end, cz + u[1] * d_end)
-    lay(shore_pad, end, 'ga_walk_shore')
-    shore_pad['ways'].append(float(a0))
-    # the gate on the beach, by the walkway's end: of the first steps up the sand, where the ground under its two plinths
-    # is most nearly level (the owner: on flat ground; farther up, the slope buried one of them)
+    # ---- the walkway to the beach, the gate by its end: of the first steps up the sand, where the ground under its two plinths is
+    # most nearly level (the owner: on flat ground; farther up, the slope buried one of them) ----
+    B = P['beach']
+    p, q, u_, L = way({**B, 'q': [B['q'][0], B['q'][1], B['q'][2] + 0.10]}, 'shore', False)
+    u = np.array([u_[0], -u_[1]])                                      # (in the world's frame)
+    site.way_out = (float(u[0]), float(u[1]))
+    end = at(q)
+    site.climbs.append({'id': 'ga_way_in', 'points': [[round(float(v), 2) for v in end + u * 2.0]] + [rp(q - u_ * v) for v in np.linspace(0, L, 5)] + [rp(p - u_ * 3.0)], 'to': lv(0.0)})
     gyaw = facing(u[0], u[1])
     plinths = [(sx * 4.25 + ex * 1.2, ez * 1.2) for sx in (-1, 1) for ex in (-1, 0, 1) for ez in (-1, 0, 1)]   # (village_ga.py: 2.4 m plinths)
 
@@ -474,7 +373,7 @@ def ga_koro(h, placed):
     gx, gz, gg = end[0] + u[0] * best, end[1] + u[1] * best, under(best)
     gy_ = max(gg) - 0.05                                              # (the higher side's plinth stands clear; the lower's goes 1.5 m down)
     feet = [{'id': 'ga_gate', 'at': [round(gx, 1), round(gy_, 2), round(gz, 1)], 'shows': round(gy_ + 0.3 - g_, 2)} for g_ in gg]
-    json.dump(feet, open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'out', 'ga_feet.json'), 'w'))
+    json.dump(feet, open(os.path.join(here, 'out', 'ga_feet.json'), 'w'))
     site.piece('lm/ga_gate', gx, gz, gy_, gyaw)                      # (village_ga.py gate: sandstone, its lintel carved)
     site.keep += [(gx, gz, 15.0), (gx + u[0] * 18.0, gz + u[1] * 18.0, 15.0), (gx + u[0] * 36.0, gz + u[1] * 36.0, 12.0)]
     for sx in (-1, 1):                                                 # (its pillars: village_ga.py GATE_W / 2 + PIL / 2 out, on plinths 2.4 m)
@@ -484,15 +383,16 @@ def ga_koro(h, placed):
     # weights for its shell), off the way through it
     sr = np.random.default_rng(SEED + 11)
     stones = 0
-    for k in range(200):
+    for k in range(600):
         if stones >= 16:
             break
         lx, lz = sr.uniform(-16.0, 16.0), sr.uniform(-12.0, 12.0)
         if abs(lx) < 6.0 and abs(lz) < 2.2 or abs(lx) < 4.6:          # (the gate's foot; the way through it, both sides)
             continue
         x, z = local(gx, gz, gyaw, lx, lz)
-        gy = ground(x, z)
-        if gy < 0.12:
+        rim = [ground(x + dx_, z + dz_) for dx_ in (-0.8, 0, 0.8) for dz_ in (-0.8, 0, 0.8)]
+        gy = min(rim)                                                 # (bedded at the lowest ground under it, on the flat of the sand only)
+        if gy < 0.12 or max(rim) - gy > 0.45:
             continue
         k_ = float(sr.uniform(0.55, 1.0)) if sr.uniform() < 0.8 else float(sr.uniform(1.0, 1.5))
         if any(np.hypot(x - pc['x'], z - pc['z']) < 1.4 + k_ for pc in site.pieces if pc['m'] == 'lm/ga_stone'):
@@ -500,141 +400,77 @@ def ga_koro(h, placed):
         site.piece('lm/ga_stone', x, z, gy - 0.05 * k_, sr.uniform(0, 6.28), scale=round(k_, 2))
         stones += 1
 
-    # ---- on the pads ----
-    free = lambda p, n=1: sorted(np.linspace(0, 2 * np.pi, 72, endpoint=False), key=lambda a: -min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways']] or [9]))[:n]
+    # ---- on the water ----
+    # the water wheel by the net-dryers' leaf, its beams on the rim, the wheel over the bay
+    w3, aw = pads['w3'], deg(P['wheel'])
+    put('wheel', np.array(w3['c']) + D_(aw) * (w3['r'] - 0.3), w3['z'], facing(np.cos(aw), -np.sin(aw)))
+    solid(np.array(w3['c']) + D_(aw) * (w3['r'] - 0.9), 0.9, w3['z'], w3['z'] + 1.4)
+    solid(np.array(w3['c']) + D_(aw) * (w3['r'] + 3.0), 1.5, -3.0, w3['z'] + 4.4)
+    # the canoes: at the boats' stage, by the shore leaf, by the boat builder's
+    side = D_(deg(P['stage'] + 90))
+    moor = [(s0 + ds * 4.2 + side * 3.35, P['stage']), (s0 + ds * 6.4 - side * 3.35, P['stage'])]
+    for name, a_ in (('shore', 325), ('e2', 60), ('w3', 335), ('square', 212)):
+        d = pads[name]
+        moor.append((np.array(d['c']) + D_(deg(a_)) * (d['r'] + 1.75), a_ + 90))
+    canoes = []
+    for c_, a_ in moor:
+        w, t = at(c_), np.array([np.cos(deg(a_)), -np.sin(deg(a_))])
+        if max(ground(*(w + t * k)) for k in (-3, 0, 3)) < -0.8:
+            site.piece('lm/ga_canoe', w[0], w[1], -0.05, facing(t[0], t[1]))
+            canoes.append(w)
 
-    def spread(p, taken, n):
-        """`n` directions on a pad away from its walkways and from each other."""
-        out = []
-        for a in sorted(np.linspace(0, 2 * np.pi, 72, endpoint=False) + rng.uniform(0, 0.08), key=lambda a: -min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways'] + taken + out] or [9])):
-            if len(out) < n and min([abs((a - w + np.pi) % (2 * np.pi) - np.pi) for w in p['ways'] + taken + out] or [9]) > 0.42:
-                out.append(float(a))
-        return out
-    huts, wheels, canoes = 0, 0, 0
-    nokama_pad = max((p for p in pads if p['ring'] == 1), key=lambda p: np.hypot(p['at'][0] - shore_pad['at'][0], p['at'][1] - shore_pad['at'][1]))['i']
-    wheel_pad = min((p for p in pads if p['ring'] == 2 and p['top'] == DECK), key=lambda p: np.hypot(p['at'][0] - shore_pad['at'][0], p['at'][1] - shore_pad['at'][1]), default=None)
-    for p in pads:
-        px, pz, R = p['at'][0], p['at'][1], p['r']
-        top = p['top']
-        # the raised rim, all round but where a walkway comes on
-        # (its rim: the baked pad's own curl, all round)
-        if p['ring'] == 0:
-            site.piece('koro_ga/mat_b', px, pz, top, rng.uniform(0, 6.28))       # the great pad is kept clear: only a mat at its heart
-            continue
-        taken = []
-        a = free(p)[0]
-        big = p['ring'] == 1
-        model, hr = ('hut_a', 4.2) if big else (('hut_b', 3.4) if p['i'] % 2 else ('hut_c', 2.6))
-        if p['i'] == nokama_pad:
-            model, hr = 'nokama', 6.3                                  # Turaga Nokama's hut, her Rau on its porch
-        elif p is scope_pad:
-            model, hr = 'hut_t', 4.2                                   # the watch hut, the telescope out of its roof
-        kh = HUT_K[f'ga_{model}']
-        hr *= kh
-        d = R - hr - 1.9
-        hx, hz = px + np.cos(a) * d, pz + np.sin(a) * d
-        site.piece(f'lm/ga_{model}', hx, hz, top, facing(np.cos(a), np.sin(a)), scale=kh)      # (its back to the water, its front to the pad)
-        site.circle(hx, hz, hr * 0.98, top + hr * 1.15, foot=top if top > DECK else None)               # (village_ga.py: the leaves' foot flares to ~R)
-        if model == 'nokama':                                         # (the two poles bent over her door: village_ga.py nokama's foot)
-            for sx in (-1, 1):
-                fx, fz = hx - (np.cos(a) * 7.48 + np.sin(a) * sx * 1.31) * kh, hz - (np.sin(a) * 7.48 - np.cos(a) * sx * 1.31) * kh
-                site.circle(fx, fz, 0.18 * kh, top + 3.4 * kh, foot=top if top > DECK else None)
-        if model == 'hut_a':
-            site.piece('koro_ga/mat_a', hx - np.cos(a) * (hr + 0.9), hz - np.sin(a) * (hr + 0.9), top, facing(np.cos(a), np.sin(a)))      # (on the leaf before its door)
-        huts += 1
-        taken.append(a)
-        if wheel_pad is not None and p['i'] == wheel_pad['i']:
-            # the water wheel (village_ga.py `wheel`): its beams on the leaf's edge, the wheel over the water beyond
-            # (its -y is its back: turned like a hut, its back to the water)
-            aw = spread(p, taken, 1)[0]
-            site.piece('lm/ga_wheel', px + np.cos(aw) * (R - 0.3), pz + np.sin(aw) * (R - 0.3), DECK, facing(np.cos(aw), np.sin(aw)))
-            site.circle(px + np.cos(aw) * (R - 0.9), pz + np.sin(aw) * (R - 0.9), 0.9, DECK + 1.4)
-            taken.append(aw)
-            wheels += 1
-        if p['ring'] and top == DECK and canoes < 4 and p['i'] % 3 == 1:
-            # a canoe moored at the leaf's edge (village_ga.py `canoe`: its waterline at its z 0), along the edge,
-            # where the water is deep enough under all of it
-            ac = spread(p, taken, 1)
-            if ac:
-                ac = ac[0]; dc = R + 1.4
-                xc, zc = px + np.cos(ac) * dc, pz + np.sin(ac) * dc
-                tx, tz = -np.sin(ac), np.cos(ac)
-                if float(F.sample(h, np.array([xc - tx * 3, xc, xc + tx * 3]), np.array([zc - tz * 3, zc, zc + tz * 3])).max()) < -0.8:
-                    site.piece('lm/ga_canoe', xc, zc, -0.05, facing(tx, tz))
-                    taken.append(ac)
-                    canoes += 1
-        # what stands at the pad's edge: a loom on every other pad (the flax and bamboo of the old kit went in 0.48.0: the
-        # owner keeps only the Quaternius pack's plants, and those are the props', on the ground)
-        for a2 in spread(p, taken, 1):
-            if p['i'] % 2:
-                continue
-            d2 = R - 2.4
-            x2, z2 = px + np.cos(a2) * d2, pz + np.sin(a2) * d2
-            site.piece('koro_ga/loom_a', x2, z2, top, facing(-np.cos(a2), -np.sin(a2)))
-            site.circle(x2, z2, 1.1, top + 3.0, foot=top if top > DECK else None)
-    # the giant lilies (village_ga.py `lily`: stems out of the bay, a cupped leaf on each) round the village, in water
-    # clear of the leaves and their walkways
-    lilies = 0
-    for k in range(40):
-        if lilies >= 16:
-            break
-        a = rng.uniform(0, 2 * np.pi)
-        dd = rng.uniform(60.0, 130.0)
-        x, z = cx + np.cos(a) * dd, cz + np.sin(a) * dd
-        if min(np.hypot(x - p['at'][0], z - p['at'][1]) - p['r'] for p in pads) < 6.0:
-            continue
-        if float(F.sample(h, np.array([x]), np.array([z]))[0]) > -1.5:
-            continue
-        if abs(u[0] * (z - cz) - u[1] * (x - cx)) < 14.0 and np.dot(u, np.array([x - cx, z - cz])) > 0:
-            continue                                                  # (not across the way to the beach)
-        site.piece('lm/ga_lily', x, z, 0.0, rng.uniform(0, 6.28))
-        lilies += 1
-    # the water lilies (the owner's models: village_ga.py `wlily` one leaf, `wlilyc` a cluster with its flower) afloat
-    # all round the village, singly and in clusters: most along the leaves' edges and in the bays between them, the
-    # rest scattered farther out; clear of the leaves, the walkways and the canoes' moorings, on water a metre deep
-    # or more (the swell's crest, 0.14 m, washes over them now and then: they lie 5 cm up)
-    lr = np.random.default_rng(SEED + 7)
-    segs = [(p['at'], q['at']) for p, q, d in walks] + [(shore_pad['at'], end)]
+    discs = [(at(d['c']), d['r']) for d in pads.values()]
+    segs = [(at(b['p'][:2]), at(b['q'][:2])) for b in P['ways'] + [B]] + [(at(s0), at(s0 + ds * 9.0))]
 
-    def off_walks(x, z, m):
-        for (ax_, az_), (bx_, bz_) in segs:
-            ex, ez = bx_ - ax_, bz_ - az_
-            t = min(1.0, max(0.0, ((x - ax_) * ex + (z - az_) * ez) / (ex * ex + ez * ez)))
-            if np.hypot(ax_ + ex * t - x, az_ + ez * t - z) < m:
+    def off(x, z, m):
+        """Clear by m of every leaf, way and mooring."""
+        if min(np.hypot(x - c[0], z - c[1]) - r for c, r in discs) < m or any(np.hypot(x - c[0], z - c[1]) < 3.6 + m for c in canoes):
+            return False
+        for a_, b_ in segs:
+            e = b_ - a_
+            t = min(1.0, max(0.0, ((x - a_[0]) * e[0] + (z - a_[1]) * e[1]) / (e @ e)))
+            if np.hypot(*(a_ + e * t - (x, z))) < m + 2.2:
                 return False
         return True
-    moor = [(pc['x'], pc['z']) for pc in site.pieces if pc['m'] in ('lm/ga_canoe', 'lm/ga_wheel')]
-    floats = {'wlily': 0, 'wlilyc': 0}
-    for k in range(900):
-        if floats['wlily'] >= 90 and floats['wlilyc'] >= 34:
+    # the giant lilies (village_ga.py `lily`: stems out of the bay, a cupped leaf on each) between the leaves and round the village
+    lilies = 0
+    for k in range(400):
+        if lilies >= 20:
             break
-        kind = 'wlilyc' if (k % 3 == 0 and floats['wlilyc'] < 34) or floats['wlily'] >= 90 else 'wlily'
+        x, z = cx + rng.uniform(-150, 150), cz + rng.uniform(-125, 95)
+        if min(np.hypot(x - c[0], z - c[1]) - r for c, r in discs) > 30 or not off(x, z, 4.6) or ground(x, z) > -1.5 or np.hypot(x - end[0], z - end[1]) < 30:
+            continue
+        if any(np.hypot(x - q_['x'], z - q_['z']) < 13 for q_ in site.pieces if q_['m'] == 'lm/ga_lily'):
+            continue
+        site.piece('lm/ga_lily', x, z, 0.0, rng.uniform(0, 6.28))
+        lilies += 1
+    # the water lilies (the owner's models: village_ga.py `wlily` one leaf, `wlilyc` a cluster with its flower) afloat, singly and in
+    # clusters: most along the leaves' edges and in the bays between them, the rest scattered farther out; on water a metre deep or
+    # more (the swell's crest, 0.14 m, washes over them now and then: they lie 5 cm up)
+    lr = np.random.default_rng(SEED + 7)
+    floats = {'wlily': 0, 'wlilyc': 0}
+    for k in range(1600):
+        if floats['wlily'] >= 100 and floats['wlilyc'] >= 40:
+            break
+        kind = 'wlilyc' if (k % 3 == 0 and floats['wlilyc'] < 40) or floats['wlily'] >= 100 else 'wlily'
         rad_ = 3.4 if kind == 'wlilyc' else 1.0
-        if lr.uniform() < 0.65:                                       # (by a leaf's edge)
-            p = pads[int(lr.integers(len(pads)))]
+        if lr.uniform() < 0.7:                                        # (by a leaf's edge)
+            c, r = discs[int(lr.integers(len(discs)))]
             a = lr.uniform(0, 2 * np.pi)
-            dd = p['r'] + rad_ + lr.uniform(0.6, 7.0)
-            x, z = p['at'][0] + np.cos(a) * dd, p['at'][1] + np.sin(a) * dd
+            dd = r + rad_ + lr.uniform(0.6, 7.0)
+            x, z = c[0] + np.cos(a) * dd, c[1] + np.sin(a) * dd
         else:
-            a = lr.uniform(0, 2 * np.pi)
-            dd = lr.uniform(30.0, 140.0)
-            x, z = cx + np.cos(a) * dd, cz + np.sin(a) * dd
-        if min(np.hypot(x - q['at'][0], z - q['at'][1]) - q['r'] for q in pads) < rad_ + 0.4:
-            continue
-        if not off_walks(x, z, 2.2 + rad_):
-            continue
-        if any(np.hypot(x - mx, z - mz) < 4.5 + rad_ for mx, mz in moor):
-            continue
-        if float(F.sample(h, np.array([x]), np.array([z]))[0]) > -1.0:
+            x, z = cx + lr.uniform(-160, 160), cz + lr.uniform(-130, 95)
+        if not off(x, z, rad_ + 0.4) or ground(x, z) > -1.0:
             continue
         if any(np.hypot(x - pc['x'], z - pc['z']) < (1.6 if kind == 'wlily' else 3.0) + (1.0 if pc['m'] == 'lm/ga_wlily' else 3.0)
                for pc in site.pieces if pc['m'] in ('lm/ga_wlily', 'lm/ga_wlilyc', 'lm/ga_lily')):
             continue
         site.piece(f'lm/ga_{kind}', x, z, 0.05, lr.uniform(0, 6.28), scale=round(float(lr.uniform(0.8, 1.35)), 2))
         floats[kind] += 1
-    xs = [p['at'][0] for p in pads]; zs = [p['at'][1] for p in pads]
-    note = {'deck': DECK, 'levels': sorted(round(p['top'], 2) for p in pads), 'telescope_leaf': scope_pad['top'], 'water_lilies': floats, 'beach_stones': stones, 'gate_from_walk_m': round(float(best), 1), 'gate_ground_uneven_m': round(max(gg) - min(gg), 2), 'room_under_gateways_m': round(float(min(clear)), 2), 'steepest': round(float(steepest[0]), 2), 'pads': len(pads), 'raised': raised, 'huts': huts, 'wheels': wheels, 'canoes': canoes, 'lilies': lilies, 'walkways': len(walks) + 1, 'walk_pieces': n_walk, 'shore_walk_m': round(d_shore - 44 - 15, 1),
-            'to_the_beach_deg': round(float(np.degrees(a0)), 0), 'across_m': [round(max(xs) - min(xs) + 24, 0), round(max(zs) - min(zs) + 24, 0)],
+    xs, zs = [c[0] for c, _ in discs], [c[1] for c, _ in discs]
+    note = {'leaves': len(pads), 'levels': sorted(lv(d['z']) for d in pads.values()), 'houses': sum(len(d['huts']) for d in pads.values()), 'ways': len(P['ways']), 'canoes': len(canoes), 'lilies': lilies, 'water_lilies': floats, 'beach_stones': stones,
+            'gate_from_walk_m': round(float(best), 1), 'gate_ground_uneven_m': round(max(gg) - min(gg), 2), 'across_m': [round(max(xs) - min(xs) + 26, 0), round(max(zs) - min(zs) + 26, 0)],
             'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'decks': len(site.decks)}
     return site, note
 
@@ -678,385 +514,153 @@ def po_koro(h, placed):
 
 def le_koro(h, placed):
     """
-    The village in the treetops (bible 5.4; the owner: "multiple platforms of various elevation connected to each
-    other with bridges made of ropes and wood", "make the spiral stair not reach all the way to the ground and make the
-    tree climbable to reach it", the lift "so even dreadnought can stand on it"; research 03-le-ko-onu-kini.md 1.8).
-    Its ground is layout.SITES' 220 by 220 m of marsh beside Lake Kanae: nothing is levelled, the village hangs over it
-    in three storeys on giant trees (06_scatter.py plants them: tools/envassets/le_giants.py, the MegaKit's style).
+    The village in the treetops (design/mata-nui/LE_KORO_CITY.md): twenty platforms on giant trees over the marsh beside Lake
+    Kanae, each at a height of its own, joined by rope bridges; the plaza with the Suva; Turaga Matau's house at the stair's head;
+    the throwing range and the Gukko Force's three roosts on giants cut level. Its plan is tools/landmarks/le/le_plan.py's
+    (data/le_koro_plan.json), what stands about on it le_city.py's (data/le_koro_things.json), its pieces `lm/le_<piece>`.
 
-      - the great tree: a spiral stair round its column (tools/landmarks/village_le.py `stair`, a quarter turn of
-        1.85 m a piece) from a landing 9 m up - reached by its climb, a pillar of strangler roots up its side - past
-        the lower tier, to the plaza, on to the upper;
-      - the lower tier: a deck beside the stair, carried by a tree of its own, and a rope bridge to a hut's deck;
-      - the plaza: 32 m across, eight sectors, three carrying trees round it and the great tree; the Suva in its
-        middle; rope bridges out to three huts' decks, each carried by a tree of its own; the lift's wheel on its rim,
-        its basket on the forest floor under it (the Dreadnought stands in it; it does not run yet: the design for it
-        is in design/mata-nui/MATA_NUI_VILLAGE_MEASUREMENTS.md, Le-Koro);
-      - the upper tier: a deck round the great tree at the stair's head, Turaga Matau's house and the Gukko perch.
-
-    Angles here are the world's polar angle `a` of the direction D(a) = (cos a, -sin a) (x, z): a piece turned `yaw`
-    has its own +x along D(yaw) and its front (+y in village_le.py, the game's -z) along D(yaw + 90 deg), so a
-    piece's own angle t (from its +x toward its +y) lies at world angle yaw + t.
+    The plan's frame: x east, y north, z over the plaza's boards; angles from east, a quarter turn north; its 0 the site's middle.
     """
+    here = os.path.dirname(os.path.abspath(__file__))
+    P, things = (json.load(open(os.path.join(here, 'data', f'le_koro_{n}.json'))) for n in ('plan', 'things'))
     rng = np.random.default_rng(SEED + 4)
     cx, cz = placed['sites']['le_koro']
     c0 = np.array([cx, cz])
     site = Site('le_koro', (cx, cz), 110)
     ground = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-    water = np.load(f'{W.OUT}/terrain.npz')['water_mask'].astype(np.float32)
-    wet = lambda x, z: float(F.sample(water, np.array([x]), np.array([z]))[0]) > 0.5
+    at = lambda q: np.array([cx + q[0], cz - q[1]])
     deg = np.radians
-    D = lambda a: np.array([np.cos(a), -np.sin(a)])
-    ang = lambda v: float(np.arctan2(-v[1], v[0]))                     # the angle of a direction (x, z)
-    # (village_le.py's measures: keep them in step)
-    DECK_R, TRUNK_GAP, PLAZA_R, COLUMN_R = 7.5, 0.3, 16.0, 3.8
-    S_IN, S_OUT, S_RISE = 3.9, 6.5, 1.85
-    CLIMB_W, CLIMB_D, CLIMB_H = 4.0, 3.9, 9.0                          # (the pillar drawn is 2.6 m deep, stood 1.5 times as deep: room on its top for the Dreadnought to pull himself up)
-    BRIDGE = {'bridge_s': 11.0, 'bridge_l': 17.0}
-    SAG = {'bridge_s': 0.4, 'bridge_l': 0.6}
-    RISE = {'bridge_s': 2.0, 'bridge_l': 3.0}                         # (a bridge climbs: the owner, "each platform should be on different levels")
-    POD_R, POD_FLOOR, POD_WALL, POD_GAP = 3.9, 0.45, 0.9, 3.0
-    R_TREE = {'giant_lk_tree_a': 2.8, 'giant_lk_tree_b': 2.5, 'giant_lk_great': COLUMN_R}
-    HUTS = {'hut': [(0.0, 0.0, 2.5, 4.9)], 'hut3': [(0.0, 0.0, 2.6, 5.3), (2.9, -1.2, 1.9, 3.8), (-2.6, -1.4, 1.7, 3.4)],
-            'matau': [(0.0, 0.0, 3.4, 6.9), (3.9, -1.0, 2.1, 4.3), (-3.8, -1.3, 2.0, 4.0)]}
+    D_ = lambda a: np.array([np.cos(a), np.sin(a)])                    # (a direction in the plan's frame)
+    Y0 = 28.69                                                         # the plaza's boards (the Suva stands on them: game_export.mjs LE-SUVA)
+    lv = lambda z: round(Y0 + z, 2)
+    # (le_plan.py's measures: keep them in step)
+    T0, S_IN, S_OUT, RISE, N_Q, COLUMN_R = np.array([-22.6, 0.0]), 3.9, 6.5, 1.85, 13, 3.8
+    GOURDS = {'matau': [(0, 0, 5.0, 9.4), (4.7, -.5, 3.1, 6.0), (-4.5, -.8, 2.9, 5.6)], 'hut3': [(0, 0, 3.1, 6.4), (2.75, -.55, 2.2, 4.6), (-2.6, -.75, 2.0, 4.2)],
+              'hut_b': [(0, 0, 2.9, 6.2), (2.35, -.75, 1.9, 4.0)], 'hut': [(0, 0, 3.3, 6.2)]}
+    P_kini = np.array(placed['routes']['kini_le'], float)[:, :2]
+    far = np.hypot(P_kini[:, 0] - cx, P_kini[:, 1] - cz)
+    q = P_kini[far > 125][np.argmin(far[far > 125])] - c0
+    site.way_out = tuple(q / np.linalg.norm(q))
 
-    def toward(route):
-        P = np.array(placed['routes'][route], float)[:, :2]
-        d = np.hypot(P[:, 0] - cx, P[:, 1] - cz)
-        q = P[d > 125][np.argmin(d[d > 125])]
-        return (q - c0) / np.linalg.norm(q - c0)
-    north = toward('kini_le')
-    site.way_out = (north[0], north[1])
+    def put(name, q, z, yaw=0.0):
+        w = at(q)
+        site.piece(f'lm/le_{name}', w[0], w[1], lv(z), yaw)
 
-    def put(name, at, y, yaw, scale=1.0, sz=1.0):
-        site.piece(f'lm/le_{name}', at[0], at[1], y, yaw, scale, sz=sz)
+    def solid(q, r, z0, z1):
+        w = at(q)
+        site.circle(w[0], w[1], r, lv(z1), foot=lv(z0))
 
-    def local_pt(at, yaw, bx, by, s=1.0):
-        """A point of a piece's own frame (village_le.py's x, y) in the world."""
-        return np.asarray(at, float) + D(yaw) * bx * s + D(yaw + np.pi / 2) * by * s
+    # ---- the giants it hangs on, and those cut level ----
+    a_C = deg(-26)                                                     # the climb looks this way (the great tree's gap is its own +x)
+    for k, t in enumerate(P['trees']):
+        w = at((t['x'], t['y']))
+        great = t['m'].endswith('great')
+        turn = float(rng.uniform(0, 6.28))
+        # (leafcheck.mjs --turn: turned so that no bough of theirs comes into the way over a platform or a bridge)
+        turn = {(0, 19): 0.175, (-45, 33): 1.70, (11, 67): 1.22, (-15, 70): 1.22, (-43, 73): 3.23}.get((round(t['x']), round(t['y'])), turn)
+        site.tree(t['m'], w[0], w[1], 0.5, a_C if great else turn)
+    w = at(T0)
+    site.circle(w[0], w[1], COLUMN_R + 0.15, lv(9.25) + 6.0, foot=ground(*w) + 4.0)
 
-    # ---- the storeys' heights: the plaza 24 m up (the Suva on it: game_export.mjs LE-SUVA), the stair's quarter
-    # turns between them
-    Y_M = round(ground(cx, cz) + 24.0, 2)
-    Y_L = round(Y_M - 6 * S_RISE, 2)
-    Y_LAND = round(Y_L - 2 * S_RISE, 2)
-    Y_U = round(Y_M + 5 * S_RISE, 2)
-    N_Q = 13                                                          # quarters: 2 to the lower tier, 6 to the plaza, 5 to the upper
+    # ---- its platforms, their timber, rails, bridges and all that stands on them ----
+    deck = P['decks']
+    for name in ['stair', 'glow', *deck]:
+        put(f'city_{name}', (0, 0), 0.0)
+    for name, d in deck.items():
+        w = at(d['c'])
+        site.decks.append({'shape': 'disc', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'r': round(d['r'] - 0.05, 2), 'top': lv(d['z']), 'rail': True, 'thick': 0.6, 'id': f'le_{name}'})
+        if d['stump']:
+            solid(d['c'], 3.05, ground(*w) - Y0 - 1.0, d['z'] - 0.7)
+            solid(d['c'], 5.2, ground(*w) - Y0 - 1.0, ground(*w) - Y0 + 1.6)   # (its roots)
+        for v in d['huts']:
+            yaw = deg(v['look'] - 90)
+            put(v['m'], (v['x'], v['y']), d['z'], yaw)
+            for bx, by, r, tall in GOURDS[v['m']]:
+                e = np.array([v['x'], v['y']]) + D_(yaw) * bx + D_(yaw + np.pi / 2) * by
+                solid(e, r * 0.96, d['z'], d['z'] + tall)
+    for kind, x, y, a_, b_, turn, z0, z1 in things['solids']:
+        w = at((x, y))
+        if kind == 'circle':
+            site.circle(w[0], w[1], a_, lv(z1), foot=lv(z0))
+        else:
+            site.box(w[0], w[1], a_, b_, turn, lv(z1), foot=lv(z0))
+    for _, a_, x, y, z in things['hang']:                              # the houses let down among the leaves, their doors looking out
+        put('hut_hang', (x, y), z - 0.18, deg(a_ - 90))
 
-    # ---- the great tree: beside the plaza, its rim touching the stair's outer edge where the stair comes up level
-    # with it; on the side whose forest floor is driest (the climb's foot, the lift's basket)
-    D_M = S_OUT + 0.1 + PLAZA_R                                       # (the plaza's walk overlaps the stair's by 0.1 m)
-    best = None
-    for a_g in np.radians(np.arange(0, 360, 15)):
-        g = c0 + D(a_g) * D_M
-        a_m = a_g + np.pi                                             # from the great tree, the plaza's way
-        lift = c0 + D(a_m + deg(225)) * (PLAZA_R + 4.2)
-        dry = sum(not wet(*(p + D(t) * r)) for p in (g + D(a_m - deg(26)) * 7.0, lift) for t in np.linspace(0, 6.28, 8, endpoint=False) for r in (0.0, 3.0, 6.0))
-        dry += sum(not wet(*(g + D(t) * 9.0)) for t in np.linspace(0, 6.28, 12, endpoint=False))
-        off_way = 1.0 - abs(float(np.dot(D(a_g), north)))            # (not on the way in from Kini-Nui)
-        score = dry + 4.0 * off_way
-        if best is None or score > best[0]:
-            best = (score, a_g)
-    a_g = best[1]
-    T0 = c0 + D(a_g) * D_M
-    a_M = a_g + np.pi                                                 # the stair meets the plaza here (seen from the tree)
-    a_S = a_M                                                         # the stair's foot: a whole number of turns below the plaza
-    a_L = a_S + np.pi                                                 # ... the lower tier, two quarters up
-    a_U = a_S + N_Q * np.pi / 2                                       # ... its head, the upper tier
-    a_C = a_S - deg(26)                                               # the climb: its face looks this way, its landing reaches the stair's foot
-    yg = ground(*T0)
-    site.tree('giant_lk_great', T0[0], T0[1], 0.5, a_C)               # (the tree's climb gap is its own +x: the climb stands in it)
-    site.circle(T0[0], T0[1], COLUMN_R + 0.15, Y_U + 6.0, foot=yg + 4.0)   # its column (its buttresses: 06_scatter.py's fit)
+    # ---- the Gukko's landing stages: boards out over the drop
+    for name, a_ in (('g1', 330), ('g2', 15), ('g3', 100)):
+        d = deck[name]
+        w = at(np.array(d['c']) + D_(deg(a_)) * (d['r'] + 2.0))
+        site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 2.4, 'hz': 2.9, 'yaw': round(float(deg(a_)), 4), 'top': lv(d['z']), 'rise': 0.0, 'rail': True, 'thick': 0.3, 'id': f'le_stage_{name}'})
 
-    # the climb: its face at the column's surface + CLIMB_D, its landing's top Y_LAND
-    yaw_c = a_C - np.pi / 2
-    C = T0 + D(a_C) * (COLUMN_R + CLIMB_D)
-    put('climb', C, Y_LAND - CLIMB_H, yaw_c, sz=CLIMB_D / 2.6)
-    face_yaw = facing(*D(a_C))                                        # (the game's yaw: its face looks out along D(a_C))
-    blk = local_pt(C, yaw_c, 0.0, -CLIMB_D / 2)
-    climb_block = {'id': 'le_climb', 'x': round(float(blk[0]), 2), 'z': round(float(blk[1]), 2), 'yaw': round(face_yaw, 4),
-                   'w': CLIMB_W, 'd': CLIMB_D, 'h': CLIMB_H, 'base': round(Y_LAND - CLIMB_H, 2), 'climb': True, 'ledge': True, 'look': 'site'}
-    land = local_pt(C, yaw_c, -0.3, -2.05)
-    site.decks.append({'shape': 'box', 'x': round(float(land[0]), 2), 'z': round(float(land[1]), 2), 'hx': 2.5, 'hz': 2.2, 'yaw': round(yaw_c, 4),
-                       'top': Y_LAND, 'rise': 0.0, 'rail': True, 'thick': 0.4, 'id': 'le_landing'})
-    site.keep.append((C[0] + D(a_C)[0] * 4.0, C[1] + D(a_C)[1] * 4.0, 7.0))
+    # ---- the stair round the great tree, the climb to its foot ----
+    R_MID, Z_L = (S_IN + S_OUT) / 2, -8 * RISE
+    pt = lambda q, y: {'x': round(float(at(q)[0]), 2), 'y': round(Y0 + y, 2), 'z': round(float(at(q)[1]), 2)}
+    stair = [pt(T0 + D_(deg(30 * k)) * R_MID, Z_L + k * RISE / 3) for k in range(3 * N_Q + 1)]
+    site.decks.append({'shape': 'path', 'points': stair, 'width': 3.0, 'rail': True, 'thick': 0.4, 'id': 'le_stair'})
+    face = T0 + D_(a_C) * (COLUMN_R + 3.9)                             # the roots' front
+    blk, land = face - D_(a_C) * 1.95, face - D_(a_C) * 2.05 - D_(a_C + np.pi / 2) * -0.25
+    base = lv(Z_L - 9.0)
+    w = at((-16.15, 0.0))                                              # (the threshold between the stair's ring and the plaza's rim)
+    site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 0.5, 'hz': 1.7, 'yaw': 0.0, 'top': lv(0.0), 'rise': 0.0, 'thick': 0.3, 'id': 'le_threshold'})
+    climb_block = {'id': 'le_climb', 'x': round(float(at(blk)[0]), 2), 'z': round(float(at(blk)[1]), 2), 'yaw': round(facing(np.cos(a_C), -np.sin(a_C)), 4), 'w': 3.3, 'd': 3.9, 'h': 9.0, 'base': base,
+                   'climb': True, 'ledge': True, 'look': 'site'}
+    w = at(land)
+    site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 2.1, 'hz': 2.6, 'yaw': round(float(a_C), 4), 'top': lv(Z_L), 'rise': 0.0, 'rail': True, 'thick': 0.4, 'id': 'le_landing'})
+    w = at(face + D_(a_C) * 4.0)
+    site.keep.append((w[0], w[1], 7.0))
 
-    # the stair: quarters round the column, its rail in eighths (none where a deck meets it)
-    for k in range(N_Q):
-        put('stair', T0, Y_LAND + k * S_RISE, a_S + k * np.pi / 2)
-    open_at = {3, 4, 15, 16, 2 * N_Q - 1}                              # (beside the lower tier, the plaza, the head)
-    for j in range(2 * N_Q):
-        if j not in open_at:
-            put('stair_rail', T0, Y_LAND + j * S_RISE / 2, a_S + j * np.pi / 4)
-    R_MID = (S_IN + S_OUT) / 2
-    stair_pts = [{'x': round(float((T0 + D(a_S + deg(30 * k)) * R_MID)[0]), 2), 'y': round(Y_LAND + k * S_RISE / 3, 2),
-                  'z': round(float((T0 + D(a_S + deg(30 * k)) * R_MID)[1]), 2)} for k in range(3 * N_Q + 1)]
-    site.decks.append({'shape': 'path', 'points': stair_pts, 'width': 3.0, 'rail': True, 'thick': 0.4, 'id': 'le_stair'})
-
-    decks = []                                                        # [centre, radius, top, [(angle, half width of its gap)]]
-    deck_ids = []
-    mouths = {}                                                       # deck -> [(angle, half width)]: where a way comes onto it (bridge, stair)
-
-    def deck(c, top, yaw, ident, r=DECK_R, piece='deck'):
-        if piece:
-            put(piece, c, top, yaw, r / DECK_R)
-        site.decks.append({'shape': 'disc', 'x': round(float(c[0]), 2), 'z': round(float(c[1]), 2), 'r': round(r - 0.05, 2), 'top': top,
-                           'rail': True, 'thick': 0.8, 'id': ident})
-        decks.append([np.asarray(c, float), r, top, []])
-        deck_ids.append(ident)
-        return len(decks) - 1
-
-    def carried(c, a_out, top, tree, ident):
-        """A deck lashed beside a tree that stands beyond it along D(a_out): the tree planted, the deck's braces into it."""
-        t = c + D(a_out) * (DECK_R + TRUNK_GAP + R_TREE[tree])
-        site.tree(tree, t[0], t[1], 0.5, float(rng.uniform(0, 6.28)))
-        i = deck(c, top, a_out + np.pi, ident)                        # (its braces on its own -x: toward the tree)
-        decks[i][3].append((a_out, deg(34)))
-        return i
-
-    def bridge(i, j, kind, ident):
-        """A rope bridge from deck i's rim to deck j's, scaled to the gap."""
-        (ca, ra, ya, ga), (cb, rb, yb, gb) = decks[i][:4], decks[j][:4]
-        d = cb - ca
-        dist = float(np.linalg.norm(d))
-        u = d / dist
-        gap = dist - ra - rb
-        s = gap / BRIDGE[kind]
-        assert 0.85 <= s <= 1.18, (ident, gap, kind)
-        dy = yb - ya
-        assert abs(abs(dy) - RISE[kind] * s) < 0.03, (ident, dy, RISE[kind] * s)
-        mid = ca + u * (ra + gap / 2)
-        # (its low end, the piece's -y, at the lower deck)
-        put(kind, mid, min(ya, yb), ang(u) - np.pi / 2 if dy > 0 else ang(u) + np.pi / 2, s)
+    # ---- the bridges, and what a body must be able to walk (walkcheck.mjs): the stair to every storey it passes, each bridge both ways ----
+    lp = [round(float(v), 2) for v in at(land)]
+    on_stair = lambda q: [[p['x'], p['z']] for p in stair[:q + 1]]
+    rp = lambda q: [round(float(v), 2) for v in at(q)]
+    for name, q, to in (('plaza', 24, (-12.5, -1.2)), ('mid', 30, (-32.5, 0.0)), ('upper', 39, None), ('low1', 6, (-31.5, 0.0))):
+        d = deck[name]
+        end = np.array(to) if to else np.array(d['c']) + D_(deg(305.9)) * (d['r'] - 2.4)
+        site.climbs.append({'id': f'le_stair_{name}', 'points': [lp] + on_stair(q) + [rp(end)], 'to': lv(d['z']), 'from': lv(Z_L) + 0.1})
+    for b in P['bridges']:
+        p, q = np.array(b['p']), np.array(b['q'])
+        u = (q - p)[:2] / np.hypot(*(q - p)[:2])
+        s_ = np.linspace(-0.6, b['span'] + 0.6, 9)
         pts = []
-        for q in np.linspace(-1, 1, 7):
-            p = mid + u * q * (gap / 2 + 0.6)
-            f = min(1.0, max(0.0, (q * (gap / 2 + 0.6) + gap / 2) / gap))
-            sag = SAG[kind] * s * max(0.0, 1 - q * q * (gap / 2 + 0.6) ** 2 / (gap / 2) ** 2)
-            pts.append({'x': round(float(p[0]), 2), 'y': round(ya + dy * f - sag, 2), 'z': round(float(p[1]), 2)})
-        site.decks.append({'shape': 'path', 'points': pts, 'width': 2.0 * s, 'rail': True, 'thick': 0.3, 'id': ident})
-        ga.append((ang(u), float(np.arcsin(min(1.0, 1.6 * s / ra)))))
-        gb.append((ang(-u), float(np.arcsin(min(1.0, 1.6 * s / rb)))))
-        mouths.setdefault(i, []).append(ga[-1])
-        mouths.setdefault(j, []).append(gb[-1])
-        return round(gap, 1)
+        for v in s_:
+            t = float(np.clip(v / b['span'], 0, 1))
+            pts.append(pt(p[:2] + u * v, p[2] + (q[2] - p[2]) * t - b['sag'] * 4 * t * (1 - t)))
+        site.decks.append({'shape': 'path', 'points': pts, 'width': 3.35, 'rail': True, 'thick': 0.3, 'id': f"le_bridge_{b['a']}_{b['b']}"})
+        way = [rp(p[:2] - u * 1.9)] + [[v['x'], v['z']] for v in pts[1:-1]] + [rp(q[:2] + u * 1.9)]
+        site.climbs.append({'id': f"le_bridge_{b['a']}_{b['b']}", 'points': way, 'to': lv(q[2]), 'from': lv(p[2]) + 0.1})
+        site.climbs.append({'id': f"le_bridge_{b['b']}_{b['a']}", 'points': way[::-1], 'to': lv(p[2]), 'from': lv(q[2]) + 0.1})
 
-    def hut(model, c, door_a, top, back=0.0):
-        """A house on a deck, its door looking along D(door_a) (onto the deck), drawn `back` m from its middle the other way."""
-        k = HUT_K[f'le_{model}']
-        w = c - D(door_a) * back
-        yaw = door_a - np.pi / 2
-        put(model, w, top, yaw, k)
-        for bx, by, r, tall in HUTS[model]:
-            p = local_pt(w, yaw, bx, by, k)
-            site.circle(p[0], p[1], r * 0.95 * k, top + tall * k, foot=top)
-        return w
+    # ---- the lift: a great basket on a hawser between the forest floor and the plaza (src/js/world/lift.js moves it) ----
+    L_ = np.array(P['lift']['at'], float)
+    R_pod = P['lift']['r']
+    pod = at(L_)
+    yg = max(ground(*at(L_ + D_(t) * r)) for t in np.linspace(0, 6.28, 16, endpoint=False) for r in (0.0, 2.0, R_pod))
+    low = round(yg + 0.42, 2)
+    for m, y in (('lift_cage', low), ('lift_rope', low)):
+        site.piece(f'lm/le_{m}', pod[0], pod[1], y, 0.0, air=True)
+    w = at(D_(deg(225)) * 16.05)                                       # (the sill between the plaza's rim and the basket: held by its rail while the basket is away)
+    site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 0.4, 'hz': 2.2, 'yaw': round(float(deg(225)), 4), 'top': lv(0.0), 'rise': 0.0, 'rail': True, 'thick': 0.3, 'id': 'le_sill'})
+    walls = []                                                         # its wicker sides, open toward the plaza and away from it
+    for a0, a1 in ((45 + 24, 225 - 24), (225 + 24, 405 - 24)):
+        for t in np.linspace(a0, a1, 11)[:-1] + (a1 - a0) / 20:
+            walls.append([round(float(v), 3) for v in (np.cos(deg(t)) * R_pod, -np.sin(deg(t)) * R_pod, 0.16, R_pod * deg((a1 - a0) / 20) + 0.05, deg(t))])
+    eye = at(L_ + D_(deg(225)) * 13.0 + D_(deg(315)) * 9.0)
+    site.lift = {'cage': [round(float(pod[0]), 2), low, round(float(pod[1]), 2)], 'hook': 7.82, 'wheel': lv(11.4), 'stops': [lv(0.0), low], 'names': ['LE-KORO, THE TREETOPS', 'THE FOREST FLOOR'],
+                 'eye': [round(float(eye[0]), 2), round(float(eye[1]), 2)], 'r': R_pod, 'walls': walls, 'wall': [-0.3, 1.15]}
+    site.keep.append((pod[0], pod[1], R_pod + 3.0))
+    out = at(L_ + D_(deg(225)) * 8.0)
+    site.keep.append((out[0], out[1], 5.0))
 
-    # ---- the plaza: eight sectors, the first facing the great tree; the carrying trees at the middles of the 3rd,
-    # 5th and 7th (with the great tree, four round it)
-    plaza = deck(c0, Y_M, 0.0, 'le_plaza', r=PLAZA_R, piece=None)
-    p0 = a_g - deg(22.5)
-    carriers = (2, 4, 6)
-    for k in range(8):
-        put('sector_b' if k in carriers else 'sector', c0, Y_M, p0 + deg(45 * k))
-    for k in carriers:
-        a = a_g + deg(45 * k)
-        t = c0 + D(a) * (PLAZA_R + TRUNK_GAP + R_TREE['giant_lk_tree_a'])
-        site.tree('giant_lk_tree_a', t[0], t[1], 0.5, float(rng.uniform(0, 6.28)))
-        decks[plaza][3].append((a, deg(10)))
-    decks[plaza][3].append((a_g, deg(7)))                             # (the stair: there the plaza's rim is open)
-    mouths.setdefault(plaza, []).append((a_g, deg(7)))
-
-    # the huts' decks off the plaza, on the sectors' middles between the carrying trees
-    huts_m = []
-    # (each on a level of its own: up or down from the plaza by its bridge's climb)
-    for k, kind, model, sg in ((3, 'bridge_l', 'hut3', 1), (5, 'bridge_s', 'hut', -1), (7, 'bridge_l', 'hut', -1)):
-        a = a_g + deg(45 * k)
-        s = float(rng.uniform(0.94, 1.06))
-        c = c0 + D(a) * (PLAZA_R + BRIDGE[kind] * s + DECK_R)
-        top = round(Y_M + sg * RISE[kind] * s, 2)
-        i = carried(c, a, top, 'giant_lk_tree_b', f'le_deck_{k}')
-        bridge(plaza, i, kind, f'le_bridge_{k}')
-        hut(model, c, a + np.pi, top, back=1.6)                      # (toward its tree; its door to the bridge)
-        huts_m.append((i, a))
-
-    # ---- the lower tier: a deck beside the stair (its rim at the stair's edge, two quarters up), carried by a tree
-    # beyond it; a bridge on to a hut's deck
-    Lc = T0 + D(a_L) * (S_OUT + 0.1 + DECK_R)
-    low = carried(Lc, a_L, Y_L, 'giant_lk_tree_a', 'le_lower')
-    decks[low][3].append((a_L + np.pi, deg(14)))                      # (the stair)
-    mouths.setdefault(low, []).append((a_L + np.pi, deg(14)))
-    hut('hut3', Lc, a_L + np.pi, Y_L, back=1.8)                       # (its doors to the stair)
-    best_l = None
-    for sg in (-1, 1):
-        a = a_L + sg * deg(70)
-        c = Lc + D(a) * (2 * DECK_R + BRIDGE['bridge_s'])
-        dry = sum(not wet(*(c + D(a) * 10.3 + D(t) * 4.0)) for t in np.linspace(0, 6.28, 8, endpoint=False))
-        clear = min(np.linalg.norm(c - q[0]) for q in decks)
-        if best_l is None or (dry, clear) > best_l[:2]:
-            best_l = (dry, clear, a, c)
-    a_l2, c_l2 = best_l[2], best_l[3]
-    Y_L2 = round(Y_L + RISE['bridge_s'], 2)
-    low2 = carried(c_l2, a_l2, Y_L2, 'giant_lk_tree_b', 'le_lower_2')
-    bridge(low, low2, 'bridge_s', 'le_bridge_lower')
-    hut('hut', c_l2, a_l2 + np.pi, Y_L2, back=1.6)
-
-    # ---- the upper tier: round the great tree at the stair's head, Matau's house, the Gukko perch
-    # (a deck drawn 1.55 times: Matau's house is the largest, and the Dreadnought walks round it)
-    UR = DECK_R * 1.55
-    a_up = a_U + deg(25)
-    Uc = T0 + D(a_up) * (COLUMN_R + TRUNK_GAP * 1.55 + UR)
-    up = deck(Uc, Y_U, a_up, 'le_upper', r=UR)
-    head = T0 + D(a_U) * R_MID
-    decks[up][3].append((a_up + np.pi, deg(12)))                      # (the trunk)
-    decks[up][3].append((ang(head - Uc), deg(15)))                    # (the stair's head)
-    mouths.setdefault(up, []).append((ang(head - Uc), deg(15)))
-    hut('matau', Uc, a_up, Y_U, back=2.6)
-    perch = Uc + D(a_up + deg(80)) * (UR - 2.0)
-    put('perch', perch, Y_U, a_up)
-    site.circle(perch[0], perch[1], 0.45, Y_U + 5.0, foot=Y_U)
-
-    # ---- the lift: its wheel on the plaza's rim, its basket on the forest floor under it (open on top: the
-    # Dreadnought stands in it; the entrance looking out)
-    a_lift = a_g + deg(45)
-    rim = c0 + D(a_lift) * (PLAZA_R - 0.2)
-    put('gantry', rim, Y_M, a_lift - np.pi / 2)
-    legs = local_pt(rim, a_lift - np.pi / 2, 0.0, -1.7)
-    site.box(legs[0], legs[1], 1.45, 1.55, a_lift - np.pi / 2, Y_M + 3.4, foot=Y_M)
-    pod = c0 + D(a_lift) * (PLAZA_R - 0.2 + POD_R + 0.3)
-    yp = min(ground(*(pod + D(t) * r)) for t in np.linspace(0, 6.28, 12, endpoint=False) for r in (0.0, 2.0, POD_R))
-    put('lift', pod, yp, a_lift - np.pi / 2)
-    site.decks.append({'shape': 'disc', 'x': round(float(pod[0]), 2), 'z': round(float(pod[1]), 2), 'r': POD_R - 0.2, 'top': round(yp + POD_FLOOR, 2), 'id': 'le_lift'})
-    gap = POD_GAP / POD_R / 2
-    for t in np.linspace(np.pi / 2 + gap + 0.2, np.pi / 2 + 2 * np.pi - gap - 0.2, 12):
-        p = local_pt(pod, a_lift - np.pi / 2, np.cos(t) * POD_R, np.sin(t) * POD_R)
-        site.box(p[0], p[1], 0.18, 1.1, a_lift - np.pi / 2 + t, yp + POD_FLOOR + POD_WALL)
-    site.keep.append((pod[0], pod[1], POD_R + 3.0))
-    lift_ = {'pod': [round(float(pod[0]), 2), round(yp, 2), round(float(pod[1]), 2)], 'floor': round(yp + POD_FLOOR, 2), 'dock': Y_M, 'yaw': round(float(a_lift - np.pi / 2), 4)}
-
-    # ---- the rails: round every deck's rim, open where a bridge lands, a trunk stands, the stair meets it
-    rails = 0
-    def merged(gaps):
-        """The gaps in a rim as [start, width] (radians), overlapping ones joined."""
-        iv = sorted([(g - w) % (2 * np.pi), 2 * w] for g, w in gaps)
-        out = []
-        for a0, wide in iv + [[a + 2 * np.pi, w] for a, w in iv]:
-            if out and a0 <= out[-1][0] + out[-1][1]:
-                out[-1][1] = max(out[-1][1], a0 + wide - out[-1][0])
-            elif not out or a0 < iv[0][0] + 2 * np.pi:
-                out.append([a0, wide])
-        if len(out) > 1 and out[-1][0] + out[-1][1] > out[0][0] + 2 * np.pi:      # (the last runs into the first)
-            out[0] = [out[-1][0] - 2 * np.pi, out[0][0] + out[0][1] - (out[-1][0] - 2 * np.pi)]
-            out.pop()
-        return [(a % (2 * np.pi), w) for a, w in out]
-
-    for c, r, top, gaps in decks:
-        rr = r - 0.35
-        shut = merged(gaps)
-        for k, (a0, wide) in enumerate(shut):
-            nxt = shut[(k + 1) % len(shut)][0]
-            free = (nxt - (a0 + wide)) % (2 * np.pi) if len(shut) > 1 else 2 * np.pi - wide
-            arc = free * rr
-            if arc < 1.6:
-                continue
-            n = max(1, int(round(arc / 3.0)))
-            for q in range(n):
-                a = a0 + wide + free * (q + 0.5) / n
-                put('rail', c + D(a) * rr, top, a + np.pi / 2, float(np.clip(arc / (n * 3.0), 0.8, 1.25)))
-                rails += 1
-
-    # ---- what hangs and stands about: dangling huts under the plaza's rim (doors toward a hut's deck across the
-    # gap), curtains of vines under every rim, lanterns, the drums by the Suva
-    hung = 0
-    for i, a in huts_m[:2]:
-        w = c0 + D(a - deg(13)) * (PLAZA_R - 3.2)
-        put('hut_hang', w, Y_M - 0.5, a - deg(13) - np.pi / 2)
-        hung += 1
-    for c, r, top, gaps in decks:
-        n = 6 if r > 10 else 2
-        for q in range(n):
-            a = float(rng.uniform(0, 2 * np.pi))
-            if any(abs((a - g + np.pi) % (2 * np.pi) - np.pi) < w + deg(8) for g, w in gaps):
-                continue
-            put('vines', c + D(a) * (r - 0.6), top - 0.45, a + np.pi / 2)
-    # (and over the Le-Wahi tunnel's mouth, the owner's: the same vines, from the brow of its rock)
-    le = next(m for m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')))['landmarks'] if m['id'] == 'onu_mouth_le')
+    # ---- the vines over the Le-Wahi tunnel's mouth (the owner's), from the brow of its rock ----
+    le = next(m for m in json.load(open(os.path.join(here, 'data', 'landmarks.json')))['landmarks'] if m['id'] == 'onu_mouth_le')
     for bx, by, up, s_ in ((-5.1, 1.7, 8.2, 0.95), (-1.9, 2.1, 9.0, 0.6), (1.2, 1.9, 9.1, 0.52), (3.9, 1.7, 8.5, 0.85), (6.3, 1.2, 6.9, 0.7)):
         w_ = np.array([le['at'][0], le['at'][2]]) + np.array(local(0.0, 0.0, le['yaw'], bx, -by))
         site.piece('lm/le_vines', w_[0], w_[1], le['at'][1] + up, le['yaw'], scale=s_, air=True)
-    dr = c0 + D(a_g + deg(112)) * 8.0
-    put('drums', dr, Y_M, a_g + deg(112) - np.pi / 2)
-    site.box(dr[0], dr[1], 1.7, 0.6, a_g + deg(112) - np.pi / 2, Y_M + 1.5, foot=Y_M)
 
-    # what a body must be able to walk: from the climb's landing up the stair onto each storey (walkcheck.mjs); the
-    # climb itself is a face (src/js/traversal/routesData.js `le_climb`)
-    on_stair = lambda q: [[p['x'], p['z']] for p in stair_pts[:q + 1]]
-    lp = [round(float(land[0]), 2), round(float(land[1]), 2)]
-    rp = lambda q: [round(float(q[0]), 2), round(float(q[1]), 2)]
-    toward = lambda p_, q, d: np.array([p_['x'], p_['z']]) + (q - np.array([p_['x'], p_['z']])) / np.linalg.norm(q - np.array([p_['x'], p_['z']])) * d
-    # (each walk ends where a body goes: on the deck past the stair's head, before a hut's door - not into the Suva,
-    # the drums or a hut in a deck's middle)
-    site.climbs.append({'id': 'le_stair_plaza', 'points': [lp] + on_stair(24) + [rp(toward(stair_pts[24], c0, 4.0))], 'to': Y_M, 'from': Y_LAND + 0.1})
-    da = (a_l2 - (a_L + np.pi) + np.pi) % (2 * np.pi) - np.pi                 # round the lower deck's rim, hut3 at its middle
-    rim = [rp(Lc + D(a_L + np.pi + da * t) * (DECK_R - 1.3)) for t in np.linspace(0.0, 1.0, 8)]
-    site.climbs.append({'id': 'le_stair_lower', 'points': [lp] + on_stair(6) + rim + [rp(c_l2 + D(a_l2 + np.pi) * (DECK_R - 0.8)),
-                        rp(c_l2 + D(a_l2 + np.pi) * (DECK_R - 2.6))], 'to': Y_L2, 'from': Y_LAND + 0.1})
-    site.climbs.append({'id': 'le_stair_upper', 'points': [lp] + on_stair(3 * N_Q) + [rp(toward(stair_pts[3 * N_Q], Uc, 3.0))], 'to': Y_U, 'from': Y_LAND + 0.1})
-
-    # ---- lanterns where light is wanted, as a village would hang them: at the head of every bridge and of the stair
-    # (a lamp to cross by), beside the lift's wheel, beside Matau's door, at the end of the drums (the drummers lit,
-    # their place behind the drums kept clear). Each on the rim's side of its mouth that keeps clear of every hut,
-    # trunk and prop on its deck (0.7 m) and of every walk above (the Dreadnought's 1.35 m and the lamp's 0.3 m)
-    walks = [np.array(w['points'], float) for w in site.climbs]
-    def clearance(p, top):
-        """(the gap to the nearest solid standing on this deck, the gap to the nearest walk)"""
-        best = 99.0
-        for o in site.obstacles:
-            if o.get('foot', -1e9) > top + 2.0 or o['top'] < top + 0.3:
-                continue
-            q = p - np.array([o['x'], o['z']])
-            if o['shape'] == 'circle':
-                d = float(np.linalg.norm(q)) - o['r']
-            else:
-                u, v = abs(float(q @ D(o['yaw']))), abs(float(q @ D(o['yaw'] + np.pi / 2)))
-                d = float(np.hypot(max(u - o['hx'], 0.0), max(v - o['hz'], 0.0)))
-            best = min(best, d)
-        way = 99.0
-        for P in walks:
-            for a_, b_ in zip(P[:-1], P[1:]):
-                ab = b_ - a_
-                t = float(np.clip((p - a_) @ ab / max(ab @ ab, 1e-9), 0.0, 1.0))
-                way = min(way, float(np.linalg.norm(p - (a_ + ab * t))))
-        return best - 0.3, way - 0.3
-    lanterns, lamp_log = 0, []
-    def lamp(cands, top, why, c):
-        """The first of `cands` (in order of preference) that keeps clear; else the clearest of them, logged."""
-        nonlocal lanterns
-        scored = [(p, *clearance(p, top)) for p in cands]
-        ok = [q for q in scored if q[1] >= 0.7 and q[2] >= 1.55]
-        p, solid, way = ok[0] if ok else max(scored, key=lambda q: min(q[1] / 0.7, q[2] / 1.55))
-        put('lantern', p, top, ang(p - c) + np.pi)                     # (as before: its face to the deck's middle)
-        site.circle(p[0], p[1], 0.3, top + 3.0, foot=top)
-        lanterns += 1
-        lamp_log.append({'why': why, 'at': [round(float(p[0]), 2), round(float(p[1]), 2), top], 'solid': round(solid, 2), 'walk': round(way, 2), 'ok': bool(ok)})
-    for i, (c, r, top, gaps) in enumerate(decks):
-        rr = r - (1.2 if r > 10 else 0.75)
-        for g, gw in mouths.get(i, []):
-            cands = [c + D(g + sg * (gw + deg(dd))) * rr for dd in (12, 20, 28, 36) for sg in (1, -1)]
-            lamp(cands, top, f'{deck_ids[i]} mouth {round(float(np.degrees(g)) % 360)}', c)
-    # the lift's wheel: beside it on the plaza's rim
-    lamp([c0 + D(a_lift + sg * deg(dd)) * (PLAZA_R - 1.2) for dd in (9, 13, 17) for sg in (1, -1)], Y_M, 'lift', c0)
-    # Matau's door: before it, to one side of the way out of it
-    door = Uc + D(a_up) * (3.4 * HUT_K['le_matau'] - 2.6 + 1.4)
-    lamp([door + D(a_up + sg * np.pi / 2) * dd for dd in (3.0, 3.6, 4.2) for sg in (-1, 1)], Y_U, 'matau door', Uc)
-    # the drums: at one end of their row
-    lamp([dr + D(a_g + deg(112) - np.pi / 2) * sg * (1.7 + dd) + D(a_g + deg(112)) * 0.4 for dd in (0.9, 1.4) for sg in (1, -1)], Y_M, 'drums', c0)
-
-    note = {'ground_under_it': [round(min(ground(*(c0 + D(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1), round(max(ground(*(c0 + D(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50)), 1)],
-            'storeys': {'landing': Y_LAND, 'lower': Y_L, 'lower_2': Y_L2, 'plaza': Y_M, 'upper': Y_U, 'huts_decks': [decks[i][2] for i, _ in huts_m]}, 'great_tree': [round(float(T0[0]), 2), round(yg, 2), round(float(T0[1]), 2)],
-            'landing_over_ground': round(Y_LAND - ground(*C), 2), 'stair_quarters': N_Q, 'trees': len(site.trees), 'decks': len(decks), 'rails': rails,
-            'huts_hanging': hung, 'lanterns': lanterns, 'lamps': lamp_log, 'lift': lift_, 'climb_block': climb_block,
-            'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'walk_decks': len(site.decks)}
+    gs = [ground(*at(D_(a) * r)) for a in np.linspace(0, 6.28, 24) for r in (10, 30, 50, 70, 85)]
+    note = {'ground_under_it': [round(min(gs), 1), round(max(gs), 1)], 'levels': {n: lv(d['z']) for n, d in deck.items()}, 'landing_over_ground': round(lv(Z_L) - ground(*at(face)), 2), 'lift': [low, lv(0.0)],
+            'climb_block': climb_block, 'trees': len(site.trees), 'pieces': len(site.pieces), 'obstacles': len(site.obstacles), 'walk_decks': len(site.decks), 'walks': len(site.climbs)}
     return site, note
 
 

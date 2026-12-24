@@ -546,7 +546,10 @@ def main():
                 clear &= np.hypot(gxw - k['x'], gzw - k['z']) > k['r']
             if site.get('cave') == 'deep':
                 continue                                              # (what stands in a cavern keeps nothing off the ground over it)
+            up_there = lambda x, z, y: y > float(F.sample(T['h'], np.array([x]), np.array([z]))[0]) + 6.0   # (in the treetops: the forest floor is free)
             for o in site['obstacles']:
+                if o.get('foot') is not None and up_there(o['x'], o['z'], o['foot']):
+                    continue
                 if o['shape'] == 'circle':
                     reach = o['r']
                 elif o['shape'] == 'poly':                            # (a solid traced from what is drawn: its farthest corner)
@@ -558,8 +561,19 @@ def main():
                 if d.get('under'):
                     continue                                          # (nor does a tunnel)
                 for q in d.get('points', []):
+                    if up_there(q['x'], q['z'], q['y']):
+                        continue
                     clear &= np.hypot(gxw - q['x'], gzw - q['z']) > d['width'] / 2 + 9.0
     free = dry & clear
+    # a village in the treetops: no tree's crown comes up through a platform or a bridge
+    crowns, crowns_wide = np.ones(F.SHAPE, bool), np.ones(F.SHAPE, bool)
+    if os.path.exists(f'{W.OUT}/structures.json'):
+        for site in json.load(open(f'{W.OUT}/structures.json'))['sites']:
+            if L.SITES.get(site['id'], {}).get('canopy'):
+                for d in site['decks']:
+                    for q in [(d['x'], d['z'], d.get('r', 3.5))] if 'x' in d else [(p['x'], p['z'], 2.0) for p in d['points']]:
+                        crowns &= np.hypot(gxw - q[0], gzw - q[1]) > q[2] + 9.0
+                        crowns_wide &= np.hypot(gxw - q[0], gzw - q[1]) > q[2] + 21.0   # (a wild giant's boughs reach farther)
 
     dens = {}
     # ---- rocks: each region's own stone, thick under the faces they fell from, thin on open ground ----
@@ -708,6 +722,15 @@ def main():
     dens['thicket'] = (3.6, thicket * 0.9 * (slope < 0.8) * dry)
     dens['thicket_low'] = (2.2, thicket * 0.95 * (slope < 0.8) * dry)
 
+    for name in ('giant', 'rain', 'tree', 'young', 'palm', 'log', 'spire'):
+        if name in dens:
+            dens[name] = (dens[name][0], dens[name][1] * (crowns_wide if name == 'giant' else crowns), *dens[name][2:])
+    # (and its floor, far below and mostly out of sight, bears a third of the stones: from the plaza every one of them was drawn)
+    kx, kz = W.map_to_world(*L.SITES['le_koro']['at'])
+    thin = 1 - 0.67 * F.smoothstep(240, 170, np.hypot(gxw - kx, gzw - kz))
+    for name in ('riverstone', 'boulder_coast', 'stackrock', 'boulder', 'slab', 'pebble'):
+        if name in dens:
+            dens[name] = (dens[name][0], dens[name][1] * thin, *dens[name][2:])
     # ---- placing: the largest first; each keeps its own ground, from what was placed before it and within its layer ----
     occ = np.zeros((int((W.Z1 - W.Z0) / 0.5) + 1, int((W.X1 - W.X0) / 0.5) + 1), np.uint8)      # 0.5 m raster of kept ground
     thicket_occ = np.zeros_like(occ)

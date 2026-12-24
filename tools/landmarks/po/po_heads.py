@@ -33,7 +33,7 @@ def sample(p, h=.0085):
     D, lo, hh = head(h); q = (np.asarray(p, float) - lo) / hh; d = ndi.map_coordinates(D, q.reshape(-1, 3).T, order=1, mode='nearest').reshape(q.shape[:-1]); out = np.maximum(np.maximum(-q, q - (np.array(D.shape) - 1)), 0) * hh; return d + np.linalg.norm(out, axis=-1)
 def mask(name, target):
     """A mask 1 tall, its middle at 0, its face to +y: (points, triangles)."""
-    f = B + ('Bionicle_Masks_Turaga_-_5357876' if name.startswith(('Komau', 'Ruru')) else 'Bionicle_Masks_Toa_Mata_-_4857386') + '/files/' + name + '.obj'; V, F = [], []
+    f = B + ('Bionicle_Masks_Turaga_-_5357876' if name.startswith(('Komau', 'Ruru', 'Mahiki', 'Rau', 'Matatu', 'Huna')) else 'Bionicle_Masks_Toa_Mata_-_4857386') + '/files/' + name + '.obj'; V, F = [], []
     for l in open(f):
         if l.startswith('v '): V.append([float(x) for x in l.split()[1:4]])
         elif l.startswith('f '): q = [int(x.split('/')[0]) for x in l.split()[1:]]; F += [(q[0], q[i], q[i + 1]) for i in range(1, len(q) - 1)]

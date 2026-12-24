@@ -86,15 +86,16 @@ test('every landmark in landmarks.json is in the files it names, at three levels
     for (const [name, e] of drawnParts(parts)) for (let k = 0; k < 3; k++) {   // (`*_solid`: a shape bodies stand against, never drawn)
       // (a piece's small ironwork, or a path's stones, may be left out far off: gone at a level, gone at the next)
       if (!e.lods[k] && k && L.copies && e.lods[0] && !e.lods[k + 1]) continue;
-      // (Po-Koro's far levels draw all of a small thing's stuffs in one plain one: it stands in for them from there on)
-      if (!e.lods[k] && name === 'po_plain' && L.copies && e.lods[2]) continue;
+      // (the villages' far levels draw all of a small thing's stuffs in one plain one: it stands in for them from there on)
+      if (!e.lods[k] && /_plain$/.test(name) && L.copies && e.lods[2]) continue;
       assert.ok(e.lods[k], `${L.id}: a material without level ${k}`);
       tris[k] += e.lods[k].index.length / 3;
     }
     assert.deepEqual(tris, L.tris, `${L.id}: triangles`);
     // (Le-Wahi's tunnel mouth is but the tunnel's dark, a plane: its rock is the cliff kit's)
+    // (the rope of Le-Koro's lift is fourteen triangles at every level)
     // (the bridge at Ta-Koro is one light level: a stand-in inside the cliff kit's basalt span)
-    assert.ok(tris[0] <= 2 || (tris[0] > tris[1] && tris[1] > tris[2]) || (L.id === 'ta_bridge' && tris[0] < 1500), `${L.id}: ${tris}`);
+    assert.ok(tris[0] <= 2 || (tris[0] > tris[1] && tris[1] > tris[2]) || (L.id === 'ta_bridge' && tris[0] < 1500) || L.id === 'le_lift_rope', `${L.id}: ${tris}`);
     for (const m of Object.keys(L.materials)) assert.ok(parts.has(m), `${L.id}: material ${m} listed but not in the file`);
   }
 });

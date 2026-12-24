@@ -172,7 +172,7 @@ test('no kit the island draws has a vertex without a normal (isle_tree_b\'s bark
     }
   }
   // Assert
-  assert.ok(kits.length >= 6, String(kits));                         // (0.52.0: the six kits nothing drew are gone; 0.53.0: Ko-Koro's and Po-Koro's, built anew as landmarks)
+  assert.ok(kits.length >= 5, String(kits));                         // (0.52.0: the six kits nothing drew are gone; 0.53.0: Ko-Koro's and Po-Koro's, 0.57.0: Ga-Koro's, built anew as landmarks)
   assert.deepEqual(bad, []);
 });
 

@@ -464,7 +464,11 @@ const FRAG_LIGHT = /* glsl */`
   reflectedLight.indirectDiffuse += mnSun * (1.0 - mnShade) * uFill;
 #if MN_STYLE >= 3 && NUM_DIR_LIGHTS > 0 && !defined(MN_LEAF) && !defined(MN_CARD)
   // (light off the ground and the leaves about it, most under a canopy: a trunk's side away from the sun was near black)
-  reflectedLight.indirectDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb) * (uSunComp * 0.24 * (1.0 - 0.75 * mnShade));
+  reflectedLight.indirectDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb) * (uSunComp * 0.42 * (1.0 - 0.75 * min(mnShade, mnSrfP.a)));   // (up a trunk too: the canopy over it, not its height)
+#endif
+#if MN_STYLE >= 3 && NUM_DIR_LIGHTS > 0 && (defined(MN_LEAF) || defined(MN_CARD))
+  // (a crown lit within by its own leaves: seen from below - Le-Koro stands among them - its side to the sun and away were both near black)
+  reflectedLight.indirectDiffuse += directionalLights[0].color * BRDF_Lambert(diffuseColor.rgb) * vec3(1.05, 1.1, 0.7) * (uSunComp * uStyL.w * (1.0 - 0.6 * vLeafSun));
 #endif
 #if MN_STYLE >= 3
   reflectedLight.directDiffuse *= uStySun;          // warm sun, cool shade

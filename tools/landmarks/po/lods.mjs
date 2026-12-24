@@ -1,6 +1,7 @@
 // The coarser levels of Po-Koro's pieces, from their finest (po/game.py): po_<piece>_LOD1.glb and _LOD2.glb.
 //
 //   node tools/landmarks/po/lods.mjs [--only=po_goal,po_field]
+//   node tools/landmarks/po/lods.mjs --prefix=le [--only=le_hut]       (Le-Koro's, on their one trim sheet)
 //
 // meshoptimizer's simplifier: a point is let go where neither the shape, nor its shading, nor its tone is missed. What the town is cut into
 // (its ground, its cliffs, the quarry) keeps its borders, so that a field drawn coarser still meets its neighbour. From the second level on
@@ -10,13 +11,14 @@ import { MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { primitives, writeGlb } from '../game_export.mjs';
 
-const CAND = 'production/landmarks/candidates', PICS = `${CAND}/po_masonry`;
-const only = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7);
-const PIC = { po_dome: 'dome', po_rock: 'rock', po_shard: 'rock', po_slab: 'slab', po_head: 'slab', po_block: 'block', po_sand: 'sand', po_cut: 'cut', po_wood: 'wood', po_rope: 'rope', po_weave: 'weave' };
+const arg = (n, d = '') => (process.argv.find((a) => a.startsWith(`--${n}=`)) || `--${n}=${d}`).slice(n.length + 3);
+const only = arg('only'), PRE = arg('prefix', 'po'), PLAINED = `${PRE}_plain`;
+const CAND = 'production/landmarks/candidates', PICS = `${CAND}/${PRE}_masonry`;
+const PIC = PRE !== 'po' ? {} : { po_dome: 'dome', po_rock: 'rock', po_shard: 'rock', po_slab: 'slab', po_head: 'slab', po_block: 'block', po_sand: 'sand', po_cut: 'cut', po_wood: 'wood', po_rope: 'rope', po_weave: 'weave' };
 const LIFT = 2.4;                                         // (the tones are stored over it; the picture's mean, where there is none, too)
 const FIELD = /^po_(ground|cliffs|quarry|gorge|road)_\d+$/, PLAIN = /^po_(goods|mstall|mast2|sail|derrick|tripod|staging|sledge|ladder|barrow|tools_yard|well2|pen2|stack|lamp)/;
 // [how much is kept, how far off it may lie as a part of the piece's size] of the second and the third level
-const KEEP = [
+const KEEP = PRE !== 'po' ? [[/_hut|_matau|_nokama|_watch/, [0.36, 0.008], [0.10, 0.04]], [/_glow/, [0.5, 0.004], [0.25, 0.01]], [/_city/, [0.36, 0.003], [0.10, 0.02]], [/./, [0.36, 0.01], [0.10, 0.05]]] : [
   [/^po_(letter_wall|word)/, [0.7, 0.0008], [0.45, 0.002]],                // (the letters are cut in it: read from afar, and there is one of it)
   [/^po_(ground)/, [0.34, 0.004], [0.08, 0.02]], [FIELD, [0.36, 0.006], [0.09, 0.025]], [/^po_hut/, [0.34, 0.006], [0.10, 0.03]],
   [/^po_(gate|gate_head|road_head|toa|stand)/, [0.36, 0.006], [0.11, 0.025]], [/^po_(goods|mstall)/, [0.22, 0.03], [0.045, 0.12]], [/./, [0.30, 0.012], [0.08, 0.06]],
@@ -28,6 +30,9 @@ for (const k of new Set(Object.values(PIC))) {
   for (let i = 0; i < data.length; i++) { const c = data[i] / 255; s[i % 3] += c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
   mean[k] = s.map((v) => v / (data.length / 3));
 }
+// a trim sheet's own mean, strip by strip: 64 across, all it is long
+const SHEET = existsSync(`${PICS}/${PRE}_trim_basecolor.jpg`) ? await sharp(`${PICS}/${PRE}_trim_basecolor.jpg`).resize(64, 1, { fit: 'fill' }).removeAlpha().raw().toBuffer() : null;
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 await MeshoptSimplifier.ready;
 
 /** One point a place: its shading and tone the mean of its corners'. A picture's seam (`uv`) stays two points. */
@@ -82,25 +87,26 @@ function thinned(p, share, error, field, fades) {
 }
 function plain(parts) {
   const n = parts.reduce((s, p) => s + p.position.length / 3, 0), ni = parts.reduce((s, p) => s + p.index.length, 0);
-  const o = { material: 'po_plain', position: new Float32Array(n * 3), normal: new Float32Array(n * 3), uv: null, color: new Uint8Array(n * 4), index: new Uint32Array(ni) };
+  const o = { material: PLAINED, position: new Float32Array(n * 3), normal: new Float32Array(n * 3), uv: null, color: new Uint8Array(n * 4), index: new Uint32Array(ni) };
   let v = 0, i = 0;
   for (const p of parts) {
     const m = PIC[p.material] ? mean[PIC[p.material]] : [1, 1, 1];
     o.position.set(p.position, v * 3); o.normal.set(p.normal, v * 3);
-    for (let k = 0; k < p.position.length / 3; k++) { for (let c = 0; c < 3; c++) o.color[(v + k) * 4 + c] = Math.min(255, Math.round(p.color[k * 4 + c] * m[c])); o.color[(v + k) * 4 + 3] = 255; }
+    for (let k = 0; k < p.position.length / 3; k++) { const at = SHEET && p.uv ? Math.min(63, Math.max(0, Math.floor(p.uv[k * 2] * 64))) * 3 : -1; for (let c = 0; c < 3; c++) o.color[(v + k) * 4 + c] = Math.min(255, Math.round(p.color[k * 4 + c] * (at < 0 ? m[c] : lin(SHEET[at + c] / 255)))); o.color[(v + k) * 4 + 3] = 255; }
     for (let k = 0; k < p.index.length; k++) o.index[i + k] = p.index[k] + v;
     v += p.position.length / 3; i += p.index.length;
   }
   return o;
 }
 const total = [0, 0, 0];
-for (const d of readdirSync(CAND).filter((q) => q.startsWith('po_')).sort()) {
+for (const d of readdirSync(CAND).filter((q) => q.startsWith(`${PRE}_`)).sort()) {
   const f = (k) => `${CAND}/${d}/${d}_LOD${k}.glb`;
   if (!existsSync(f(0)) || (only && !only.split(',').includes(d))) continue;
-  const parts = primitives(f(0)).parts.filter((p) => p.material !== 'po_solid'), rule = KEEP.find(([r]) => r.test(d));
+  const parts = primitives(f(0)).parts.filter((p) => !p.material.endsWith('_solid')), rule = KEEP.find(([r]) => r.test(d));
   const count = (q) => q.reduce((s, p) => s + p.index.length / 3, 0), told = [count(parts)];
   for (const k of [1, 2]) {
-    const src = PLAIN.test(d) ? [...parts.filter((p) => p.material === 'po_glow'), plain(parts.filter((p) => p.material !== 'po_glow'))] : parts;
+    const glows = (p) => p.material === `${PRE}_glow` || p.material === `${PRE}_leaf` || !p.material.startsWith(PRE);   // (its own light; a skin far wider than a sheet's strip; another place's stone)
+    const src = SHEET ? (k === 1 ? parts : [...parts.filter(glows), ...(parts.some((p) => !glows(p)) ? [plain(parts.filter((p) => !glows(p)))] : [])]) : PLAIN.test(d) ? [...parts.filter((p) => p.material === 'po_glow'), plain(parts.filter((p) => p.material !== 'po_glow'))] : parts;
     const out = src.map((p) => (p.material === 'po_glow' ? p : thinned(p, ...rule[k], FIELD.test(d), p.material === 'po_edge'))).filter((p) => p.index.length);
     writeFileSync(f(k), writeGlb(out.map((p) => ({ name: p.material, ...p }))));
     told.push(count(out));

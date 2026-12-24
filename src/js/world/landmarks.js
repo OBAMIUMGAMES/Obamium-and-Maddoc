@@ -462,10 +462,33 @@ export function createLandmarks(o) {
     if (shadow) castFrom(shadow.at, shadow.light, shadow.half);
   }
 
+  /** A part that moves (`moves`: its name; a lift's cage, its rope): one object of its own, set down where it begins, moved by who asked for it. */
+  const movers = {};
+  function buildMover(L, parts, c) {
+    const holder = new THREE.Group();
+    holder.name = `landmark:${L.id}`;
+    holder.position.set(c.x, c.y, c.z);
+    holder.rotation.y = c.yaw;
+    for (const [name, e] of drawnParts(parts)) {
+      if (!e.lods[0]) continue;
+      const { mat, textured, tones } = materialOf(L, name);
+      const mesh = new THREE.Mesh(geometryOf(e.lods[0], textured, false, tones), mat);
+      mesh.receiveShadow = true;
+      holder.add(mesh);
+    }
+    movers[L.moves] = holder;
+    group.add(holder);
+  }
+
   for (const L of data.list.landmarks) {
     const bytes = data.files[L.id];
     if (!bytes) continue;
     const parts = parseLandmark(bytes);
+    if (L.moves) {
+      const c = o.copies && o.copies.get(L.id);
+      if (c && c.length) buildMover(L, parts, c[0]);
+      continue;
+    }
     if (L.copies) {
       const list = ((o.copies && o.copies.get(L.id)) || []).map((c) => ({ ...c,
         // (a copy may also be pitched about its own x after its turn, `p`, and stretched along its own z, `sz`: a
@@ -588,5 +611,5 @@ export function createLandmarks(o) {
     if (fires) fires.dispose();
   }
 
-  return { group, stats, sites, uniforms: U, stream: o.stream || null, update, view, dispose };
+  return { group, stats, sites, movers, uniforms: U, stream: o.stream || null, update, view, dispose };
 }

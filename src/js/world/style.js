@@ -39,6 +39,7 @@ export const STYLE_SHADER_VERSION = 4;
  * uStyG: the land's gradient (Genshin Impact's "gradient tint": height and depth read by hue, not by noise) - m above
  *        the sea where the low tint is whole and where the high one is; m from the viewer where the far tint begins and
  *        where it is whole.
+ * (uStyL.w: the light a crown's leaves throw on each other)
  * uStyLow / uStyHigh: the low ground's tint and the high ground's (a multiplier, linear).
  * uStyFar: the far ground's hue (rgb, at its own brightness) and how much of it it takes at most.
  */
@@ -49,7 +50,7 @@ export function styleUniforms(cfg) {
     uStyP: { value: new THREE.Vector4(p.blur ?? 2, p.spread ?? 0.2, p.soft ?? 0.18, p.keep ?? 0.25) },
     uStyC: { value: new THREE.Vector4(c.saturation ?? 1.2, c.push ?? 1, c.lift ?? 0, c.bump ?? 0.5) },
     uStyF: { value: new THREE.Vector4(f.sync ?? 0.25, f.gradient ?? 0.3, f.cap ?? 0.6, f.capFrom ?? 0.55) },
-    uStyL: { value: new THREE.Vector4(l.wrap ?? 0.35, l.sunMin ?? 0.4, l.canopyLift ?? 0.25, 0) },
+    uStyL: { value: new THREE.Vector4(l.wrap ?? 0.35, l.sunMin ?? 0.4, l.canopyLift ?? 0.25, l.crownGlow ?? 0) },
     uStyCool: { value: new THREE.Vector3(...(c.cool || [0.93, 0.98, 1.08])) },
     uStyWarm: { value: new THREE.Vector3(...(c.warm || [1.05, 1.02, 0.93])) },
     uStyShade: { value: new THREE.Vector3(...(l.shade || [0.9, 0.97, 1.12])) },

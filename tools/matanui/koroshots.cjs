@@ -43,19 +43,19 @@ const SITES = {
     walk: { from: [182, 0], until: 14, wall: [0, 1], bridge: [112, 0] },
   },
   ga_koro: {
+    // (the square is the middle, `up` counted from its top; the walks are walkcheck.mjs's)
     shots: [
-      { name: 'from-the-beach-gate', player: [124, 2], look: [60, 0], eye: [136, -5, 4.6], target: [60, 2, 4.5] },
-      { name: 'on-the-shore-walkway', player: [86, 0], look: [44, 0] },
-      { name: 'the-great-pad', player: [5, -3], look: [44, 0], eye: [-23, -15, 7], target: [30, 8, 2], figures: true },
-      { name: 'a-leaf-hut', piece: 'lm/ga_hut_a', eye: [5, -15, 3.6], target: [0, 0, 2.6], figures: true },
-      { name: 'a-ribbed-hut', piece: 'lm/ga_hut_b', eye: [7, -13, 3.2], target: [0, 0, 1.8], figures: true },
-      { name: 'between-the-pads', player: [44, 0], look: [80, 46], eye: [22, -12, 6], target: [60, 28, 1] },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [150, -110, 150], target: [10, 0, 0], far: 20000 },
-      { name: 'from-the-bay', player: [0, 0], look: [40, 0], eyeAway: -300, up: 26, far: 30000 },
-      { name: 'from-1300-m', player: [0, 0], look: [40, 0], eyeAway: -1300, up: 150, far: 60000, lens: 28 },
+      { name: 'the-beach-gate', player: [108, -3], look: [88, 3], eye: [108, -3, 4], target: [88, 3, 4] },
+      { name: 'the-square', player: [14, -18], look: [-4, 4], eye: [14, -18, 5], target: [-4, 4, 1.5] },
+      { name: 'nokama-s-house', player: [-24, 38], look: [-37, 50], eye: [-24, 38, 8], target: [-37, 50, 7.5] },
+      { name: 'kolhii-field', player: [66, -40], look: [36, -64], eye: [66, -40, 14], target: [36, -64, 1] },
+      { name: 'the-telescope', player: [-68, -62], look: [-74, -76], eye: [-68, -62, 12.5], target: [-74, -76, 12] },
+      { name: 'a-leaf-hut', player: [-72, 54], look: [-82, 66], eye: [-72, 54, 12], target: [-82, 66, 10] },
+      { name: 'a-reed-hut', player: [4, 112], look: [14, 123], eye: [4, 112, 6.5], target: [14, 123, 4] },
+      { name: 'the-water-wheel', player: [26, 76], look: [37, 90], eye: [26, 76, 5.5], target: [37, 90, 1] },
+      { name: 'under-a-leaf', player: [-30, 70], look: [-36, 50], eye: [-30, 70, 1.5], target: [-36, 50, 3] },
+      { name: 'from-above', player: [150, 10], look: [0, 0], eye: [150, 10, 75], target: [0, 0, 0], far: 20000 },
     ],
-    // the walk: from the sand outside the gate along the shore walkway to the great pad; then at the pad's edge; then at the walkway's
-    walk: { from: [126, 0], until: 4, wall: [0, 1], bridge: [84, 0] },
   },
   po_koro: {
     mirror: true,
@@ -131,28 +131,19 @@ const SITES = {
     walk: { legs: [{ label: 'up the gorge into the yard', from: [150, 13], look: [60, 0], arrive: true }, { label: 'across the yard to the statues\' foot', from: [50, 0], look: [10, 20], arrive: true }] },
   },
   le_koro: {
-    // (the village stands on decks 24 m over the ground: `up` is counted from the plaza's top)
+    // (the plaza is the middle, `up` counted from its top; the walks are walkcheck.mjs's, the lift liftcheck.cjs's)
     shots: [
-      { name: 'arriving-under-the-village', player: [74, 0], look: [0, 0], ground: true },
-      { name: 'the-great-tree-and-its-ramp', piece: 'lm/le_climb', player: [0, 0], eye: [26, -40, 15], target: [0, 0, 13] },
-      { name: 'on-the-ramp', player: { deck: 'le_ramp', at: 8 }, look: { deck: 'le_ramp', at: 10 } },
-      { name: 'the-plaza', player: [4, 3], look: [-40, 0], eye: [15, 13, 5.5], target: [-30, -8, 4], figures: true },
-      { name: 'a-beehive-hut', piece: 'lm/le_hut', eye: [5, -13, 3.4], target: [0, 0, 3.6], figures: true },
-      { name: 'on-a-walkway', player: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 1 } },
-      { name: 'huts-hanging-under-the-plaza', player: [0, 0], look: [40, 0], eye: [44, 26, -20], target: [0, 0, -5] },
-      { name: 'from-above', player: [0, 0], look: [40, 0], eye: [120, -95, 85], target: [0, 0, -8], far: 20000 },
-      { name: 'from-over-the-canopy', player: [0, 0], look: [40, 0], eyeAway: 240, up: 46, far: 30000 },
-      { name: 'from-900-m-over-the-forest', player: [0, 0], look: [40, 0], eyeAway: -900, up: 150, far: 60000, lens: 28 },
+      { name: 'the-plaza', player: [-12, -6], look: [6, 4], eye: [-12, -6, 4], target: [6, 4, 3] },
+      { name: 'matau-s-house', player: [24, -38], look: [15, -30], eye: [24, -38, 12.5], target: [15, -30, 14] },
+      { name: 'a-beehive-hut', player: [50, -30], look: [64, -42], eye: [50, -30, 8], target: [64, -42, 5] },
+      { name: 'gukko-roost', player: [14, 48], look: [23, 61], eye: [14, 48, 12], target: [23, 61, 7] },
+      { name: 'gukko-roost-high', player: [46, 58], look: [57, 68], eye: [46, 58, 16], target: [57, 68, 12] },
+      { name: 'two-levels', player: [46, 4], look: [57, 15], eye: [46, 4, 10], target: [57, 15, 7] },
+      { name: 'low-platforms', player: [-14, -46], look: [2, -36], eye: [-14, -46, -4], target: [2, -36, -9] },
+      { name: 'disc-range', player: [-34, 50], look: [-46, 63], eye: [-34, 50, 1], target: [-46, 63, -3] },
+      { name: 'a-twin-hut', player: [-46, 14], look: [-59, 25], eye: [-46, 14, -1], target: [-59, 25, -4] },
+      { name: 'from-above', player: [-90, 60], look: [5, -5], eye: [-90, 60, 48], target: [5, -5, 0], far: 20000 },
     ],
-    // the walk: on the ground under the village; from the ramp's landing over the walkway to the plaza; at the plaza's rim; at a walkway's side
-    walk: {
-      legs: [
-        { label: 'on the ground from the north way to under the plaza', from: [76, 0], look: [0, 0], seconds: 30, until: 4, ground: true, shot: 'walk-under-the-village' },
-        { label: 'from the ramp\'s landing over the walkway to the plaza\'s middle', from: { deck: 'le_landing' }, look: [0, 0], seconds: 14, until: { near: 3 }, shot: 'walk-landing-to-plaza' },
-        { label: 'on the plaza straight at its rim, between a trunk and a walkway', from: [0, 0], look: [104, 388], seconds: 8, shot: 'walk-at-the-plaza-rim' },
-        { label: 'on a walkway straight at its side', from: { deck: 'le_walk_3', at: 'mid' }, look: { deck: 'le_walk_3', at: 'side' }, seconds: 6, shot: 'walk-at-a-walkway-side' },
-      ],
-    },
   },
   kini_nui: {
     // (the site's middle is the platform's top; `up` is counted from it; its way out looks down the stair, south across the stream)

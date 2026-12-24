@@ -31,5 +31,5 @@ function redo(file, folder, names, entry, ext) {
 }
 redo('src/js/world/data/matanuiData.js', '', ids, { imports: (k) => [k], key: (k) => `${k}: lm_${k}`, row: / \w+: lm_?\w+,/g, open: /files: Object\.fromEntries\(Object\.entries\(\{/ }, 'glb');
 for (const [f, folder, ext] of [['matanuiTexData.js', 'tex/', 'jpg'], ['matanuiGpuData.js', 'gpu/', 'ktx2']]) {
-  redo(`src/js/world/data/${f}`, folder, [...pictures], { imports: (k) => [`${k}_c`, `${k}_n`], key: (k) => `${k}: [lm_${k}_c, lm_${k}_n]`, row: / \w+: \[lm_\w+, lm_\w+\],/g, open: /\{(?= toa_head_toa_head: \[)/ }, ext);
+  redo(`src/js/world/data/${f}`, folder, [...pictures], { imports: (k) => [`${k}_c`, `${k}_n`], key: (k) => `${k}: [lm_${k}_c, lm_${k}_n]`, row: / \w+: \[lm_\w+, lm_\w+\],/g, open: /landmarks: Object\.fromEntries\(Object\.entries\(\{/ }, ext);
 }

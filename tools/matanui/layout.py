@@ -185,7 +185,7 @@ SITES = {
     'telescope': {'at': (853, 503), 'size': (36.0, 36.0), 'level': 17.0, 'snap': 40.0},   # the Great Telescope's bluff over the beach
     'ga_koro': {'at': (660, 274), 'size': (200.0, 180.0), 'water': True},          # floats on Naho Bay
     'po_koro': {'at': (455, 45), 'size': (250.0, 200.0), 'level': 'ground'},
-    'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 68.0},         # no pad: its trees stand in the marsh (MARSHES); `clear`: the jungle comes this near its middle (its decks end at 58 m)
+    'le_koro': {'at': (428, 852), 'size': (220.0, 220.0), 'clear': 0.0, 'canopy': True},   # no pad: its trees stand in the marsh (MARSHES); `canopy`: undergrowth grows on under it, no tree comes up through its platforms (06_scatter.py)
     'ko_koro': {'at': (215, 500), 'size': (180.0, 150.0), 'level': 'ground', 'min': 110.0, 'max': 135.0},   # high over the sea, low enough to be walked up to
     'kini_nui': {'at': (390, 640), 'size': (120.0, 120.0), 'level': 60.0, 'tilt': 200.0, 'clear': 110.0,
                  # `temple`: the platform's middle, world metres, pinned (it was found from the stream's bank, which the

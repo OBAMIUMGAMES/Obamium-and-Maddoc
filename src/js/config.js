@@ -889,6 +889,7 @@ export const CONFIG = {
     // the relief's `bump` scale. `flora`: the crowns' `sync` with the ground's hue, their base-to-top `gradient`, a rock's
     // sky-facing `cap` of ground colour from a normal's y of `capFrom`. `light`: the sun's `wrap`, the least of the sun a
     // leaf keeps in its crown's shadow (`sunMin`), how far the canopy's shade on the ground lifts (`canopyLift`), the
+    // light a crown's leaves throw on each other (`crownGlow`), the
     // `shade` and `sun` tints. `grade`: saturation given back before the filmic curve, the `split` toning after it.
     // `gradient` (0.37, Genshin Impact's gradient tint): the ground's `low` tint whole at `heights[0]` m, its `high` tint
     // at `heights[1]` m; from `distance[0]` to `distance[1]` m it moves toward the `far` hue (at its own brightness) by up
@@ -897,7 +898,7 @@ export const CONFIG = {
       paint: { blur: 1.0, spread: 0.6, soft: 0.35, keep: 1.0 },
       palette: { saturation: 1.12, push: 1, lift: 0, bump: 0.5, cool: [0.94, 0.98, 1.08], warm: [1.04, 1.01, 0.97] },
       flora: { sync: 0.25, gradient: 0.42, cap: 0.6, capFrom: 0.55 },
-      light: { wrap: 0.45, sunMin: 0.5, canopyLift: 0.45, shade: [1.0, 1.03, 1.1], sun: [1.05, 1.01, 0.96] },
+      light: { wrap: 0.45, sunMin: 0.5, canopyLift: 0.45, crownGlow: 0.85, shade: [1.0, 1.03, 1.1], sun: [1.05, 1.01, 0.96] },
       grade: { saturation: 0.08, split: 0.5 },
       gradient: { heights: [10, 300], low: [1.03, 1.0, 0.95], high: [0.95, 1.0, 1.05], distance: [250, 1200], far: [0.92, 1.0, 1.1, 0.3] } },
     // the ground cover (src/js/world/groundCover.js, groundCoverData.js; the geology overhaul): grass tufts and ferns
@@ -1170,6 +1171,9 @@ export const CONFIG = {
     // radius, at least and at most `reach` m, let go `keep` x further out; looked at every `move` m. 24: a picture of 128
     // texels then has a texel to a pixel of a 1080-line screen or finer)
     // (`fires`, fires.js: seen to `far` m, `size` times their bowls)
+    // Le-Koro's lift (world/lift.js; its measures come with the village): m/s and the shortest and longest ride (s); it comes to whoever
+    // waits `wait` s within `call` m of its shaft; `inside` m from its middle one stands in it, `settle` s before it asks
+    lift: { speed: 7, time: [2.6, 5], call: 7.5, wait: 0.7, inside: 2.7, settle: 0.35, rise: 5 },
     landmarks: { on: true, stream: { reach: [140, 1100], perRadius: 24, keep: 1.25, move: 4 }, spout: [2, 2.374, 11, 4.5], moss: { naho_falls_mask: 1 }, fires: { far: 700, size: 1 }, lod: [160, 560], slack: 1.1, shadows: true, tint: [0.92, 0.94, 1.0], normal: 1.0, roughness: [0.62, 0.95], metalRoughness: [0.25, 0.7], metalEnv: 1.0, ice: [0.015, 0.085, 0.15], fill: 0.3, moundCell: 0.4 },
     // villages and landmarks (src/js/world/structures.js; laid out by tools/matanui/09_structures.py from the
     // architecture kits, tools/matanui/kits/kit_koro_*.py). A site is drawn whole, at the level of detail its
@@ -1186,8 +1190,8 @@ export const CONFIG = {
     // wide, from 560 m a storey under four high, from 2.5 km a 20 m wall under six: beyond it a site is not drawn.
     structures: {
       near: 330, mid: 800, far: 2500, slack: 1.12,
-      stone: { default: 'rock_brown', koro_ta: 'basalt', koro_ga: 'cliff_tan', kini_nui: 'cliff_tan' }, stoneScale: 1, grain: [0.55, 1.7],
-      fibre: { default: 'jungle_floor', koro_ga: 'grass', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
+      stone: { default: 'rock_brown', koro_ta: 'basalt', kini_nui: 'cliff_tan' }, stoneScale: 1, grain: [0.55, 1.7],
+      fibre: { default: 'jungle_floor', koro_le: 'earth_dry' }, fibreGrain: [0.9, 1.1],
       earth: { default: 'earth_dry' }, earthGrain: [0.86, 1.16],
       // rock under the ground (material `cave`): which ground texture breaks it, how far, and how bright the
       // kit's colour is shown (1: as given; it is lit by nothing else)

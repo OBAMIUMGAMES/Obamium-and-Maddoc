@@ -9,7 +9,9 @@ export class Lift {
    * @param {{cage:object, liftrope:object}} parts
    * @param {{cage:number[], hook:number, wheel:number, stops:number[], names:string[], eye:number[]}} spec
    *   `cage`: where the cage's floor is; `hook`: the rope's end over that floor; `wheel`: the height the rope hangs from;
-   *   `stops`: the landings' heights, the highest first; `eye`: [x, z] in the open shaft, where the camera stands
+   *   `stops`: the landings' heights, the highest first; `eye`: [x, z] in the open shaft, where the camera stands;
+   *   `r`: a round cage's radius (else it is `cfg.half` square); `walls`: its solid sides, [x, z, hx, hz, yaw] from its
+   *   middle, `wall`: their foot and top over its floor
    * @param {import('./ground.js').Ground} ground its floor becomes one of this ground's decks
    * @param {{speed:number, time:number[], call:number, wait:number, half:number, inside:number, settle:number, rise:number}} cfg
    */
@@ -18,7 +20,8 @@ export class Lift {
     this.at = spec.stops.reduce((b, s, i) => (Math.abs(s - this.y) < Math.abs(spec.stops[b] - this.y) ? i : b), 0);
     this.from = this.to = this.at;
     this.t = 1; this.time = 1; this.riding = false; this.waited = 0; this.declined = false; this.w = 0;
-    this.deck = ground.addDeck({ shape: 'box', x: this.x, z: this.z, yaw: 0, hx: cfg.half, hz: cfg.half, top: this.y, rail: true, thick: 0.3, id: 'lift' });
+    this.deck = ground.addDeck({ ...(spec.r ? { shape: 'disc', r: spec.r } : { shape: 'box', yaw: 0, hx: cfg.half, hz: cfg.half }), x: this.x, z: this.z, top: this.y, rail: true, thick: 0.3, id: 'lift' });
+    this.walls = (spec.walls || []).map(([x, z, hx, hz, yaw]) => ground.addObstacle({ shape: 'box', x: this.x + x, z: this.z + z, hx, hz, yaw }));
     this.uv = [];
     if (parts.liftrope) parts.liftrope.traverse((o) => { if (o.isMesh) this.uv.push({ a: o.geometry.attributes.uv, v: Float32Array.from(o.geometry.attributes.uv.array) }); });
     this.place(spec.stops[this.at]);
@@ -29,6 +32,7 @@ export class Lift {
   /** The cage at the height `y`, the rope from its hook to the wheel (its weave no longer for being longer). */
   place(y) {
     this.y = this.deck.top = y;
+    for (const w of this.walls) { w.y0 = y + this.spec.wall[0]; w.y1 = w.f1 = w.top = y + this.spec.wall[1]; w.f0 = w.y0 - 2; }
     const { cage, liftrope } = this.parts, S = this.spec;
     if (cage) cage.position.set(this.x, y, this.z);
     if (liftrope) {
@@ -39,7 +43,10 @@ export class Lift {
   }
 
   /** Whether feet at `p` are in the cage. */
-  inside(p) { const C = this.cfg; return Math.abs(p.x - this.x) < C.inside && Math.abs(p.z - this.z) < C.inside && Math.abs(p.y - this.y) < 0.7; }
+  inside(p) {
+    const C = this.cfg, dx = Math.abs(p.x - this.x), dz = Math.abs(p.z - this.z);
+    return (this.spec.r ? Math.hypot(dx, dz) < C.inside : dx < C.inside && dz < C.inside) && Math.abs(p.y - this.y) < 0.7;
+  }
 
   /** To landing `i`; `riding`: with the player in it. */
   go(i, riding = false) {

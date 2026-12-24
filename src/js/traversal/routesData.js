@@ -29,7 +29,7 @@ export const TRAVERSAL_ROUTES = {
       // stair's first landing 9 m up; the stair (a walk of the site's) takes him on to every storey
       id: 'le_koro', region: 'le', name: "Le-Koro's climb up the great tree",
       blocks: [
-        { id: 'le_climb', x: -230.68, z: 1044.74, yaw: 1.117, w: 3.3, d: 3.9, h: 9.0, base: 4.89, climb: true, ledge: true, look: 'site' },
+        { id: 'le_climb', x: -230.53, z: 1044.42, yaw: 1.117, w: 3.3, d: 3.9, h: 9.0, base: 4.89, climb: true, ledge: true, look: 'site' },
       ],
     },
   ],

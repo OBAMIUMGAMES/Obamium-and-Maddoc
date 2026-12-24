@@ -13,7 +13,7 @@ SH = np.array([0.50, 0.42, 0.50])                                    # what is l
 def letters(text, deep=.12):
     def f(m, rng): T.glyphs(m, Matrix.Identity(4), 1.0, text, deep, 'po_dark', 1.0)
     return f
-BUILD = dict(word_po=letters('PO KORO'))
+BUILD = dict(word_po=letters('PO KORO'), word_ga_a=letters('GA KORO'), word_ga_b=letters('KOLHII FIELD'))
 def build(name):
     if name in BUILD:
         m = T.Mesh(LOD); BUILD[name](m, random.Random(sum(map(ord, name)) * 7 + 3)); return m
@@ -42,7 +42,7 @@ for name in T.OPT['piece'].split(','):
                     if d.dot(n) < 0.02: d = d + n * (0.05 - d.dot(n))
                     h = tree.ray_cast(q, d.normalized(), 6.0)
                     if h[0] is not None: hit += 1 - .8 * h[3] / 6; back += h[1].dot(d) > 0
-                nd = lenD; memo[k] = max(1 - hit / nd, 0.80 if back > .3 * nd else 0)
+                nd = len(D); memo[k] = max(1 - hit / nd, 0.80 if back > .3 * nd else 0)
             ao = memo[k] ** 0.85
             row.append(tuple(t[j] * (SH[j] + (1 - SH[j]) * ao) for j in range(3)))
         o = out.setdefault(mat, [[], [], []])

@@ -307,7 +307,7 @@ Each cell: what VAULT did walking at it (`vault`, or `leap`: jumped over by a bo
 | `le_v03` | Le-Wahi | rock | moss_rock_e | 1.35 m | 1.78 m | -290, 1696 | pass: vault | pass: vault | pass: leap |
 | `le_v04` | Le-Wahi | rock | moss_rock_d | 0.94 m | 1.76 m | -626, 680 | pass: leap | pass: vault | pass: leap |
 | `le_v05` | Le-Wahi | rock | moss_rock_g | 0.74 m | 1.01 m | -603, 784 | pass: leap | pass: leap | pass: leap |
-| `le_v06` | Le-Wahi | rock | moss_rock_c | 1.43 m | 1.71 m | -11, 1363 | pass: vault | pass: vault | pass: leap |
+| `le_v06` | Le-Wahi | rock | moss_rock_c | 1.64 m | 1.53 m | -261, 1094 | pass: vault | pass: vault | pass: leap |
 | `ko_v01` | Ko-Wahi | rock | ice_a | 1.26 m | 1.14 m | -841, -157 | pass: vault | pass: vault | pass: leap |
 | `ko_v02` | Ko-Wahi | rock | ice_a | 1.30 m | 0.73 m | -829, -365 | pass: vault | pass: vault | pass: leap |
 | `onu_v01` | Onu-Wahi | rock | boulder_namaqua_c | 1.40 m | 1.24 m | -466, -624 | pass: vault | pass: vault | pass: leap |

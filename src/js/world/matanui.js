@@ -24,6 +24,7 @@ import { createProps } from './props.js';
 import { createStructures } from './structures.js';
 import { createOcclusion } from './occlusion.js';
 import { createLandmarks } from './landmarks.js';
+import { Lift } from './lift.js';
 import { createCliffs } from './cliffs.js';
 import { createHorizon, horizonFallback } from './horizon.js';
 import { createDay } from './daynight.js';
@@ -135,6 +136,9 @@ export function buildMataNui(world, cfg, assets = {}) {
   }
   const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, stream: assets.landmarkStream || null, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, spout: water.spout, groundMaterial }) : null;
   if (landmarks) group.add(landmarks.group);
+  // a village's lift (Le-Koro's pod): its cage and rope are landmark pieces that move
+  const lifted = ((meta.structures && meta.structures.sites) || []).find((st) => st.lift);
+  const lift = lifted && landmarks && landmarks.movers.cage ? new Lift(landmarks.movers, lifted.lift, ground, cfg.lift) : null;
   // rocks, trees, large plants (absent until the pipeline has placed them)
   let props = null;
   if (assets.props && meta.props) {
@@ -273,7 +277,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     name: meta.name,
     openWorld: true,
     group, sun: atmosphere.sun, snapDown: cfg.ground.snapDown,
-    world, ground, tiles, atmosphere, water, material, props, structures, landmarks, cliffs, horizon, cover, style,
+    world, ground, tiles, atmosphere, water, material, props, structures, landmarks, lift, cliffs, horizon, cover, style,
     /** The island's clock (daynight.js createDay: hour, setHour, shift, pause, hurry, clock, on): null without a day. */
     day,
     /**

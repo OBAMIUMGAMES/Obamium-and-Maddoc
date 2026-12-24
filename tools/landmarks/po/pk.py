@@ -8,6 +8,7 @@ def frame(d):
     d = unit(d); u = unit(np.cross(d, A(0, 0, 1) if abs(d[2]) < .9 else A(1, 0, 0))); return u, np.cross(d, u)
 class Kit(Out):
     """Everything first as faces (material, corners, uv, colour, smooth normals); shaded together at the end."""
+    MAPPED = ('po_weave', 'po_wood', 'po_rope')                              # (what brings its places on its picture)
     def __init__(k, seed=1): super().__init__(); k.f = []; k.rng = random.Random(seed)
     def put(k, mat, v, f, uv=None, c=1.0, crease=40):
         v = np.asarray(v, float); f = np.asarray(f, int); a = np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1); ok = a > 1e-10; f = f[ok]; N = corner_normals(v, f, crease)
@@ -109,7 +110,7 @@ class Kit(Out):
         """The shade of what stands near, sampled from a coarse solid of all of it."""
         P = np.concatenate([q[1] for q in k.f]).reshape(-1, 3); lo, hi = P.min(0) - .5, P.max(0) + .5; h = max(h, float((hi - lo).max()) / 150); n = np.ceil((hi - lo) / h).astype(int) + 1; S = np.ones(n, bool); r = np.random.default_rng(1); T = P.reshape(-1, 3, 3); ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) / 2; c = np.maximum(1, np.minimum(400, np.ceil(ar / h ** 2 * 3))).astype(int); T = np.repeat(T, c, 0); w = r.dirichlet((1, 1, 1), len(T)); Q = (T * w[:, :, None]).sum(1); i = ((Q - lo) / h).round().astype(int); S[tuple(i.T)] = False; D = ndi.distance_transform_edt(S).astype(F) * h
         for mat, p, N, c, uv in k.f:
-            if mat not in ('po_weave', 'po_wood', 'po_rope'): uv = None
+            if mat not in k.MAPPED: uv = None
             if uv is None and mat in ('po_weave', 'po_wood', 'po_rope'):         # (laid by the side it looks to)
                 ax = np.abs(N.mean(1)).argmax(1); uv = np.stack([np.where(ax == 0, 1, 0), np.where(ax == 2, 1, 2)], -1); uv = np.take_along_axis(p, np.repeat(uv[:, None], 3, 1), 2) / 1.1
             q, nn = p.reshape(-1, 3), N.reshape(-1, 3); ao = np.ones(len(q))

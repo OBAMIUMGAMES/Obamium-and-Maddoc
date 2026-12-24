@@ -63,6 +63,8 @@ const PO_STONE = {
   po_ground: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE }, po_edge: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE, fades: true },
   po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave',
 };
+const LE_DECKS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/le_koro_plan.json', import.meta.url), 'utf8')).decks);
+const GA_PADS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/ga_koro_plan.json', import.meta.url), 'utf8')).pads);
 export const LANDMARKS = [
   {
     id: 'toa_head', name: 'STONE TOA HEAD', dir: 'stone_head', files: ['toa_head_LOD{k}.glb'],
@@ -235,32 +237,33 @@ export const LANDMARKS = [
     id: `ko_${p}`, name: 'KO-KORO', dir: `ko_${p}`, files: [`ko_${p}_LOD{k}.glb`], copies: true, size: {},
     shared: { ko_carved: 'ko_carved', ko_ice: 'ko_ice', ko_snow: 'ko_snow', ko_path: 'ko_path', ko_floor: 'ko_floor', ko_mask: 'ko_snow', ko_wood: 'ko_bark', ko_stone: 'ta_slab' }, lod: [100, 330], far: 4000, shadow: 1, ...k,
   })),
-  // Le-Koro (village_le.py; 09_structures.py le_koro puts every piece `lm/le_<piece>`): the treetop village's decks,
-  // the plaza's eight sectors, rope bridges, the spiral stair round the great tree and the climb to it, the huts, the
-  // lift. No mound (`mound: false`): what is walked on up there is the site's own decks, which a body can pass under -
-  // a mound is a solid hill from the ground up. Its maps at most 1024 (the owner: "all assets must be in 1024").
-  ...[['deck', [80, 240]], ['sector', [80, 240]], ['sector_b', [80, 240]], ['bridge_s', [70, 200]], ['bridge_l', [80, 240]], ['stair', [70, 220]],
-    ['climb', [70, 220]], ['lift', [60, 180]], ['gantry', [50, 150]], ['hut', [60, 180]], ['hut3', [60, 180]], ['hut_hang', [50, 150]],
-    ['matau', [70, 200]]].map(([p, lod]) => ({
-    id: `le_${p}`, name: p === 'matau' ? 'TURAGA MATAU\'S HOUSE' : 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`],
-    copies: true, size: {}, lod, shadow: 2, mound: false,
+  // Le-Koro (tools/landmarks/le/; 09_structures.py le_koro puts every piece `lm/le_<piece>`): the treetop village's platforms, each with its timber,
+  // rails, bridges and what stands on it (`city_<deck>`, all with the plaza's middle for their origin), the stair with the climb to it, every lamp's
+  // light, the houses, the lift. No mound: what is walked on up there is the site's own decks, which a body can pass under.
+  ...LE_DECKS.map((p) => [`city_${p}`, { lod: [14, 70], shadow: 1 }]).concat([
+    ['city_stair', { lod: [16, 70], shadow: 1 }], ['city_glow', { lod: [40, 160], shadow: -1 }],
+    ['hut', { lod: [18, 75], shadow: 1 }], ['hut_b', { lod: [18, 75], shadow: 1 }], ['hut3', { lod: [18, 75], shadow: 1 }], ['hut_hang', { lod: [18, 75], shadow: 1 }], ['matau', { lod: [20, 85], shadow: 1 }],
+    ['lift_cage', { lod: [30, 110], shadow: -1, moves: 'cage' }], ['lift_rope', { lod: [30, 110], shadow: -1, moves: 'liftrope' }],
+  ]).map(([p, k]) => ({
+    id: `le_${p}`, name: p === 'matau' ? 'TURAGA MATAU\'S HOUSE' : 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`], copies: true, size: {}, shared: { le_trim: 'le_trim' }, far: 5000, mound: false, ...k,
   })),
-  // the small things, close by only: rope rails (the decks' and the stair's), lanterns, the drums, the Gukko perch, vines
-  ...[['rail', [25, 70], 140, -1], ['stair_rail', [25, 70], 140, -1], ['lantern', [30, 90], 170, 2], ['drums', [30, 90], 170, 2],
-    ['perch', [35, 100], 200, 2], ['vines', [30, 90], 150, -1]].map(([p, lod, far, shadow]) => ({
-    id: `le_${p}`, name: 'LE-KORO', dir: `le_${p}`, files: [`le_${p}_LOD{k}.glb`],
-    copies: true, size: {}, lod, far, shadow, mound: false,
+  // (the vines over the Le-Wahi tunnel's mouth: village_le.py's)
+  { id: 'le_vines', name: 'LE-KORO', dir: 'le_vines', files: ['le_vines_LOD{k}.glb'], copies: true, size: {}, lod: [30, 90], far: 150, shadow: -1, mound: false },
+  // Ga-Koro (tools/landmarks/ga/; 09_structures.py ga_koro puts every piece `lm/ga_<piece>`): the lily pads, each with its stalk, the ways that
+  // start on it and what stands on it (`city_<pad>`, all with the square's middle for their origin), every lamp's light, the houses. No mound: the
+  // pads are walked on as the site's decks.
+  ...GA_PADS.map((p) => [`city_${p}`, { lod: [14, 75], shadow: 1 }]).concat([
+    ['city_glow', { lod: [40, 160], shadow: -1 }], ['hut', { lod: [18, 75], shadow: 1 }], ['hut_b', { lod: [18, 75], shadow: 1 }], ['hut3', { lod: [18, 75], shadow: 1 }], ['hut_w', { lod: [18, 75], shadow: 1 }],
+    ['watch', { lod: [18, 80], shadow: 1 }], ['nokama', { lod: [20, 85], shadow: 1 }],
+    // (ga_boats.py's: the water wheel, the canoes)
+    ['wheel', { lod: [30, 95], far: 260, shadow: 1 }], ['canoe', { lod: [20, 70], far: 200, shadow: 1 }],
+  ]).map(([p, k]) => ({
+    id: `ga_${p}`, name: p === 'nokama' ? 'TURAGA NOKAMA\'S HOUSE' : p === 'watch' ? 'GA-KORO TELESCOPE' : 'GA-KORO', dir: `ga_${p}`, files: [`ga_${p}_LOD{k}.glb`], copies: true, size: {}, shared: { ga_trim: 'ga_trim', ga_leaf: 'ga_leaf' }, far: 5000, mound: false, ...k,
   })),
-  // Ga-Koro (village_ga.py; 09_structures.py ga_koro puts every piece `lm/ga_<piece>`): the lily pads, the kelp-thatched
-  // huts, Turaga Nokama's with her Rau, the sea-stone gate on the beach, the water wheel, the canoes. No mound: the pads
-  // float on the bay (pad_d raised on its stalk) and are walked on as the site's decks; the huts and the gate stand by
-  // the site's own colliders. The plank walkways (`walk`, pitched and stretched copies), their bamboo gateways, lilies.
-  ...[['pad_a', [100, 300]], ['pad_b', [90, 260]], ['pad_c', [90, 260]], ['pad_d', [90, 260]], ['hut_a', [60, 180]], ['hut_b', [60, 180]],
-    ['hut_c', [60, 180]], ['nokama', [70, 200]], ['gate', [80, 240]], ['hut_t', [60, 180]], ['stalk', [60, 180]]].map(([p, lod]) => ({
-    id: `ga_${p}`, name: p === 'nokama' ? 'TURAGA NOKAMA\'S HOUSE' : p === 'hut_t' ? 'GA-KORO TELESCOPE' : 'GA-KORO', dir: `ga_${p}`, files: [`ga_${p}_LOD{k}.glb`],
-    copies: true, size: {}, lod, shadow: p === 'nokama' ? 0 : 2, mound: false, ...(p.startsWith('pad') ? { sink: 0.45 } : {}),   // (hers casts her shadow whole: a coarser one stands out of her many leaves and slits them)
-  })),
-  ...[['wheel', [35, 100], 200], ['canoe', [30, 90], 160], ['walk', [30, 90], 260], ['posts', [25, 70], 150], ['lily', [60, 180], 420], ['wlily', [18, 50], 160], ['wlilyc', [30, 90], 260], ['stone', [20, 60], 160]].map(([p, lod, far]) => ({
+  // the sea-stone gate on the beach (ga_gate.py), its stone Po-Koro's own slab
+  { id: 'ga_gate', name: 'GA-KORO', dir: 'ga_gate', files: ['ga_gate_LOD{k}.glb'], copies: true, size: {}, shared: { ga_trim: 'ga_trim', po_slab: PO_STONE.po_slab }, lod: [28, 110], far: 5000, shadow: 1, mound: false },
+  // (village_ga.py's: the giant lilies and the floating ones, the stones)
+  ...[['lily', [60, 180], 420], ['wlily', [18, 50], 160], ['wlilyc', [30, 90], 260], ['stone', [20, 60], 160]].map(([p, lod, far]) => ({
     id: `ga_${p}`, name: 'GA-KORO', dir: `ga_${p}`, files: [`ga_${p}_LOD{k}.glb`],
     copies: true, size: {}, lod, far, shadow: p.startsWith('wlily') ? -1 : 2, mound: false, ...(p.startsWith('wlily') ? { afloat: true } : {}),   // (the lilies ride the swell)
   })),
@@ -508,6 +511,8 @@ const MASONRY = {
   ta: { dir: 'production/landmarks/candidates/ta_masonry', lit: 3.0 },
   ko: { dir: 'production/landmarks/candidates/ko_masonry', lit: 1.0 },
   po: { dir: 'production/landmarks/candidates/po_masonry', lit: 1.0 },
+  le: { dir: 'production/landmarks/candidates/le_masonry', lit: 1.0 },
+  ga: { dir: 'production/landmarks/candidates/ga_masonry', lit: 1.0 },
 };
 const sharedDone = new Map();
 /** Where a piece's fires burn (written beside it by ta_city.py): src/js/world/fires.js draws them. */
@@ -578,7 +583,7 @@ async function main() {
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }
-    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.sink ? { sink: L.sink } : {}), ...(L.seam ? { seam: L.seam } : {}), tris, materials, gpuBytes });
+    list.landmarks.push({ id: L.id, name: L.name, ...(L.copies ? { copies: true } : { at: L.at, yaw: L.yaw }), lod: L.lod, shadow: L.shadow, ...(firesOf(L) ? { fires: firesOf(L) } : {}), ...(L.rock ? { rock: L.rock } : {}), ...(L.clear ? { clear: L.clear } : {}), ...(L.keepClear ? { keepClear: L.keepClear } : {}), ...(L.far ? { far: L.far } : {}), ...(L.mound === false ? { mound: false } : {}), ...(L.afloat ? { afloat: true } : {}), ...(L.open ? { open: true } : {}), ...(L.moves ? { moves: L.moves } : {}), ...(L.sink ? { sink: L.sink } : {}), ...(L.seam ? { seam: L.seam } : {}), tris, materials, gpuBytes });
     console.log(`${L.id}: tris ${tris.join(' / ')}, ${(readFileSync(`${OUT}/${L.id}.glb`).length / 1048576).toFixed(2)} MB of geometry, ${(gpuBytes / 1048576).toFixed(1)} MB of ASTC`);
   }
   // (ice lets light through: landmarks.js `ice`)
