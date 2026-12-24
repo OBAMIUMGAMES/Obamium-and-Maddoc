@@ -134,7 +134,7 @@ export function buildMataNui(world, cfg, assets = {}) {
       copies.get(id).push({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, s: p.s || 1, ...(p.p ? { p: p.p } : {}), ...(p.sz ? { sz: p.sz } : {}), ...(p.air ? { air: true } : {}) });
     }
   }
-  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, stream: assets.landmarkStream || null, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, spout: water.spout, groundMaterial }) : null;
+  const landmarks = assets.landmarks && cfg.landmarks && cfg.landmarks.on ? createLandmarks({ data: assets.landmarks, textures: assets.landmarkTextures, stream: assets.landmarkStream || null, ground, cfg: cfg.landmarks, horizon, copies, afloat: water.afloat, spout: water.spout, groundMaterial, windows: dn && dn.windows }) : null;
   if (landmarks) group.add(landmarks.group);
   // a village's lift (Le-Koro's pod): its cage and rope are landmark pieces that move
   const lifted = ((meta.structures && meta.structures.sites) || []).find((st) => st.lift);
@@ -262,7 +262,7 @@ export function buildMataNui(world, cfg, assets = {}) {
     // (the villages of the open air are not drawn from the tunnel's dark stretches either)
     if (structures) structures.update(dt, focus, atmosphere.sunCompensation, !!cave, deep || (!!cave && cave.dark >= 0.5), atmosphere.glow);
     if (cliffs) cliffs.update(focus, deep || (!!cave && cave.dark >= 0.5));
-    if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5), reflect);
+    if (landmarks) landmarks.update(focus, atmosphere.sunCompensation, deep || (!!cave && cave.dark >= 0.5), reflect, day ? day.hour : null);
     // the last place a body could stand (the way back from deep water, lava or a fall out of the world)
     safe.t -= dt;
     if (safe.t <= 0) {

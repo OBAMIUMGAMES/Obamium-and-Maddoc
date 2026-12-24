@@ -19,6 +19,7 @@
  * Needs astcenc (apt-get install astcenc) and sharp. Re-run after a candidate changes; then
  * tools/landmarks/footprints.mjs and the island's pipeline (tools/matanui: 01 .. 03), which fit the island to the landmarks.
  */
+import { hoursOf, markHours } from './hours.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, mkdtempSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir, cpus } from 'node:os';
@@ -549,7 +550,6 @@ async function main() {
     const entries = [], mats = {}, tris = [];
     for (let k = 0; k < 3; k++) {
       const byMat = new Map();
-      let t = 0;
       for (const f of L.files) {
         const { parts, materials } = primitives(join(CAND, L.dir, f.replace('{k}', k)));
         for (const p of parts) { if (!byMat.has(p.material)) byMat.set(p.material, []); byMat.get(p.material).push(p); }
@@ -558,9 +558,10 @@ async function main() {
       for (const [name, parts] of byMat) {
         const j = join_(parts);
         entries.push({ name: `${name}__lod${k}`, material: name, position: j.position, normal: j.normal, uv: j.hasUv ? j.uv : null, color: (L.ground && L.ground[name]) || L.shared ? j.color : null, index: j.index });
-        if (!/_solid$/.test(name)) t += j.index.length / 3;          // (what a body stands against, never drawn: landmarksData.js)
       }
-      tris.push(t);
+      const cut = markHours(L.id, entries.filter((e) => e.name.endsWith(`__lod${k}`)), TONES);   // (its doors and windows: dark by day, lit at night)
+      if (cut) console.log(`  ${L.id} level ${k}: ${cut} doors and windows keep the hours`);
+      tris.push(entries.filter((e) => e.name.endsWith(`__lod${k}`) && !/_solid$/.test(e.material)).reduce((s, e) => s + e.index.length / 3, 0));   // (`_solid`: what a body stands against, never drawn: landmarksData.js)
     }
     writeFileSync(`${OUT}/${L.id}.glb`, writeGlb(entries));
     const materials = {};
@@ -580,6 +581,11 @@ async function main() {
         // water, drawn by landmarks.js fallMaterial over its own UVs: across the sheet in u, down it in v)
         materials[name] = { factor: name === 'po_glow' ? [1, 0.4, 0.07] : m.factor.slice(0, 3).map((v) => +v.toFixed(4)), roughness: /_plain$/.test(name) ? 0.85 : m.roughness, metalness: /_plain$/.test(name) ? 0 : m.metalness,
           ...(L.shared ? { tones: TONES } : {}), ...(/_(glow|void|ember|day)$/.test(name) ? { unlit: true } : {}), ...(/_fall$/.test(name) ? { fall: true } : {}), ...(/_beam$/.test(name) ? { beam: true } : {}) };
+      }
+      const kept = hoursOf(L.id);
+      if (kept && entries.some((e) => e.material === name && e.color && e.color.some((v, i) => i % 4 === 3 && v < 255))) {
+        materials[name] = { ...materials[name], hours: kept.village, ...(kept.pane && kept.pane.test(name) ? { pane: true } : {}) };
+        if (materials[name].pane) materials[name].factor = [1, 1, 1];
       }
       console.log(`  ${L.id} ${name}`, JSON.stringify(materials[name]));
     }

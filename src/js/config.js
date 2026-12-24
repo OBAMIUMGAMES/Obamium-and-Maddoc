@@ -1021,6 +1021,20 @@ export const CONFIG = {
       horizon: { penumbra: 2 },
       phases: [[5, 'dawn'], [7.5, 'morning'], [11, 'midday'], [14, 'afternoon'], [17.25, 'sunset'], [19.5, 'night']],
       dev: { step: 1, speeds: [1, 10, 60] },
+      // the villages' doors and windows (landmarks.js keepHours; which: tools/landmarks/hours.mjs): black by day, lit at night in Ga-, Le-,
+      // Ko- and Po-Koro (Ta-Koro's - `always` - and Onu-Koro's, and every lamp, are always lit). The light on the ground is down to a quarter
+      // of the day's when the sun sets at 18:00 and at the night's by 18:45; it comes back between 6:00 and 6:30: the houses light
+      // up one after another within `on`, go dark within `off`, each light taking `ease` hours. `glow`: linear colour, by village, that
+      // an opening is drawn in (`pane`: times what its corners give) and that it throws on the wall round it (`wall`).
+      windows: { on: [18, 18.75], off: [6, 6.5], ease: 0.06,
+        glow: {
+          ga: { pane: [0.42, 0.80, 0.76], wall: [0.10, 0.62, 0.58] }, le: { pane: [0.95, 0.66, 0.34], wall: [0.95, 0.42, 0.09] },
+          ko: { pane: [1.0, 0.50, 0.15], wall: [0.80, 0.36, 0.11] }, po: { pane: [1, 1, 1], wall: [1.7, 0.60, 0.12] },
+          ta: { pane: [1.0, 0.42, 0.08], wall: [0.50, 0.18, 0.035], always: true },
+        },
+        // (the sky seen from within a hall, Ko-Koro's Sanctum: its windows and the shaft of light they let in fade with the sun
+        // between these hours to `night`: the windows' colour and what is left of the shaft, the moon's)
+        sky: { out: [16.75, 18.25], back: [5.75, 7.25], night: [0.035, 0.06, 0.14], shaft: 0.16 } },
       sky: { moon: [0.99978, 0xe8eeff], stars: [0.012, 190, 0.35] },
       // the night grade (src/js/world/nightGrade.js): an hour's `grade` is how far colours go to `tint` (moonlit blue,
       // sRGB), its `lift` how far the blacks rise toward it after the tone curve; a light keeps its colour from

@@ -1034,6 +1034,24 @@ colour and stars. At 15:00 the keys bend nothing, so the hour shows the island's
 
 ---
 
+### Doors and windows (0.58.0)
+
+The owner's wish (2026-12-24): the huts' doors and windows are black by day and light up at night, except in Ta-Koro and Onu-Koro, where
+they are always lit; lanterns, lightstones, fires and every other light always stay on.
+
+- **When.** The light on the ground falls to a quarter of the day's by the sunset at 18:00 and to the night's by about 18:45, and comes back
+  between 6:00 and 6:30. The openings light up one after another from 18:00 to 18:45 and go dark from 6:00 to 6:30, each at a moment of its own
+  (`CONFIG.matanui.daynight.windows`: `on`, `off`, `ease`, and each village's colours).
+- **Which.** Ga-, Le-, Ko- and Po-Koro's huts, the Turaga's houses, Ga-Koro's watch hut, Ko-Koro's rooms in the ice, its Sanctum, gate and west
+  wall. `tools/landmarks/hours.mjs` finds the openings when a piece is exported and marks them, and the wall within them that the light falls
+  on, in the corners' alpha, which nothing else used there: no new geometry to speak of, no new texture, no new draw.
+- **Ta-Koro.** Its windows were always lit, its doorways black (an earlier wish); the doorways are now lit too, always.
+- **How.** `landmarks.js` `keepHours`: the opening goes from black to its light; the wall round it glows with its own picture, less the further
+  out, and keeps the light's colour against the night grade. `daynight.js` `windowsAt` is the same sum, for the tests
+  (`tests/unit/world/village-windows.test.mjs`).
+- The Sanctum's hall: the sky in its windows and the shaft of light fade with the sun to the moon's (`windows.sky`, `skyAt`).
+- Pictures at any hour: `node tools/matanui/koroshots.cjs <out> --site=po_koro --hours=12,18.4,21`.
+
 ## Removal of the test geometry
 
 The trial courses of the traversal build are no longer in normal play. These were:

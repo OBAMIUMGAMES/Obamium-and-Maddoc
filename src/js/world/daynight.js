@@ -53,6 +53,24 @@ export function phaseAt(hour, phases) {
   return name;
 }
 
+/**
+ * How lit the windows of one house are at `hour` (pure; tested; landmarks.js does the same sum on the GPU): dark by day, lit through
+ * the night. Every house has its own moment within `on` and within `off` (`own`, 0..1); a light takes `ease` hours to come and go.
+ * @param {{on:number[], off:number[], ease:number}} w CONFIG.matanui.daynight.windows
+ */
+export function windowsAt(hour, w, own = 0.5) {
+  const n = sinceNoon(hour), step = (a) => { const t = Math.max(0, Math.min(1, (n - a) / w.ease)); return t * t * (3 - 2 * t); };
+  const on = sinceNoon(w.on[0]), off = sinceNoon(w.off[0]);
+  return step(on + (sinceNoon(w.on[1]) - on) * own) * (1 - step(off + (sinceNoon(w.off[1]) - off) * own));
+}
+/** How much of the day's sky a hall's windows show at `hour`, 1 by day, 0 at night (pure; tested). `s`: windows.sky of the same settings. */
+export function skyAt(hour, s) {
+  const n = sinceNoon(hour), step = ([a, b]) => { const p = sinceNoon(a), t = Math.max(0, Math.min(1, (n - p) / (sinceNoon(b) - p))); return t * t * (3 - 2 * t); };
+  return 1 - step(s.out) + step(s.back);
+}
+/** Hours since the last noon, 0..24: the night is one stretch of it. */
+export const sinceNoon = (hour) => wrapHour(hour - 12);
+
 const BENDS = ['zenith', 'horizon', 'cloudLit', 'cloudDark', 'skyLight', 'groundLight', 'light', 'twilight'];
 const NUMS = ['ambient', 'fog', 'stars', 'glow', 'lightPower', 'water', 'grade', 'lift', 'reflect'];
 /** Numbers a key without them leaves at 0 (the others at 1: as designed). */

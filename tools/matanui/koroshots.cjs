@@ -25,6 +25,7 @@ const SITES = {
       { name: 'on-the-bridge', player: [128, 0], look: [70, 0], eye: [140, -4, 6], target: [70, 1, 14] },
       { name: 'at-the-gate', player: [86, 0], look: [60, 0], eye: [101, 6.5, 4.2], target: [72, -1, 9.5], figures: true },
       { name: 'the-square', player: [45, 2], look: [0, 0], eye: [60, 3, 4], target: [0, -2, 11], figures: true },
+      { name: 'a-hut-close', player: [45, 2], look: [40, 0], eye: [45, 6, 3.2], target: [52, 9, 2] },
       { name: 'the-arcades', player: [22, 14], look: [2, 14], eye: [30, 6, 3], target: [0, 20, 4] },
       { name: 'the-shrine-terrace', player: [-6, 16], look: [-8, 0], eye: [2, 24, 8], target: [-14, -10, 8] },
       { name: 'a-high-street', player: [2, 42], look: [-6, 60], eye: [4, 32, 7], target: [-8, 62, 6] },
@@ -246,7 +247,7 @@ const SITES = {
   const args = process.argv.slice(2), flags = {};
   const pos = args.filter((a) => { const m = /^--(\w+)(?:=(.*))?$/.exec(a); if (m) flags[m[1]] = m[2] === undefined ? true : m[2]; return !m; });
   const outDir = pos[0];
-  if (!outDir) { console.error('usage: node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro] [--size=WxH] [--only=name,...] [--walk] [--fighter=toaku]'); process.exit(2); }
+  if (!outDir) { console.error('usage: node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro] [--size=WxH] [--only=name,...] [--hours=12,21] [--walk] [--fighter=toaku]'); process.exit(2); }
   const siteId = flags.site || 'ta_koro', plan = SITES[siteId];
   const [w, h] = (flags.size || '1280x720').split('x').map(Number);
   const only = flags.only ? flags.only.split(',') : null;
@@ -293,9 +294,13 @@ const SITES = {
     document.getElementById('hud').style.display = 'none';
   }, { id: siteId, mirror: !!plan.mirror });
 
-  for (const shot of plan.shots) {
+  // (--hours=12,18.4,21: each picture at each of these hours of the island's day)
+  const hours = flags.hours ? String(flags.hours).split(',').map(Number) : [null];
+  for (const base of plan.shots) for (const hour of hours) {
+    const shot = hour === null ? base : { ...base, name: `${base.name}-${String(hour).replace('.', '_')}h` };
     if (flags.walk && !only) break;                                // (--walk alone: the walk only; with --only: those pictures, then the walk)
-    if (only && !only.includes(shot.name)) continue;
+    if (only && !only.includes(base.name)) continue;
+    if (hour !== null) await page.evaluate((h) => { const d = window.__game.G.map.day; d.pause(true); d.setHour(h, true); }, hour);
     const info = await page.evaluate((s) => {
       const g = window.__game, G = g.G, map = G.map, K = window.__koro, T = g.THREE;
       g.stage.clear();

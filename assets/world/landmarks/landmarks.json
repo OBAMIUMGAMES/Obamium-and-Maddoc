@@ -3064,7 +3064,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3100,7 +3101,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3136,7 +3138,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3172,7 +3175,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3208,7 +3212,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3244,7 +3249,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3280,7 +3286,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3316,7 +3323,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3352,7 +3360,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3388,7 +3397,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3424,7 +3434,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3460,7 +3471,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3496,7 +3508,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3532,7 +3545,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3568,7 +3582,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -3604,7 +3619,8 @@
       1.12,
       0.97,
       1
-     ]
+     ],
+     "hours": "po"
     }
    },
    "gpuBytes": 0
@@ -7078,9 +7094,9 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    5820,
-    1333,
-    175
+    6102,
+    1339,
+    177
    ],
    "materials": {
     "ta_brick": {
@@ -7101,18 +7117,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_glow": {
      "factor": [
@@ -7149,9 +7168,9 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    4882,
-    1245,
-    169
+    5120,
+    1251,
+    171
    ],
    "materials": {
     "ta_brick": {
@@ -7172,18 +7191,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_glow": {
      "factor": [
@@ -7220,9 +7242,9 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    9632,
-    2301,
-    297
+    10086,
+    2303,
+    299
    ],
    "materials": {
     "ta_brick": {
@@ -7243,18 +7265,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_glow": {
      "factor": [
@@ -7291,9 +7316,9 @@
    "shadow": 1,
    "far": 2400,
    "tris": [
-    19135,
-    4666,
-    819
+    19845,
+    4672,
+    821
    ],
    "materials": {
     "ta_brick": {
@@ -7314,18 +7339,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_glow": {
      "factor": [
@@ -7518,9 +7546,9 @@
    "shadow": 1,
    "far": 4000,
    "tris": [
-    15376,
-    3523,
-    129
+    16042,
+    3525,
+    131
    ],
    "materials": {
     "ta_brick": {
@@ -7541,7 +7569,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_glow": {
      "factor": [
@@ -7566,14 +7595,16 @@
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
@@ -7583,7 +7614,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_pave",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     }
    },
    "gpuBytes": 0
@@ -7647,9 +7679,9 @@
    ],
    "far": 4000,
    "tris": [
-    51757,
-    11884,
-    790
+    53985,
+    11888,
+    794
    ],
    "materials": {
     "ta_brick": {
@@ -7670,7 +7702,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_glow": {
      "factor": [
@@ -7695,14 +7728,16 @@
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
@@ -8285,9 +8320,9 @@
    ],
    "far": 4000,
    "tris": [
-    15467,
-    4829,
-    1409
+    15941,
+    4831,
+    1411
    ],
    "materials": {
     "ta_pave": {
@@ -8318,7 +8353,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_brick": {
      "colour": "mason_ta_brick_c",
@@ -8353,14 +8389,16 @@
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -8601,9 +8639,9 @@
    ],
    "far": 4000,
    "tris": [
-    72332,
-    17053,
-    2530
+    76496,
+    17057,
+    2534
    ],
    "materials": {
     "ta_brick": {
@@ -8624,7 +8662,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ta_slab",
-     "tones": 7.2
+     "tones": 7.2,
+     "hours": "ta"
     },
     "ta_glow": {
      "factor": [
@@ -8649,14 +8688,16 @@
     },
     "ta_void": {
      "factor": [
-      0.012,
-      0.01,
-      0.01
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ta",
+     "pane": true
     },
     "ta_pave": {
      "colour": "mason_ta_pave_c",
@@ -8709,9 +8750,9 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    8767,
-    1870,
-    539
+    8783,
+    1882,
+    557
    ],
    "materials": {
     "ko_carved": {
@@ -8722,18 +8763,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -8743,7 +8787,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_icicle": {
      "factor": [
@@ -8770,9 +8815,9 @@
    "shadow": 1,
    "far": 1900,
    "tris": [
-    6266,
-    1555,
-    428
+    6262,
+    1567,
+    440
    ],
    "materials": {
     "ko_carved": {
@@ -8783,18 +8828,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -8804,7 +8852,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_icicle": {
      "factor": [
@@ -8832,8 +8881,8 @@
    "far": 1900,
    "tris": [
     12583,
-    2841,
-    876
+    2867,
+    904
    ],
    "materials": {
     "ko_carved": {
@@ -8844,18 +8893,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -8865,7 +8917,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_icicle": {
      "factor": [
@@ -8892,9 +8945,9 @@
    "shadow": 1,
    "far": 2400,
    "tris": [
-    26545,
-    6029,
-    1719
+    26553,
+    6061,
+    1757
    ],
    "materials": {
     "ko_carved": {
@@ -8905,18 +8958,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -8926,7 +8982,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_icicle": {
      "factor": [
@@ -8973,8 +9030,8 @@
    "shadow": 1,
    "far": 4000,
    "tris": [
-    16781,
-    5757,
+    16791,
+    5767,
     3518
    ],
    "materials": {
@@ -8987,6 +9044,7 @@
      "gpuBytes": 699136,
      "shared": "mason_ko_ice",
      "tones": 2.4,
+     "hours": "ko",
      "ice": true
     },
     "ko_carved": {
@@ -8997,18 +9055,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -9018,7 +9079,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     }
    },
    "gpuBytes": 0
@@ -9091,9 +9153,9 @@
    ],
    "far": 4000,
    "tris": [
-    7387,
-    1714,
-    802
+    7391,
+    1720,
+    806
    ],
    "materials": {
     "ko_ice": {
@@ -9115,7 +9177,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -9125,18 +9188,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     }
    },
    "gpuBytes": 0
@@ -9512,9 +9578,9 @@
    ],
    "far": 4000,
    "tris": [
-    59074,
-    10814,
-    1501
+    59112,
+    10896,
+    1529
    ],
    "materials": {
     "ko_carved": {
@@ -9525,18 +9591,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -9546,7 +9615,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_icicle": {
      "factor": [
@@ -10690,9 +10760,9 @@
    "shadow": 1,
    "far": 900,
    "tris": [
-    876,
-    276,
-    58
+    848,
+    268,
+    60
    ],
    "materials": {
     "ko_ice": {
@@ -10714,18 +10784,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -10735,7 +10808,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     }
    },
    "gpuBytes": 0
@@ -10752,9 +10826,9 @@
    "far": 900,
    "mound": false,
    "tris": [
-    698,
+    686,
     272,
-    54
+    56
    ],
    "materials": {
     "ko_ice": {
@@ -10776,18 +10850,21 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_carved",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     },
     "ko_void": {
      "factor": [
-      0.01,
-      0.03,
-      0.045
+      1,
+      1,
+      1
      ],
      "roughness": 0.8500000238418579,
      "metalness": 0,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ko",
+     "pane": true
     },
     "ko_snow": {
      "colour": "mason_ko_snow_c",
@@ -10797,7 +10874,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ko_snow",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ko"
     }
    },
    "gpuBytes": 0
@@ -11984,7 +12062,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "le",
+     "pane": true
     },
     "le_trim": {
      "colour": "mason_le_trim_c",
@@ -11994,7 +12074,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_le_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     },
     "le_plain": {
      "factor": [
@@ -12004,7 +12085,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     }
    },
    "gpuBytes": 0
@@ -12035,7 +12117,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "le",
+     "pane": true
     },
     "le_trim": {
      "colour": "mason_le_trim_c",
@@ -12045,7 +12129,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_le_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     },
     "le_plain": {
      "factor": [
@@ -12055,7 +12140,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     }
    },
    "gpuBytes": 0
@@ -12086,7 +12172,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "le",
+     "pane": true
     },
     "le_trim": {
      "colour": "mason_le_trim_c",
@@ -12096,7 +12184,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_le_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     },
     "le_plain": {
      "factor": [
@@ -12106,7 +12195,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     }
    },
    "gpuBytes": 0
@@ -12137,7 +12227,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "le",
+     "pane": true
     },
     "le_trim": {
      "colour": "mason_le_trim_c",
@@ -12147,7 +12239,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_le_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     },
     "le_plain": {
      "factor": [
@@ -12157,7 +12250,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     }
    },
    "gpuBytes": 0
@@ -12188,7 +12282,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "le",
+     "pane": true
     },
     "le_trim": {
      "colour": "mason_le_trim_c",
@@ -12198,7 +12294,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_le_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     },
     "le_plain": {
      "factor": [
@@ -12208,7 +12305,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "le"
     }
    },
    "gpuBytes": 0
@@ -13279,7 +13377,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13289,7 +13388,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13300,7 +13400,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13310,7 +13412,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0
@@ -13340,7 +13443,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13350,7 +13454,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13361,7 +13466,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13371,7 +13478,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0
@@ -13401,7 +13509,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13411,7 +13520,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13422,7 +13532,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13432,7 +13544,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0
@@ -13462,7 +13575,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13472,7 +13586,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13483,7 +13598,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13493,7 +13610,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0
@@ -13523,7 +13641,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13533,7 +13652,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13544,7 +13664,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13554,7 +13676,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0
@@ -13584,7 +13707,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_leaf": {
      "colour": "mason_ga_leaf_c",
@@ -13594,7 +13718,8 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_leaf",
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     },
     "ga_glow": {
      "factor": [
@@ -13605,7 +13730,9 @@
      "roughness": 1,
      "metalness": 1,
      "tones": 2.4,
-     "unlit": true
+     "unlit": true,
+     "hours": "ga",
+     "pane": true
     },
     "ga_plain": {
      "factor": [
@@ -13615,7 +13742,8 @@
      ],
      "roughness": 0.85,
      "metalness": 0,
-     "tones": 2.4
+     "tones": 2.4,
+     "hours": "ga"
     }
    },
    "gpuBytes": 0

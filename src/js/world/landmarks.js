@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { cliffCorners } from './cliffs.js';
 import { streamReach } from './textureStream.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
+import { sinceNoon, skyAt } from './daynight.js';
 import { createFires, firePlaces } from './fires.js';
 import { parseLandmark, landmarkMound, landmarkLevel, drawnParts } from './landmarksData.js';
 
@@ -74,6 +75,49 @@ function metalEnv() {
 /** A landmark material: lit by the scene, its sun undimmed (uSunComp) and shaded by the island's horizon. */
 /** `afloat` (water.js): every point rides the sea's swell under it, so a leaf lies along the wave. `ice` (linear r, g, b): the light
  * that comes through ice from its other side, so that its shaded faces are blue and not the grey of a stone. */
+/**
+ * Doors and windows that are dark by day and lit at night (tools/landmarks/hours.mjs marks them in the corners' alpha: 255 - (16 * house
+ * + light); a corner not marked is 255). The houses light up one after another within the evening, each opening of a piece and each copy
+ * of it at its own moment (daynight.js windowsAt: the same sum).
+ * `pane`: the opening itself, unlit, black or its night colour; otherwise the wall round it, which catches the light.
+ */
+const HOURS_VERT = /* glsl */`
+{
+  float hm = floor((1.0 - color.a) * 255.0 + 0.5), hl = mod(hm, 16.0) / 15.0;
+  vec2 hp = modelMatrix[3].xz;
+#ifdef USE_INSTANCING
+  hp += instanceMatrix[3].xz;
+#endif
+  float own = fract(floor(hm / 16.0) / 16.0 + fract(sin(dot(floor(hp * 2.0), vec2(12.9898, 78.233))) * 43758.5453));
+  vHours = hl * smoothstep(0.0, uHours.w, uHours.x - mix(uHoursOn.x, uHoursOn.y, own)) * (1.0 - smoothstep(0.0, uHours.w, uHours.x - mix(uHoursOff.x, uHoursOff.y, own)));
+  vPane = step(0.03, hl);
+}`;
+const HOURS_PARS = 'uniform vec4 uHours;\nuniform vec2 uHoursOn, uHoursOff;\nvarying float vHours, vPane;';
+function keepHours(mat, H, village, pane) {
+  const before = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  const colour = H.glow[village][pane ? 'pane' : 'wall'];
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (before) before.call(mat, shader, renderer);
+    Object.assign(shader.uniforms, H.uniforms, { uHoursGlow: { value: colour } });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${HOURS_PARS}`)
+      .replace('#include <color_vertex>', `#include <color_vertex>\n${HOURS_VERT}${H.glow[village].always ? '\nvHours = floor(mod(floor((1.0 - color.a) * 255.0 + 0.5), 16.0)) / 15.0;' : ''}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHoursGlow;\nvarying float vHours, vPane;');
+    if (pane) {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+if (vPane > 0.5) diffuseColor.rgb = mix(vec3(0.0035, 0.0033, 0.0032), diffuseColor.rgb * uHoursGlow, vHours);`);
+    } else {
+      // (the wall's own picture under the light, without the corners' shade: by day that shade is what makes it dark in there)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\nvec3 hoursOn = diffuseColor.rgb / max(vColor.rgb, vec3(0.004));')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += hoursOn * uHoursGlow * vHours * (0.35 + 0.65 * vHours);')
+        // (lamp light keeps its colour: the night grade turned its fading edge purple)
+        .replace('#include <tonemapping_fragment>', THREE.ShaderChunk.tonemapping_fragment.replace('mnGradeIn(gl_FragColor.rgb)', 'mix(mnGradeIn(gl_FragColor.rgb), gl_FragColor.rgb, clamp(vHours * 4.0, 0.0, 1.0))'));
+    }
+  };
+  mat.customProgramCacheKey = () => `${key ? key.call(mat) : 'basic'}-hours-${pane ? 'p' : 'w'}${H.glow[village].always ? 'a' : ''}`;
+  return mat;
+}
+
 function litMaterial(U, params, afloat = null, ice = null) {
   const mat = new THREE.MeshStandardMaterial(params);
   mat.onBeforeCompile = (shader) => {
@@ -200,6 +244,7 @@ ${def.far ? '  t = mix(t, triRead(uTriC, triQ * 0.273 + vec3(0.31, -0.31, -0.31)
  *   stands (`s`: times its size)
  * @param {(name:string, moss:number)=>THREE.Material} [o.groundMaterial] the ground's shader for a part of the ground
  *   `name`'s own stone; `moss` 0..1: how far its green is an old carving's own growth, not turf on what lies flat
+ * @param {object} [o.windows] when the villages' doors and windows are lit, and in what colour (CONFIG.matanui.daynight.windows)
  * @param {(span:number[])=>THREE.Material} [o.spout] the shader for a landmark's own falling water (water.js)
  * @param {{glsl:string, uniforms:object}} [o.afloat] the sea's swell (water.js `afloat`): a landmark listed `afloat` rides it
  */
@@ -214,6 +259,12 @@ export function createLandmarks(o) {
   const materials = [];
   const stats = { drawn: 0, triangles: 0, levels: {} };
   const sites = [];
+  const W = o.windows, hours = !W ? null : {
+    glow: Object.fromEntries(Object.entries(W.glow).map(([v, g]) => [v, { pane: new THREE.Vector3(...g.pane), wall: new THREE.Vector3(...g.wall), always: !!g.always }])),
+    uniforms: { uHours: { value: new THREE.Vector4(0, 0, 0, W.ease) }, uHoursOn: { value: new THREE.Vector2(sinceNoon(W.on[0]), sinceNoon(W.on[1])) },
+      uHoursOff: { value: new THREE.Vector2(sinceNoon(W.off[0]), sinceNoon(W.off[1])) } },
+  };
+  const skies = [];                        // the sky and its light as a hall's windows show them (Ko-Koro's Sanctum): they follow the sun
   const pictures = new Map();               // a landmark's id -> its streamed pictures (textureStream.js)
   const sharedMaterials = new Map();        // a repeating picture many pieces are built of (Ta-Koro's masonry): one material for all
   const streamed = { x: NaN, z: NaN };
@@ -244,7 +295,7 @@ export function createLandmarks(o) {
   function materialOf(L, name) {
     const def = L.materials[name] || {};
     // (`open`: it hangs high over the ground, clear of the horizon the ground under it lies behind)
-    const key = def.shared && def.shared + (def.tri ? `:${def.tri}${def.over ? ':over' : ''}${def.fades ? ':fades' : ''}` : '') + (L.open ? ':open' : ''), light = L.open ? openSky() : U;
+    const key = def.shared && def.shared + (def.tri ? `:${def.tri}${def.over ? ':over' : ''}${def.fades ? ':fades' : ''}` : '') + (L.open ? ':open' : '') + (def.hours ? ':hours' : ''), light = L.open ? openSky() : U;
     if (key && sharedMaterials.has(key)) {
       const m = sharedMaterials.get(key);
       if (m.own.length) pictures.set(L.id, [...(pictures.get(L.id) || []), ...m.own]);
@@ -275,6 +326,8 @@ export function createLandmarks(o) {
         ? new THREE.MeshBasicMaterial({ color: new THREE.Color().fromArray(def.factor || [0, 0, 0]).multiplyScalar(lift), ...tones })    // (its own light, or none)
         : litMaterial(light, { color: new THREE.Color().fromArray(def.factor || [0.5, 0.5, 0.5]).multiply(tint).multiplyScalar(lift), ...tones, roughness: def.roughness ?? 0.7, metalness: def.metalness ?? 0 }, null, def.ice ? cfg.ice : null);
     if (maps) mat.userData.pictures = Object.values(maps);
+    if (hours && !maps && !t && (def.beam || /_day$/.test(name))) skies.push({ mat, beam: !!def.beam, by: def.beam ? mat.opacity : mat.color.clone() });
+    if (def.hours && hours) keepHours(mat, hours, def.hours, !!def.pane);
     materials.push(mat);
     // (its pictures' larger levels come and go with the viewer: `follow`)
     const own = [];
@@ -569,10 +622,18 @@ export function createLandmarks(o) {
    * @param {{x:number, z:number}} at the viewer
    * @param {number} sunComp what undoes the dimming of the scene's sun (atmosphere.js)
    * @param {boolean} [deep] deep under the ground: nothing of the open air is drawn
+   * @param {number} [hour] the island's hour (daynight.js): the villages' doors and windows light up by it (none: day)
    * @param {number} [reflect] how strongly metals reflect their daytime sky now (1 by day, less at night: matanui.js)
    */
-  function update(at, sunComp, deep = false, reflect = 1) {
+  function update(at, sunComp, deep = false, reflect = 1, hour = null) {
     U.uSunComp.value = sunComp;
+    if (hours) {
+      hours.uniforms.uHours.value.x = sinceNoon(hour ?? 12);
+      if (skies.length) {
+        const k = skyAt(hour ?? 12, W.sky);
+        for (const s of skies) if (s.beam) s.mat.opacity = s.by * (W.sky.shaft + (1 - W.sky.shaft) * k); else s.mat.color.setRGB(...W.sky.night).lerp(s.by, k);
+      }
+    }
     follow(at);
     if (fires) fires.update(at, performance.now() / 1000, deep);
     for (const m of materials) if (m.envMap) m.envMapIntensity = (cfg.metalEnv ?? 1) * reflect;
