@@ -11,6 +11,8 @@ const path = require('path');
 
 const G3 = (b) => [b[0], b[2], -b[1]];
 const SHOTS = [   // (0.56.0: the city and its caves as tools/onu/city/ lays them out; `player` third number: his height, where floors lie over one another)
+  { name: 'sign-to-po-koro', player: [1, 38, null], look: [5, 46], eye: [3.7, 42.2, 2.4], target: [5, 46.1, 1.3] },
+  { name: 'sign-to-ta-koro', player: [57, 10, null], look: [65, 13.7], eye: [61.2, 12, 2.6], target: [65, 13.7, 1.5] },
   { name: 'the-city', player: [-30, 6, null], look: [0, 0], eye: [-46, 26, 13], target: [10, -8, 5] },
   { name: 'suva', player: [3, 24, null], look: [0, 0], eye: [6, 27, 4.4], target: [-1, 0, 4.6] },
   { name: 'market', player: [18, -14, null], look: [30, -24], eye: [12, -9, 5.4], target: [32, -26, 1.8] },

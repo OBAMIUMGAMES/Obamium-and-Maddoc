@@ -3,7 +3,7 @@
     PYTHONPATH=<numpy, pillow> python3 tools/landmarks/ga/ga_plan.py            # checks it, writes tools/matanui/data/ga_koro_plan.json
     ... ga_plan.py --map=<file.png> --ground=<terrain.npz>                      # and draws it on the bay
 
-The village (canon: great lily pads afloat on Naho Bay, leaves for ways between them; huts of kelp; the square with its curled leaf;
+The village (canon: great lily pads afloat on Naho Bay, ways between them, here all of planks: the owner, 2026-12-24; huts of folded leaves; the square with its curled leaf;
 south through the square and over a causeway the pad with the great gate marked GA-KORO KOLHII FIELD, across from Nokama's; the
 walkway to the shore beside it): the square with the Suva in its middle, open south to the shore; Nokama's leaf raised north-west of
 it; the hut quarters west and north, leaf over leaf on their stalks; the watch leaf over all, with the village's one telescope; the
@@ -45,22 +45,22 @@ PADS = {
     'e2': (89, 20, .4, 13.0, 'east', [('hut3', 235, 5.6, 55)]),
     'e3': (118, -9, .0, 13.0, 'east', [('hut_w', 200, 5.4, 20)]),
 }
-WAYS = [('square', 'shore', 'boards'), ('square', 'field', 'boards'), ('square', 'nokama', 'leaves'), ('square', 'w1', 'leaves'), ('square', 'n1', 'leaves'), ('square', 'e1', 'leaves'),
-        ('shore', 'w4', 'leaves'), ('w4', 'w1', 'leaves'), ('w1', 'w2', 'leaves'), ('w1', 'w3', 'leaves'), ('w3', 'w5', 'boards'), ('w5', 'w2', 'leaves'), ('w2', 'nokama', 'leaves'),
-        ('nokama', 'n1', 'leaves'), ('n1', 'n2', 'leaves'), ('n2', 'n4', 'leaves'), ('n4', 'nokama', 'leaves'), ('w2', 'n5', 'leaves'), ('n5', 'n4', 'boards'), ('n1', 'n3', 'leaves'), ('n3', 'e1', 'leaves'), ('n3', 'watch', 'boards'),
-        ('e1', 'e2', 'leaves'), ('e2', 'e3', 'boards'), ('e3', 'field', 'boards')]
+WAYS = [('square', 'shore'), ('square', 'field'), ('square', 'nokama'), ('square', 'w1'), ('square', 'n1'), ('square', 'e1'),
+        ('shore', 'w4'), ('w4', 'w1'), ('w1', 'w2'), ('w1', 'w3'), ('w3', 'w5'), ('w5', 'w2'), ('w2', 'nokama'),
+        ('nokama', 'n1'), ('n1', 'n2'), ('n2', 'n4'), ('n4', 'nokama'), ('w2', 'n5'), ('n5', 'n4'), ('n1', 'n3'), ('n3', 'e1'), ('n3', 'watch'),
+        ('e1', 'e2'), ('e2', 'e3'), ('e3', 'field')]
 SHORE = (-3.0, -86.5)                                                 # where the way to the beach ends on the sand
 
 
 def build():
     D = {k: dict(id=k, c=[v[0], v[1]], z=v[2], r=v[3], group=v[4], huts=[dict(m=m, look=look, x=round(v[0] + math.cos(rad(w)) * o, 2), y=round(v[1] + math.sin(rad(w)) * o, 2)) for m, look, o, w in v[5]], gaps=[]) for k, v in PADS.items()}
     B = []
-    for a, b, kind in WAYS:
+    for a, b in WAYS:
         p, q = (D[a], D[b]) if D[a]['z'] <= D[b]['z'] else (D[b], D[a])
         v = np.subtract(q['c'], p['c'])
         L = float(np.hypot(*v))
         u = v / L
-        B.append(dict(a=p['id'], b=q['id'], kind=kind, p=[*(np.array(p['c']) + u * p['r']).round(3).tolist(), p['z']], q=[*(np.array(q['c']) - u * q['r']).round(3).tolist(), q['z']], span=round(L - p['r'] - q['r'], 2)))
+        B.append(dict(a=p['id'], b=q['id'], p=[*(np.array(p['c']) + u * p['r']).round(3).tolist(), p['z']], q=[*(np.array(q['c']) - u * q['r']).round(3).tolist(), q['z']], span=round(L - p['r'] - q['r'], 2)))
         for e, s in ((p, 1), (q, -1)):
             e['gaps'].append([round(math.degrees(math.atan2(*(u * s)[::-1])) % 360, 2), f"{p['id']}_{q['id']}"])
     s = D['shore']
@@ -75,7 +75,7 @@ def build():
     return dict(at=AT, y0=Y0, pads=D, ways=B, beach=beach, wheel=288, stage=250, crane=305)
 
 
-HUT_R = dict(hut=4.4, hut_b=4.6, hut3=5.2, hut_w=5.2, nokama=9.4, watch=4.4)
+HUT_R = dict(hut=4.5, hut_b=3.9, hut3=5.4, hut_w=4.3, nokama=6.8, watch=4.6)
 
 
 def check(P, ground=None):
@@ -146,7 +146,7 @@ def draw(P, path, ground):
         k = int(95 + q['z'] * 13)
         disc(*q['c'], q['r'], fill=(k // 2, min(255, k + 40), k // 3), outline=(230, 250, 170))
     for b in P['ways'] + [P['beach']]:
-        d.line([pt(*b['p'][:2]), pt(*b['q'][:2])], fill=(200, 160, 90) if b.get('kind') != 'leaves' else (170, 230, 90), width=int(2 * WALK * S))
+        d.line([pt(*b['p'][:2]), pt(*b['q'][:2])], fill=(200, 160, 90), width=int(2 * WALK * S))
     for q in P['pads'].values():
         d.text(pt(q['c'][0] - 2, q['c'][1] + 1), f"{q['id']}\n{q['z']:+.1f}", fill=(0, 0, 0))
         for h in q['huts']:
@@ -161,7 +161,7 @@ if __name__ == '__main__':
     P = build()
     print('\n'.join(check(P, g)) or 'the plan holds')
     for b in P['ways']:
-        print(f"  {b['a']:>6} - {b['b']:<6} {b['kind']:<6} {b['span']:5.1f} m, {100 * (b['q'][2] - b['p'][2]) / (b['span'] + 1.5):4.0f} %")
+        print(f"  {b['a']:>6} - {b['b']:<6} {b['span']:5.1f} m, {100 * (b['q'][2] - b['p'][2]) / (b['span'] + 1.5):4.0f} %")
     if g:                                                             # (how far down the bay's bed is under each leaf and way, from the square's leaf)
         for q in P['pads'].values():
             q['bed'] = round(min(g(q['c'][0] + math.cos(a) * r, q['c'][1] + math.sin(a) * r) for a in np.linspace(0, 6.28, 9) for r in (0, 2.5)) - Y0 - .6, 2)

@@ -123,7 +123,7 @@ class Le(Kit):
             p = np.array([np.interp(q, t, P[:, c]) for c in range(3)])
             a = r.uniform(0, TAU)
             s = size * r.uniform(.7, 1.2) * (1 - .35 * q)
-            k.blade(p, az(a) + A(0, 0, r.uniform(-.7, .1)), s, s * .72, droop=.35, up=.1, tone=np.asarray(tone) * r.uniform(.78, 1.12), segs=3, thick=False)
+            k.blade(p, az(a) + A(0, 0, r.uniform(-.7, .1)), s, s * .72, droop=.35, up=.1, tone=np.asarray(tone) * r.uniform(.78, 1.12), segs=3)       # (seen from behind as well)
 
     def bark(k, P, R, n=14, tone=1.0, wob=.06, seed=1, turn=0.0, cap=True):
         """A limb or root in the giants' own bark, the picture mirrored round it so it never breaks."""

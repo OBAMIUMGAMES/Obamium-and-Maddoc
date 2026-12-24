@@ -422,11 +422,13 @@ def dec_path(model):
 
 
 def stage_dec(args):
-    """Each tree's bark at its levels' triangle counts (Blender's collapse decimation, UVs kept)."""
+    """Each tree's bark at its levels' triangle counts (Blender's collapse decimation, UVs kept). Arguments: only the models so called (giant_lk_*)."""
     os.makedirs(fk.DEC, exist_ok=True)
     jobs = []
+    only = [a for a in args if not a.startswith('-')]
+    args = [a for a in args if a.startswith('-')]
     for model, sp in SPECS.items():
-        if 'bark' not in sp:
+        if 'bark' not in sp or (only and model not in only):
             continue
         src = load_source(sp['src'])
         bk = [k for k in src if is_bark(k)]

@@ -79,6 +79,8 @@ def tube(mesh, centres, radii, nseg, rng, ao_fn=None, cap=True, flute=0.0, twist
     arc = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(centres, axis=0), axis=1))])
     u0, _ = frame(tang[0])
     ph = rng.uniform(0, 6.28)
+    girth = np.median([float(np.mean(radii(i, th) if callable(radii) else radii[i])) for i in range(k)]) * 2 * np.pi
+    turns = max(1, round(girth * UV_AROUND))
     for i in range(k):
         u, v = frame(tang[i])
         # (keep the seam from spinning: project the first frame's u)
@@ -89,8 +91,10 @@ def tube(mesh, centres, radii, nseg, rng, ao_fn=None, cap=True, flute=0.0, twist
         r = radii(i, a) if callable(radii) else np.full(len(a), radii[i]) * (1 + flute * np.sin(7 * a + ph + arc[i] * 0.15))
         ring = centres[i] + (np.cos(a)[:, None] * uu + np.sin(a)[:, None] * vv) * r[:, None]
         P.append(ring)
-        circ = 2 * np.pi * float(np.mean(r))
-        UV.append(np.stack([th / (2 * np.pi) * circ * UV_AROUND, np.full(len(th), -arc[i] * UV_ALONG)], 1))
+        # (the bark goes the same whole number of times round at every height - a number that followed each ring's own girth sheared the
+        #  picture sideways wherever the trunk widens or tapers - and is laid out along the skin, so that a fin's flank is not a smear)
+        way = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ring, axis=0), axis=1))])
+        UV.append(np.stack([way / way[-1] * turns, np.full(len(th), -arc[i] * UV_ALONG)], 1))
         C.append(ao_fn(i, a, r) if ao_fn else np.ones(len(a)))
     P = np.vstack(P); UV = np.vstack(UV); C = np.concatenate(C)
     m = nseg + 1
@@ -166,7 +170,7 @@ def build(name, spec, leaves_src):
         r = np.full(len(a), base)
         lump = 0.03 * np.sin(2 * a + y / 5.3 + ph[0]) + 0.022 * np.sin(3 * a - y / 3.7 + ph[1]) + 0.015 * np.sin(5 * a + y / 2.3 + ph[2])
         ridge = 0.022 * np.sin(23 * a + 0.6 * np.sin(y / 2.1 + ph[3])) + 0.012 * np.sin(41 * a - 0.8 * np.sin(y / 1.3 + ph[4]))
-        r *= 1 + lump + ridge * (1.6 if y < y_c0 else 1.0)
+        r *= 1 + lump + ridge * (1.6 if y < y_c0 else float(np.interp(y, [y_c1 - 2.5, y_c1], [1.0, 0.25])))   # (smooth where the boughs leave it)
         for ba, by, bh, bw, bl in burls:                        # burls: rounded swellings on the column
             r += bh * np.exp(-(angdiff(a, ba) / bw) ** 2 - ((y - by) / bl) ** 2)
         for fa, fh, fr, fw in fins:
@@ -205,6 +209,7 @@ def build(name, spec, leaves_src):
         pts = bezier(p0, p1, p2, p3, 16)
         side_ = np.cross(d, [0, 1, 0])
         pts[2:-1] += (side_[None, :] * rng.normal(0, 0.35, (13, 1)) + np.array([0, 1, 0])[None, :] * rng.normal(0, 0.3, (13, 1))) * np.linspace(0.3, 1, 13)[:, None]
+        pts[:5, 1] += (pts[5, 1] - pts[:5, 1]) * np.array([0.75, 0.68, 0.55, 0.36, 0.15])      # (it leaves the trunk flat, then rises: a clean fork)
         r0 = R * rng.uniform(0.42, 0.52)
         rad = r0 * (1 - 0.78 * np.linspace(0, 1, 16) ** 0.8) * (1 + 0.08 * np.sin(np.arange(16) * 1.9 + li))
         rad[0] *= 1.35                                          # (the collar where a limb leaves the trunk)
@@ -230,31 +235,33 @@ def build(name, spec, leaves_src):
         tips.append((cent[-1] + np.array([math.cos(a) * 6, rng.uniform(-3, 0), math.sin(a) * 6]), 1.05))
 
     # ---- surface roots: from each fin's end out over the ground, snaking and half buried; a few between the fins
-    roots = [(fa, fr) for fa, fh, fr, fw in fins] + [(rng.uniform(-np.pi, np.pi), R * 0.6) for _ in range(4)]
-    for ra, rr in roots:
+    # (from the fin's crest, where it stands at that height. A fin's angle is the trunk's own, which runs from +z to +x: see tube())
+    roots = [(math.pi / 2 - (fa + 0.07 * math.sin(0.25 * 0.9 + fa * 3)), fr, True) for fa, fh, fr, fw in fins]
+    roots += [(rng.uniform(-np.pi, np.pi), R * 0.6, False) for _ in range(4)]
+    for ra, rr, fin in roots:
         if gap and abs(angdiff(ra, 0.0)) < gap:
+            if fin:
+                rng.uniform(), rng.uniform()                      # (the draws after it as they were: the same crowns)
             continue
         ln = rng.uniform(4.0, 9.0)
         d0 = np.array([math.cos(ra), 0.0, math.sin(ra)])
         sd = np.cross(d0, [0, 1, 0])
-        start = d0 * (R * 1.25 + rr * 0.85) + np.array([0, 0.25, 0])
-        pts = np.array([start + d0 * ln * t + sd * 0.9 * math.sin(t * 5 + ra * 2) * t + np.array([0, -0.55 * t, 0]) for t in np.linspace(0, 1, 9)])
+        start = d0 * (R * 1.25 + (rr * 0.6 if fin else 0.0)) + np.array([0, 0.25, 0])   # (its beginning inside the trunk or its fin)
+        ln *= 0.65
         rad = np.linspace(min(0.55, rr * 0.16), 0.1, 9)
+        # (out of the trunk's flank and down to the ground it stands on - its foot, y = -0.8 - then along it, half sunk)
+        s_ = np.linspace(0, 1, 9)
+        pts = start + d0 * ln * s_[:, None] + sd * (0.9 * np.sin(s_ * 5 + ra * 2) * s_)[:, None]
+        pts[:, 1] = -0.8 + rad * 0.25 + (0.25 + 0.8 - rad[0] * 0.25) * (1 - s_) ** 5
         tube(bark, pts, rad, 8, rng, ao_fn=lambda i, aa, rr_: np.full(len(aa), 0.7))
-    # ---- lianas: woody vines looping between neighbouring limbs, and a few short danglers off them (all high in the
-    # crown: nothing hangs down into the decks below it)
+        bark.p[-1][:, 1] = np.maximum(bark.p[-1][:, 1], -0.8)
+    # (no lianas: in the village's own trees a dark rope that ends in the air reads as one forgotten there. Their draws stay, so that the
+    #  crowns below, which the village's decks are fitted to, are the same leaf for leaf)
     for li in range(len(limb_pts)):
-        A, B = limb_pts[li], limb_pts[(li + 1) % len(limb_pts)]
         for _ in range(rng.integers(1, 3)):
-            pa, pb = A[rng.integers(6, 13)], B[rng.integers(6, 13)]
-            sagd = rng.uniform(2.5, 5.0)
-            pts = np.array([pa + (pb - pa) * t - np.array([0, sagd * 4 * t * (1 - t), 0]) for t in np.linspace(0, 1, 14)])
-            tube(bark, pts, np.full(14, rng.uniform(0.07, 0.13)), 6, rng, ao_fn=lambda i, aa, rr_: np.full(len(aa), 0.8), cap=False)
+            rng.integers(6, 13), rng.integers(6, 13), rng.uniform(), rng.uniform(), rng.uniform()
         if rng.uniform() < 0.6:
-            pa = A[rng.integers(8, 15)]
-            ln = rng.uniform(2.5, 5.0)
-            pts = np.array([pa + np.array([0.25 * math.sin(t * 4), -ln * t, 0.2 * math.cos(t * 3)]) for t in np.linspace(0, 1, 8)])
-            tube(bark, pts, np.linspace(0.09, 0.05, 8), 6, rng, ao_fn=lambda i, aa, rr_: np.full(len(aa), 0.8))
+            rng.integers(8, 15), rng.uniform(), rng.uniform()
 
     # ---- the leaves: a natural clump of the MegaKit's own cards at each tip (open sky between the clumps)
     leaf = Mesh()

@@ -47,6 +47,7 @@ class Site:
         self.key, self.at, self.radius = key, at, radius
         self.pieces, self.obstacles, self.decks = [], [], []
         self.way_out = (0.0, -1.0)                 # the direction its gate, bridge or shore walkway leaves by
+        self.sights = []                           # lines kept clear of crowns (06_scatter.py; leafcheck.mjs): from a place to what is aimed at
         self.keep = []                             # ground kept clear of rocks and plants (06_scatter.py): the way up to a gate
         self.ways = []                             # its other ways out, if it has any (a back way): directions like `way_out`
         self.climbs = []                           # ways a body must be able to walk, point to point (a ramp up to a village in the trees): walkcheck.mjs walks them
@@ -101,6 +102,7 @@ class Site:
         return {'id': self.key, 'at': [round(float(self.at[0]), 1), round(float(self.at[1]), 1)], 'radius': self.radius,
                 'out': [round(float(self.way_out[0]), 4), round(float(self.way_out[1]), 4)],
                 'keep': [{'x': round(float(x), 1), 'z': round(float(z), 1), 'r': round(float(r), 1)} for x, z, r in self.keep],
+                **({'sights': self.sights} if self.sights else {}),
                 **({'ways': [[round(float(a), 4), round(float(b), 4)] for a, b in self.ways]} if self.ways else {}),
                 **({'climbs': self.climbs} if self.climbs else {}),
                 **({'cave': self.cave} if self.cave else {}), **({'mouths': self.mouths} if self.mouths else {}), **({'holes': self.holes} if self.holes else {}),
@@ -274,7 +276,7 @@ def ta_koro(h, placed):
 def ga_koro(h, placed):
     """
     The village on its lily pads (design/mata-nui/GA_KORO_CITY.md): eighteen leaves on Naho Bay, some afloat, some raised on their
-    stalks, each at a height of its own; great leaves and boardwalks between them; the square with the Suva and south of it the walkway
+    stalks, each at a height of its own; ways of planks between them, the long ones under tall timber; the square with the Suva and south of it the walkway
     to the stone gate on the beach; over a causeway the Kolhii field; Turaga Nokama's leaf; the watch leaf with the one telescope; the
     boats. Its plan is tools/landmarks/ga/ga_plan.py's (data/ga_koro_plan.json), what stands about on it ga_city.py's
     (data/ga_koro_things.json), its pieces `lm/ga_<piece>`.
@@ -306,11 +308,10 @@ def ga_koro(h, placed):
         site.circle(w[0], w[1], r, lv(z1), foot=lv(z0))
 
     # ---- the leaves with their stalks, all that stands on them, the houses ----
-    # (ga_pieces.py's domes, a little inside their thatch: keep them in step)
-    DOMES = {'hut': [(0, 0, 4.0, 5.7)], 'hut_b': [(-.9, 0, 3.4, 5.4), (2.45, -.95, 2.4, 3.7)], 'hut3': [(0, 0, 3.95, 6.0), (3.75, -1.2, 2.5, 3.9), (-3.6, -1.5, 2.25, 3.3)], 'hut_w': [(0, 0, 3.95, 5.5)], 'watch': [(0, 0, 4.1, 5.0)],
-             'nokama': [(0, 0, 5.0, 9.4), (5.6, -.5, 3.35, 5.8), (-5.5, -.7, 3.2, 5.3), (-2.6, -4.3, 2.95, 4.9), (3.0, -4.2, 2.75, 4.4)]}
+    # (ga_pieces.py's domes, a little inside their leaves: keep them in step)
+    DOMES = {'hut': [(0, 0, 4.2, 5.2)], 'hut_b': [(0, 0, 3.6, 4.6)], 'hut3': [(0, 0, 4.1, 5.4), (4.1, -1.3, 2.75, 3.5)], 'hut_w': [(0, 0, 3.9, 6.0)], 'watch': [(0, 0, 4.3, 4.6)], 'nokama': [(0, 0, 6.3, 8.0)]}
     # (the posts before a door: how far out, how far to each side, how thick)
-    PORCH = {'hut': (4.45, 1.38, .17), 'hut_b': (3.95, 1.25, .17), 'hut3': (4.45, 1.38, .17), 'hut_w': (4.45, 1.38, .17), 'watch': (4.65, 1.38, .17), 'nokama': (5.5, 1.78, .17)}
+    PORCH = {'hut': (4.8, 1.38, .17), 'hut_b': (4.15, 1.28, .17), 'hut3': (4.7, 1.38, .17), 'hut_w': (4.45, 1.38, .17), 'watch': (4.9, 1.38, .17), 'nokama': (6.85, 1.78, .17)}
     put('city_glow', (0, 0), 0.0)
     for name, d in pads.items():
         put(f'city_{name}', (0, 0), 0.0)
@@ -325,9 +326,8 @@ def ga_koro(h, placed):
             for bx, by, r, tall in DOMES[v['m']]:
                 solid(o + ex * bx + ey * by, r, d['z'], d['z'] + tall)
             out, side, r = PORCH[v['m']]
-            c_ = -0.9 if v['m'] == 'hut_b' else 0.0
             for sg in (-1, 1):
-                solid(o + ex * (c_ + sg * side) + ey * out, r, d['z'], d['z'] + 3.2)
+                solid(o + ex * (sg * side) + ey * out, r, d['z'], d['z'] + 3.2)
     for kind, x, y, a_, b_, turn, z0, z1 in things['solids']:
         w = at((x, y))
         if kind == 'circle':
@@ -335,15 +335,14 @@ def ga_koro(h, placed):
         else:
             site.box(w[0], w[1], a_, b_, turn, lv(z1), foot=lv(z0))
 
-    # ---- the ways: great leaves laid from pad to pad, boardwalks on piles; and what a body must be able to walk (walkcheck.mjs) ----
+    # ---- the ways: planks on piles, all of them (the owner, 2026-12-24); and what a body must be able to walk (walkcheck.mjs) ----
     def way(b, name, pads_=True):
         p, q = np.array(b['p'][:2], float), np.array(b['q'][:2], float)
-        u, L, leafy = (q - p) / np.hypot(*(q - p)), b['span'], b.get('kind') == 'leaves'
-        e = 0.75 if leafy else 0.6                                     # (ga_kit.py `leaves`, `planks`: how far over each rim it lies level)
+        u, L = (q - p) / np.hypot(*(q - p)), b['span']
+        e, up = 0.6, 0.12                                              # (ga_kit.py `planks`: how far over each rim it lies level)
         z0, z1 = b['p'][2], b['q'][2]
-        up = 0.07 if leafy else 0.12
         ends = [(-1.3, z0), (-e, z0), (L + (e if pads_ else 0.0), z1)] + ([(L + 1.3, z1)] if pads_ else [])
-        site.decks.append({'shape': 'path', 'points': [pt(p + u * s, z + up) for s, z in ends], 'width': 4.3 if leafy else 3.9, 'rail': not leafy, 'thick': 0.3, 'id': f'ga_way_{name}'})
+        site.decks.append({'shape': 'path', 'points': [pt(p + u * s, z + up) for s, z in ends], 'width': 3.9, 'rail': True, 'thick': 0.3, 'id': f'ga_way_{name}'})
         return p, q, u, L
     for b in P['ways']:
         p, q, u, L = way(b, f"{b['a']}_{b['b']}")
@@ -584,6 +583,10 @@ def le_koro(h, placed):
             site.circle(w[0], w[1], a_, lv(z1), foot=lv(z0))
         else:
             site.box(w[0], w[1], a_, b_, turn, lv(z1), foot=lv(z0))
+    w0, r0, y0 = at(deck['range']['c']), deck['range']['r'], lv(deck['range']['z'])
+    for x, y, z in things['targets']:                                  # the throwers' marks: seen whole from anywhere on their deck
+        w = at((x, y))
+        site.sights.append({'x': round(float(w0[0]), 2), 'z': round(float(w0[1]), 2), 'r': r0, 'y': y0, 'to': [round(float(w[0]), 2), lv(z), round(float(w[1]), 2)], 'wide': 1.4})
     for _, a_, x, y, z in things['hang']:                              # the houses let down among the leaves, their doors looking out
         put('hut_hang', (x, y), z - 0.18, deg(a_ - 90))
 

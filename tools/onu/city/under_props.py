@@ -1,8 +1,11 @@
 """What stands in the tunnels and the caverns. python3 under_props.py kind,kind"""
-import sys, math, json, time
+import os, sys, math, json, time
 import numpy as np
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../landmarks'))
+from carve import cut, place, words
 from po_form import Out, noise, smooth, smin, smax, F
 from pk import Kit
+from shapely.geometry import Polygon
 import onu_town as T, under_plan as U, onu_plan as L
 A, TAU, STONE, PALE, DARK = T.A, T.TAU, T.STONE, T.PALE, T.DARK
 MOSS = A(.92, .90, .92)
@@ -100,25 +103,18 @@ def shrine():
     k.done('sundial')
 SIGNS = {}
 def sign(name, front, back='ONU KORO'):
-    """A slab of the cave's own stone by the way, its words in the Matoran letters laid in with lightstone dust; the other side tells the way home (local: the front looks to -y)."""
-    k = Kit(sum(map(ord, name))); r = np.random.default_rng(len(name)); G = np.load('glyphs.npz'); sz, st, rowh = .40, .475, .62
+    """A slab of the cave's own stone by the way, its words in the Matoran letters cut into it (tools/landmarks/carve.py), in its own stone; the other side tells the way home (local: the front looks to -y)."""
+    k = Kit(sum(map(ord, name))); r = np.random.default_rng(len(name)); sz, st, rowh = .40, .475, .62
     wide = lambda t: sum(.5 if c == ' ' else 1 for c in t) * st; rows = [front, [back] if back else []]; w = max(wide(t) for q in rows for t in q) / 2 + .42; h = max(len(rows[0]), len(rows[1])) * rowh + .72; z0 = .85; n = 5
     top = [(x, z0 + h + .16 * math.sin(x * 1.7 + len(name)) + r.uniform(-.05, .08) - .10 * abs(x / w) ** 3) for x in np.linspace(w - .12, -w + .12, n)]; out = [(-w - .1, -.5), (w + .1, -.5), (w + .12, z0 * .8), (w, z0 + h * .55)] + top + [(-w - .02, z0 + h * .5), (-w - .12, z0 * .7)]; out = np.array(out); c = out.mean(0); m = len(out); V, f = [], []
     for y, q in ((-.24, .955), (-.17, 1.), (.17, 1.), (.24, .955)): V += [(c[0] + (x - c[0]) * (q if q == 1. else 1 - .09 / w), y, c[1] + (z - c[1]) * (q if q == 1. else 1 - .10 / h)) for x, z in out]
-    f += [(0, i, i + 1) for i in range(1, m - 1)]; f += [(3 * m, 3 * m + i + 1, 3 * m + i) for i in range(1, m - 1)]
     for a in range(3): f += [t for i in range(m) for j in [(i + 1) % m] for t in ((a * m + i, a * m + m + j, a * m + j), (a * m + i, a * m + m + i, a * m + m + j))]
-    k.put('onu_slab', V, f, None, STONE * .82, 25); GL = A(.95, .74, .36)
-    for s, q in ((-1, rows[0]), (1, rows[1])):
-        zz = z0 + h / 2 + (len(q) - 1) * rowh / 2 + .02
-        for t in q:
-            x = -wide(t) / 2 + st / 2
-            for ch in t:
-                if ch == ' ': x += st * .5; continue
-                P = G[ch] * sz; Q = np.stack([(P[:, :, 0] + x) * (1 if s < 0 else -1), np.full(P.shape[:2], s * .252), P[:, :, 1] + zz], -1); T._put(k, 'onu_glow', Q.reshape(-1, 3), np.arange(len(P) * 3).reshape(-1, 3)[:, ::1 if s < 0 else 1], None, GL, 60); x += st
-            zz -= rowh
+    k.put('onu_slab', V, f, None, STONE * .82, 25); V = np.array(V)
+    for s, q in ((-1, rows[0]), (1, rows[1])):                                                      # (each face: x to its reader's right, out to them)
+        P = V[(0 if s < 0 else 3 * m):][:m][:, [0, 2]] * [-s, 1] - [0, z0 + h / 2 + .02]; C = cut(Polygon(P), words(q, sz, rowh=rowh / sz, bold=.022, fine=.010) if q else Polygon(), .055)
+        for part, tn in (('face', 1.), ('wall', .60), ('floor', .24)):
+            if len(C[part]): Q = place(C[part], (0, s * .24, z0 + h / 2 + .02), (-s, 0, 0), (0, s, 0), (0, 0, 1)); T._put(k, 'onu_slab', Q.reshape(-1, 3), np.arange(len(Q) * 3).reshape(-1, 3), None, STONE * .82 * tn, 25)
     for i in range(7): x = (-1) ** i * r.uniform(w * .5, w + .3); T.stone(k, (x, r.uniform(-.45, .45), .06), r.uniform(.22, .42), STONE * r.uniform(.7, .95))
-    for m_, P, N, c_, u in k.f:                                                                    # (letters look out of their own face)
-        if m_ == 'onu_glow': pass
     k.done('sign_' + name); T.lights('sign_' + name, [[0, -1.0, z0 + h / 2, .16, 'stone'], [0, 1.0, z0 + h / 2, .16, 'stone']])
 def signs():
     for n, f, b in (('po', ['PARK', 'PO WAHI'], 'ONU KORO'), ('west', ['USSALRY', 'KO WAHI', 'PAPA NIHU'], 'ONU KORO'), ('ta', ['TA WAHI', 'LIGHTSTONE MINE'], 'ONU KORO'), ('mine', ['GREAT MINE'], 'ONU KORO'), ('le', ['LE WAHI'], 'ONU KORO'), ('po2', ['PO WAHI'], 'ONU KORO'), ('ko2', ['KO WAHI'], 'ONU KORO'), ('pn2', ['PAPA NIHU'], 'ONU KORO'), ('ta2', ['TA WAHI'], 'ONU KORO'), ('ls2', ['LIGHTSTONE', 'MINE'], 'ONU KORO'), ('nest', ['KOFO JAGA'], None), ('rahi', ['RAHI'], None), ('shut', ['NO WAY'], None)): sign(n, f, b)

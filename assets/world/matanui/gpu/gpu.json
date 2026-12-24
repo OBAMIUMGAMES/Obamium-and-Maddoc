@@ -45,7 +45,7 @@
   "foliage": {
    "file": "foliage.ktx2",
    "source": "assets/world/kits/foliage.webp",
-   "sha256": "e66684af473870a273b94b84d4cc3be9a5548053963985eec11898afbcf9011e",
+   "sha256": "32b3b15c9c9f3491e17e74f010fb6034527a35fdf9aafe47c52926136ef7204f",
    "block": [
     6,
     6
@@ -58,8 +58,8 @@
    "gpuBytes": 2497712,
    "rgba8Bytes": 22369620,
    "psnr": {
-    "mean": 43.69,
-    "worst": 43.69
+    "mean": 43.66,
+    "worst": 43.66
    }
   },
   "barkC": {

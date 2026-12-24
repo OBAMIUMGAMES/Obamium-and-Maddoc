@@ -7775,9 +7775,9 @@
    ],
    "far": 4000,
    "tris": [
-    46554,
-    12960,
-    2680
+    45442,
+    13656,
+    3162
    ],
    "materials": {
     "ta_slab": {
@@ -11139,9 +11139,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    62916,
-    22642,
-    6162
+    70230,
+    25028,
+    6956
    ],
    "materials": {
     "le_trim": {
@@ -11179,9 +11179,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    13312,
-    5915,
-    1331
+    14284,
+    6080,
+    1426
    ],
    "materials": {
     "le_trim": {
@@ -11219,9 +11219,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    12442,
-    4384,
-    1242
+    13182,
+    4648,
+    1277
    ],
    "materials": {
     "le_trim": {
@@ -11259,9 +11259,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    11122,
-    3986,
-    1112
+    11702,
+    5213,
+    1170
    ],
    "materials": {
     "le_trim": {
@@ -11299,9 +11299,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    21832,
-    7806,
-    2162
+    24640,
+    8813,
+    2321
    ],
    "materials": {
     "le_trim": {
@@ -11339,9 +11339,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    16466,
-    5911,
-    1644
+    19332,
+    6938,
+    1860
    ],
    "materials": {
     "le_trim": {
@@ -11379,9 +11379,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    15930,
-    5715,
-    1592
+    16802,
+    6029,
+    1680
    ],
    "materials": {
     "le_trim": {
@@ -11419,9 +11419,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    16362,
-    6139,
-    1636
+    19464,
+    7209,
+    1824
    ],
    "materials": {
     "le_trim": {
@@ -11459,9 +11459,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    15622,
-    6279,
-    1559
+    16550,
+    6479,
+    1619
    ],
    "materials": {
     "le_trim": {
@@ -11499,9 +11499,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    14470,
-    5886,
-    1441
+    15282,
+    6002,
+    1523
    ],
    "materials": {
     "le_trim": {
@@ -11539,9 +11539,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    10138,
-    3634,
-    1012
+    10834,
+    3873,
+    1072
    ],
    "materials": {
     "le_trim": {
@@ -11579,9 +11579,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    24620,
-    8831,
-    2448
+    26688,
+    9546,
+    2642
    ],
    "materials": {
     "le_trim": {
@@ -11619,9 +11619,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    13102,
-    5830,
-    1212
+    13938,
+    5971,
+    1393
    ],
    "materials": {
     "le_trim": {
@@ -11659,9 +11659,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    15170,
-    5586,
-    1516
+    16018,
+    5752,
+    1599
    ],
    "materials": {
     "le_trim": {
@@ -11699,9 +11699,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    14374,
-    5716,
-    1431
+    15102,
+    5839,
+    1508
    ],
    "materials": {
     "le_trim": {
@@ -11739,9 +11739,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    23849,
-    8502,
-    2342
+    25225,
+    8997,
+    2522
    ],
    "materials": {
     "le_trim": {
@@ -11779,9 +11779,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    25600,
-    9182,
-    2486
+    27124,
+    9712,
+    2694
    ],
    "materials": {
     "le_trim": {
@@ -11819,9 +11819,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    26186,
-    9394,
-    2506
+    27722,
+    9927,
+    2677
    ],
    "materials": {
     "le_trim": {
@@ -11859,9 +11859,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    22162,
-    7972,
-    2145
+    23654,
+    8499,
+    2318
    ],
    "materials": {
     "le_trim": {
@@ -11899,9 +11899,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    22083,
-    7938,
-    2196
+    22667,
+    8150,
+    2254
    ],
    "materials": {
     "le_trim": {
@@ -11941,7 +11941,7 @@
    "tris": [
     3596,
     1798,
-    899
+    898
    ],
    "materials": {
     "le_glow": {
@@ -11970,21 +11970,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    9338,
-    3319,
-    924
+    9000,
+    3237,
+    899
    ],
    "materials": {
-    "le_trim": {
-     "colour": "mason_le_trim_c",
-     "normal": "mason_le_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_le_trim",
-     "tones": 2.4
-    },
     "le_glow": {
      "factor": [
       1,
@@ -11995,6 +11985,16 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
+    },
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
     "le_plain": {
      "factor": [
@@ -12021,21 +12021,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    11992,
-    4250,
-    1183
+    11294,
+    4054,
+    1127
    ],
    "materials": {
-    "le_trim": {
-     "colour": "mason_le_trim_c",
-     "normal": "mason_le_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_le_trim",
-     "tones": 2.4
-    },
     "le_glow": {
      "factor": [
       1,
@@ -12046,6 +12036,16 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
+    },
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
     "le_plain": {
      "factor": [
@@ -12072,21 +12072,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    14568,
-    5202,
-    1439
+    13510,
+    5905,
+    1346
    ],
    "materials": {
-    "le_trim": {
-     "colour": "mason_le_trim_c",
-     "normal": "mason_le_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_le_trim",
-     "tones": 2.4
-    },
     "le_glow": {
      "factor": [
       1,
@@ -12097,6 +12087,16 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
+    },
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
     "le_plain": {
      "factor": [
@@ -12123,21 +12123,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    7320,
-    2623,
-    719
+    6468,
+    2327,
+    609
    ],
    "materials": {
-    "le_trim": {
-     "colour": "mason_le_trim_c",
-     "normal": "mason_le_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_le_trim",
-     "tones": 2.4
-    },
     "le_glow": {
      "factor": [
       1,
@@ -12148,6 +12138,16 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
+    },
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
     "le_plain": {
      "factor": [
@@ -12174,21 +12174,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    37576,
-    13494,
-    3734
+    31138,
+    11172,
+    3101
    ],
    "materials": {
-    "le_trim": {
-     "colour": "mason_le_trim_c",
-     "normal": "mason_le_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_le_trim",
-     "tones": 2.4
-    },
     "le_glow": {
      "factor": [
       1,
@@ -12199,6 +12189,16 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
+    },
+    "le_trim": {
+     "colour": "mason_le_trim_c",
+     "normal": "mason_le_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_le_trim",
+     "tones": 2.4
     },
     "le_plain": {
      "factor": [
@@ -12335,21 +12335,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    72693,
-    26057,
-    7175
+    91653,
+    32924,
+    9073
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12358,6 +12348,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12385,21 +12385,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    22649,
-    8186,
-    2260
+    23979,
+    8636,
+    2390
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12408,6 +12398,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12435,21 +12435,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    49602,
-    17777,
-    4632
+    56774,
+    20308,
+    5441
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12458,6 +12448,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12485,21 +12485,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    16243,
-    5826,
-    1611
+    16925,
+    6090,
+    1675
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12508,6 +12498,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12535,21 +12535,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    17616,
-    6324,
-    1750
+    29784,
+    10717,
+    2898
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12558,6 +12548,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12585,21 +12585,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    18274,
-    6577,
-    1821
+    19664,
+    7151,
+    1963
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12608,6 +12598,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12635,21 +12635,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    15202,
-    5532,
-    1498
+    20072,
+    7270,
+    1953
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12658,6 +12648,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12686,20 +12686,10 @@
    "mound": false,
    "tris": [
     6753,
-    2529,
-    709
+    2522,
+    715
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12708,6 +12698,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12735,21 +12735,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    13175,
-    4862,
-    1310
+    13843,
+    5460,
+    1345
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12758,6 +12748,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12785,21 +12785,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    21639,
-    7734,
-    2158
+    30147,
+    10833,
+    2965
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12808,6 +12798,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12835,21 +12835,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    11588,
-    4162,
-    1146
+    12202,
+    4414,
+    1209
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12858,6 +12848,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12885,21 +12885,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    12597,
-    4634,
-    1255
+    18455,
+    6722,
+    1836
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12908,6 +12898,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12935,21 +12935,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    7094,
-    2614,
-    756
+    7078,
+    2629,
+    758
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -12958,6 +12948,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -12985,21 +12985,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    15905,
-    5814,
-    1589
+    23163,
+    8433,
+    2288
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -13008,6 +12998,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -13040,16 +13040,6 @@
     554
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -13058,6 +13048,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -13085,21 +13085,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    12804,
-    4639,
-    1273
+    19626,
+    7124,
+    1922
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -13108,6 +13098,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -13135,21 +13135,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    11352,
-    4168,
-    1114
+    12670,
+    4612,
+    1259
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -13158,6 +13148,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -13185,21 +13185,11 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    24808,
-    8982,
-    2463
+    30178,
+    10926,
+    2906
    ],
    "materials": {
-    "ga_leaf": {
-     "colour": "mason_ga_leaf_c",
-     "normal": "mason_ga_leaf_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_leaf",
-     "tones": 2.4
-    },
     "ga_trim": {
      "colour": "mason_ga_trim_c",
      "normal": "mason_ga_trim_n",
@@ -13208,6 +13198,16 @@
      "metalness": 0,
      "gpuBytes": 699136,
      "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
      "tones": 2.4
     },
     "ga_plain": {
@@ -13266,11 +13266,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    23289,
-    8366,
-    2622
+    15401,
+    6386,
+    1500
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13281,16 +13301,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13317,11 +13327,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    20870,
-    7491,
-    2304
+    11918,
+    4417,
+    1175
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13332,16 +13362,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13368,11 +13388,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    33073,
-    11894,
-    3411
+    20901,
+    7808,
+    2072
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13383,16 +13423,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13419,11 +13449,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    13792,
-    4956,
-    1378
+    17950,
+    7102,
+    2012
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13434,16 +13484,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13470,11 +13510,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    27229,
-    9772,
-    3070
+    13491,
+    5394,
+    1345
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13485,16 +13545,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13521,11 +13571,31 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    72386,
-    25978,
-    7236
+    38793,
+    13865,
+    4067
    ],
    "materials": {
+    "ga_trim": {
+     "colour": "mason_ga_trim_c",
+     "normal": "mason_ga_trim_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_trim",
+     "tones": 2.4
+    },
+    "ga_leaf": {
+     "colour": "mason_ga_leaf_c",
+     "normal": "mason_ga_leaf_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_ga_leaf",
+     "tones": 2.4
+    },
     "ga_glow": {
      "factor": [
       1,
@@ -13536,16 +13606,6 @@
      "metalness": 1,
      "tones": 2.4,
      "unlit": true
-    },
-    "ga_trim": {
-     "colour": "mason_ga_trim_c",
-     "normal": "mason_ga_trim_n",
-     "size": 1024,
-     "roughness": 0.88,
-     "metalness": 0,
-     "gpuBytes": 699136,
-     "shared": "mason_ga_trim",
-     "tones": 2.4
     },
     "ga_plain": {
      "factor": [
@@ -13572,9 +13632,9 @@
    "far": 260,
    "mound": false,
    "tris": [
-    6064,
-    2183,
-    601
+    6088,
+    2191,
+    603
    ],
    "materials": {
     "ga_trim": {
@@ -13612,9 +13672,9 @@
    "far": 200,
    "mound": false,
    "tris": [
-    2158,
-    775,
-    215
+    2722,
+    979,
+    269
    ],
    "materials": {
     "ga_trim": {
@@ -13652,9 +13712,9 @@
    "far": 5000,
    "mound": false,
    "tris": [
-    39080,
-    14066,
-    3859
+    38133,
+    13726,
+    3700
    ],
    "materials": {
     "ga_trim": {

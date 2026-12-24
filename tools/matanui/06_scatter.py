@@ -574,6 +574,12 @@ def main():
                     for q in [(d['x'], d['z'], d.get('r', 3.5))] if 'x' in d else [(p['x'], p['z'], 2.0) for p in d['points']]:
                         crowns &= np.hypot(gxw - q[0], gzw - q[1]) > q[2] + 9.0
                         crowns_wide &= np.hypot(gxw - q[0], gzw - q[1]) > q[2] + 21.0   # (a wild giant's boughs reach farther)
+                for v in site.get('sights', []):                         # nor does one hide what is aimed at from a deck
+                    a, d = np.array([v['x'], v['z']]), np.array([v['to'][0] - v['x'], v['to'][2] - v['z']])
+                    s = np.clip(((gxw - a[0]) * d[0] + (gzw - a[1]) * d[1]) / (d @ d), 0, 1.12)
+                    off = np.hypot(gxw - a[0] - d[0] * s, gzw - a[1] - d[1] * s)
+                    crowns &= off > 11.0
+                    crowns_wide &= off > 23.0
 
     dens = {}
     # ---- rocks: each region's own stone, thick under the faces they fell from, thin on open ground ----

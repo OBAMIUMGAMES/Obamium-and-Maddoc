@@ -2,7 +2,7 @@
  "version": 1,
  "about": "The island's own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game's traversal controller on the island's ground; the places with no natural climb, and why. Used by the developer's tools only (teleports, route tour, the map's developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md",
  "generator": "tools/matanui/traversecheck.mjs",
- "island": "3daf2e4f84ddc2b9",
+ "island": "c4590ee6caebd69e",
  "fighters": {
   "toaku": {
    "height": 3.6,
@@ -3678,7 +3678,7 @@
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_l",
-   "prop": 28666,
+   "prop": 28667,
    "y": 18.18,
    "h": 1.1,
    "depth": 0.76,
@@ -3716,7 +3716,7 @@
    "region": "le",
    "kind": "rock",
    "model": "moss_rock_e",
-   "prop": 29137,
+   "prop": 29138,
    "y": 10.03,
    "h": 1.35,
    "depth": 1.78,

@@ -19,6 +19,7 @@ const path = require('path');
 const SITES = {
   ta_koro: {
     shots: [
+      { name: 'the-name-on-the-shore-gate', player: [168, 1], look: [150, 0], eye: [172, 3, 8], target: [160, 0, 9.4] },
       { name: 'approach-from-the-shore', player: [178, 0], look: [80, 0], eye: [196, -9, 5], target: [120, 1, 9], figures: true },
       { name: 'the-shore-gate', player: [168, 1], look: [150, 0], eye: [181, 5, 3], target: [160, 0, 8], figures: true },
       { name: 'on-the-bridge', player: [128, 0], look: [70, 0], eye: [140, -4, 6], target: [70, 1, 14] },
@@ -45,6 +46,12 @@ const SITES = {
   ga_koro: {
     // (the square is the middle, `up` counted from its top; the walks are walkcheck.mjs's)
     shots: [
+      { name: 'a-long-bridge', player: [14, -24], look: [22, -40], eye: [2, -17, 6], target: [20, -38, 2.5] },
+      { name: 'the-stands-of-the-field', player: [52, -62], look: [60, -70], eye: [47, -63, 3], target: [59, -75, 2] },
+      { name: 'the-four-goals', player: [36, -64], look: [46, -64], eye: [78, -64, 34], target: [34, -64, 0] },
+      { name: 'a-short-bridge', player: [-4, -20], look: [-8, -36], eye: [2, -19, 4], target: [-10, -38, 2.5] },
+      { name: 'the-name-on-the-beach-gate', player: [108, -3], look: [88, 3], eye: [98, -1, 9], target: [88, 3, 9] },
+      { name: 'the-name-on-the-field-gate', player: [15, -27], look: [23.3, -41.5], eye: [17.5, -31, 6.2], target: [23.3, -41.5, 7.6] },
       { name: 'the-beach-gate', player: [108, -3], look: [88, 3], eye: [108, -3, 4], target: [88, 3, 4] },
       { name: 'the-square', player: [14, -18], look: [-4, 4], eye: [14, -18, 5], target: [-4, 4, 1.5] },
       { name: 'nokama-s-house', player: [-24, 38], look: [-37, 50], eye: [-24, 38, 8], target: [-37, 50, 7.5] },

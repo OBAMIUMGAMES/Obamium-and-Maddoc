@@ -43,6 +43,7 @@ def wheel(k):
     # the trough the jars spill into, on two trestles, down to a basin on the leaf
     a, b = A(1.62, CY + 1.0, CZ + .85), A(1.62, 2.6, .92)
     n, w = 7, .24
+    ends = []
     t, h = np.linspace(0, 1, 6), np.linspace(math.pi, TAU, n)
     for e, o in ((0, 1), (.05, 0)):
         V = np.array([a + (b - a) * v + A(math.cos(q) * (w - e), 0, math.sin(q) * (w - e)) for v in t for q in h])
@@ -50,6 +51,8 @@ def wheel(k):
         nn = np.cross(V[f[0, 1]] - V[f[0, 0]], V[f[0, 2]] - V[f[0, 0]]) @ A(math.cos(h[0] + .2), 0, math.sin(h[0] + .2))
         f = f if (nn > 0) == bool(o) else f[:, ::-1]
         k.raw(V, f, sheet('board', np.tile(np.linspace(0, 1, n), 6), np.repeat(t * 4, n), (2, 4))[f], 1.0 if o else .72, 60)
+        ends.append(V.reshape(6, n, 3))
+    lip(k, ends[0][-1], ends[1][-1], b - a), lip(k, ends[0][0], ends[1][0], a - b)
     for s in (-1, 1):
         k.log(a + A(s * (w - .02), 0, 0), b + A(s * (w - .02), 0, 0), .045, .045, 0, 6, 1.05, 0)
     for v in (.55, .94):
@@ -58,7 +61,17 @@ def wheel(k):
             k.log((c[0] + s * .42, c[1], .0 if c[1] > -.3 else -4.0), (c[0] + s * .16, c[1], c[2] - .06), .075, .07, 0, 6, .9, 0)
         k.log((c[0] - .36, c[1], c[2] - .27), (c[0] + .36, c[1], c[2] - .27), .065, .06, 0, 6, .95, 0)
     k.lathe('le_plain', [(.02, .02), (.34, .02), (.50, .22), (.54, .52), (.50, .54), (.45, .30), (.02, .28)], (1.62, 2.95, 0), 16, A(.92, .66, .42))
-    k.lathe('le_plain', [(.02, .44), (.49, .44)], (1.62, 2.95, 0), 16, A(.30, .95, 1.25))
+    k.lathe('le_plain', [(.49, .44), (.02, .44)], (1.62, 2.95, 0), 16, A(.30, .95, 1.25))
+
+
+def lip(k, a, b, way):
+    """The cut end between an outer skin's edge `a` and its inner one's `b`, seen along `way`."""
+    n = len(a)
+    V = np.vstack([a, b])
+    f = np.array([y for j in range(n - 1) for y in ((j, j + 1, n + j + 1), (j, n + j + 1, n + j))])
+    nn = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]]).sum(0)
+    f = f if nn @ np.asarray(way) > 0 else f[:, ::-1]
+    k.raw(V, f, sheet('board', V[:, 0] * .8 + .5, V[:, 2] * .8)[f], 1.15, 60)
 
 
 def canoe(k):
@@ -87,7 +100,18 @@ def canoe(k):
         P = (skins[0][:, j] + skins[1][:, j]) / 2 + A(0, 0, .01)
         k.tube('po_wood', P, .05, 6, 1.12, 1.5, .02, True, 5)
     for s in (-1, 1):
-        k.winding((0, s * (L / 2 - .22), .30 + .30), (0, 1, .25 * s), .16, 4, .03)
+        i = -1 if s > 0 else 0
+        lip(k, skins[0][i], skins[1][i], A(0, s, 0))
+        for y in (.905, .925, .945):                                  # (bound close about the stem, and across between its gunwales)
+            g = (np.r_[y] + 1) / 2 * (m - 1)
+            q = skins[0][int(g[0])] * (1 - g[0] % 1) + skins[0][min(m - 1, int(g[0]) + 1)] * (g[0] % 1)
+            c = q.mean(0)
+            q = c + (q - c) * 1.05
+            q = np.vstack([q, [(q[-1] + q[0]) / 2 + A(0, 0, .085)], q[:1]])
+            q[0, 2] += .06
+            q[-1, 2] += .06
+            q[-3, 2] += .06
+            k.rope(q * A(1, s, 1), .024, 5)
     for y in (-1.35, .25, 1.55):
         k.beam((-.50, y, .27), (.50, y, .27), .20, .05, tone=1.05)
     k.log((-.34, -1.5, .36), (.22, 1.35, .40), .03, .028, .002, 6, 1.1, 0)

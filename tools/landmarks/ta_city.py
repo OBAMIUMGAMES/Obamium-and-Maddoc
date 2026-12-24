@@ -34,6 +34,7 @@ import random
 import sys
 
 import bpy
+import numpy as np
 from mathutils import Matrix, Vector, noise
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
@@ -674,6 +675,9 @@ def gate(m, rng):
         m.box('ta_iron', (0, -2.0, GH - 0.55), (3.7, 0.06, 0.09), None, 1.3)
 
 
+NAME = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ta_name.npz'))
+
+
 def glyphs(m, M, size, text, deep, mat='ta_glow', tone=1.0):
     """`text` in the Matoran letters standing `deep` m out of the face M (x along, y out, z up), its middle at the origin."""
     for g in L.matoran(text, size, deep):
@@ -786,14 +790,15 @@ def shore(m, rng):
     for y, o in ((D0 - g, -1), (D1 + g, 1)):
         M = place((0, y, 0), (0, o))
         surround(m, M @ Matrix.Translation((0, -0.02, 0)), [(-x, zc(x)) for x in xs[::-1]], 0.62, 0.26, rng)
-        # the name: a long dark panel between two moulded rails, the letters' lava bright in it
+        # the name, cut into its own stone between two moulded rails (carve.py --ta made the cuts)
         z = 9.45
-        m.box('ta_void', (0, 0.05, z), (4.15, 0.06, 0.72), M, 3.0, skip='y')
         for dz in (-0.86, 0.86):
             m.box('ta_slab', (0, 0.14, z + dz), (4.45, 0.20, 0.15), M, 1.12, 0.05, skip='y')
         for s in (-1, 1):
             m.box('ta_slab', (s * 4.30, 0.14, z), (0.16, 0.20, 0.72), M, 1.12, 0.05, skip='y')
-        glyphs(m, M @ Matrix.Translation((0, 0.11, z)), 1.0, 'TA KORO', 0.10, 'ta_glow', 1.0)
+        for part, dark in (('face', 1.12), ('wall', 0.62), ('floor', 0.26)):
+            for t in NAME[f'{part}{m.lod}']:                          # (x to the reader's right: this frame's own runs the other way)
+                m.poly('ta_slab', [M @ V((-float(q[0]), float(q[1]) + 0.11, float(q[2]) + z)) for q in t], None, dark)
         for s in (-1, 1):                                             # a red stone each side of it, small flames beyond
             gem(m, M @ Matrix.Translation((s * 5.55, -0.14, z)), 0.62)
             for dx in (-0.95, 0.95):

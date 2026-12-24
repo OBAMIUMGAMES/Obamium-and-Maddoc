@@ -1,4 +1,4 @@
-# Ga-Koro, the city on the lilies (0.57.0)
+# Ga-Koro, the city on the lilies (0.57.0, corrected 0.57.1)
 
 The owner asked: the huts have "a weird lip above the entrance ... put a wood piece there"; more giant lily pads with huts, at different
 heights, in a layout that makes sense; the Kolhii field of the canon; one telescope only; no seams, missing textures, clipping or
@@ -19,15 +19,27 @@ Not in any source: a measured plan, the leaves' heights and number. Those are th
 
 | Asked | Built |
 |---|---|
-| more leaves | 18, from the water to 9 m over it, each on a stalk of its own; 25 ways of leaf, plank and trestle |
-| huts | 14 in four forms besides Nokama's, thatched to the ground; the lip is gone, a carved beam on two posts stands over each door |
-| Nokama's house | three domes, her Rau on the boss |
-| the Kolhii field | a leaf of 27 m, its gate with the name in Matoran letters, two goals, stands, pennants |
+| more leaves | 18, from the water to 9 m over it, each on a stalk of its own; 25 ways, all of planks on piles (0.57.1) |
+| huts | 14 in four forms besides Nokama's, domes of great folded leaves as before 0.57 (`ga_leaf.py`); the lip is gone, a carved beam on two posts stands over each door |
+| Nokama's house | two domes, her Rau carved in the boards of a wooden oval, plain wood, let into the leaves |
+| the Kolhii field | a leaf of 27 m, its gate with the name in Matoran letters, four goals, one in the middle of each side as in Po-Koro, stands, pennants |
 | one telescope | on the watch leaf, the highest |
 | living | market, Suva, net dryers with a water wheel, boat builder's crane, stage, canoes, lamps, scallops, jars |
 | the way in | a sandstone gate on the beach with the village's name, stones bedded on the flat of the sand |
 
 The leaves have no rails and no unseen walls: one may jump off anywhere.
+
+## The owner's corrections (2026-12-24, 0.57.1)
+
+| Asked | Done |
+|---|---|
+| "revert back to the previous huts style in ga koro but keep the porches" | folded leaves again on every house, the porches kept; windows rimmed with a rolled leaf |
+| "I only want the ones made of planks" | the leaf ways are gone |
+| "give the longer bridges support beams like the ones you can see in mnog" | the 11 ways over 16 m: tall post pairs, two beams across them (5.75 m clear for the tallest), crossed props lashed with pale rope, struts under the deck; the posts stop a body |
+| "the kohlii field has 4 goals not 2" | four, facing the middle |
+| "all signs texts must look etched or carved on the sign they're on , no colored writing" | `tools/landmarks/carve.py` cuts the letters into the sign's own wood or stone: both gates here, Ta-Koro's shore gate, Onu-Koro's 13 way stones (Ko-Koro's ice and Po-Koro's stone were cut already) |
+| "why is the turaga mask colored ... why does it stick out so much" | Nokama's Rau and Matau's Mahiki: plain wood, their depth pressed to 0.36 m, the shield laid flat on its dome (`le_pieces.seat`) |
+| "the leafs covering the benches should be taller" | 3.9 m clear over the stands' upper step, where a head stands at 2.74 m; the square's shade leaf measured, 3.2 m over its benches |
 
 ## Where it is made
 

@@ -8,19 +8,20 @@ import os
 import sys
 
 import numpy as np
+from shapely import affinity
+from shapely.geometry import MultiPoint, box
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from ga_kit import Ga as _  # noqa: E402,F401  (its folder's paths)
 import le_city as LC  # noqa: E402
-from ga_kit import A, AQUA, DEEP, HONEY, KELP, LIME, PALE, STRAW, TAU, Ga, at3, az, rad, sheet, smooth, unit, wrap  # noqa: E402
+from ga_kit import A, AQUA, DEEP, HONEY, KELP, LIME, PALE, STRAW, TAU, Ga, at3, az, rad, sheet, smooth, unit, words, wrap  # noqa: E402
 from ga_pieces import coral, star  # noqa: E402
 from le_city import SOLIDS, _box, _round, bench, fruit, hammock, jar, loom, rope_coil, solid, spot, stall, table  # noqa: E402
 
 P = json.load(open(os.path.join(HERE, '../../matanui/data/ga_koro_plan.json')))
 D, SEA = P['pads'], -P['y0']
-HUT = dict(hut=[(0, 0, 4.1)], hut_b=[(-.9, 0, 3.6), (2.45, -.95, 2.6)], hut3=[(0, 0, 4.1), (3.75, -1.2, 2.7), (-3.6, -1.5, 2.4)], hut_w=[(0, 0, 4.1)], watch=[(0, 0, 4.3)],
-           nokama=[(0, 0, 5.2), (5.6, -.5, 3.5), (-5.5, -.7, 3.35), (-2.6, -4.3, 3.1), (3.0, -4.2, 2.9)])
+HUT = dict(hut=[(0, 0, 4.3)], hut_b=[(0, 0, 3.7)], hut3=[(0, 0, 4.2), (4.1, -1.3, 2.85)], hut_w=[(0, 0, 4.0)], watch=[(0, 0, 4.4)], nokama=[(0, 0, 6.4)])
 WHITE, ROSE, SUN, BLUE = A(1.9, 1.9, 1.8), A(1.6, .62, .80), A(1.7, 1.15, .30), A(.30, .62, 1.15)
 
 
@@ -136,11 +137,11 @@ def flower(k, c, R=1.1, tone=ROSE, seed=1, leaf=True):
             e, s = az(a), az(a + math.pi / 2)
             d = unit(e + A(0, 0, up))
             nn = np.cross(s, d)
-            V = np.array([c + e * r0 * R + A(0, 0, .05)] + [c + e * r0 * R + A(0, 0, .05) + d * L * R * t + s * w * R * g + nn * (-.05 * R * (1 - abs(g)) + .16 * R * t * t) for t, w in ((.35, .20), (.70, .18)) for g in (-1, 0, 1)] + [c + e * r0 * R + A(0, 0, .05) + d * L * R + nn * .18 * R])
+            V = np.array([c + e * r0 * R + A(0, 0, .01)] + [c + e * r0 * R + A(0, 0, .01) + d * L * R * t + s * w * R * g + nn * (-.05 * R * (1 - abs(g)) + .16 * R * t * t) for t, w in ((.35, .20), (.70, .18)) for g in (-1, 0, 1)] + [c + e * r0 * R + A(0, 0, .01) + d * L * R + nn * .18 * R])
             f = np.array([(0, 1, 2), (0, 2, 3), (1, 4, 5), (1, 5, 2), (2, 5, 6), (2, 6, 3), (4, 7, 5), (5, 7, 6)])
             col = np.vstack([[tone * .8], np.tile(tone, (3, 1)), np.tile(tone * 1.12, (3, 1)), [WHITE]])
             k.put('le_plain', V, np.vstack([f, f[:, ::-1]]), None, col, 60)
-    k.ball('le_plain', c + A(0, 0, .16 * R), .17 * R, SUN, 8, 5)
+    k.ball('le_plain', c + A(0, 0, .12 * R), .17 * R, SUN, 8, 5)
 
 
 def boatribs(k, b, a):
@@ -149,15 +150,15 @@ def boatribs(k, b, a):
     z = .78
     X = np.linspace(-2.3, 2.3, 13)
     prof = lambda x: (z + .62 * (abs(x) / 2.3) ** 3, .62 * (1 - (abs(x) / 2.3) ** 2.4))
-    k.tube('po_wood', np.array([b + v * x + A(0, 0, prof(x)[0]) for x in X]), .085, 7, 1.0, 1.5, .01, cap=True)
+    k.tube('po_wood', np.array([b + v * x + A(0, 0, prof(x)[0] - .02) for x in X]), .085, 7, 1.0, 1.5, .01, cap=True)
     for i, x in enumerate(X[1:-1]):
         h0, w = prof(x)
         t = np.linspace(-1, 1, 9)
         k.tube('po_wood', np.array([b + v * x + u * w * math.sin(q * 1.35) / math.sin(1.35) + A(0, 0, h0 + .62 * (1 - math.cos(q * 1.35)) / (1 - math.cos(1.35)) * (1 if w > .15 else .5)) for q in t]), .035, 5, 1.1, 1.5, 0, cap=True)
     for s in (-1, 1):
         k.tube('po_wood', np.array([b + v * x + u * s * prof(x)[1] + A(0, 0, prof(x)[0] + .62) for x in X[1:-1]]), .045, 6, 1.1, 1.5, 0, cap=True)
-        k.log(b + v * s * 1.15 - u * .7, b + v * s * 1.15 + u * .25 + A(0, 0, z), .06, .05, 0, 6, .85, 0)
-        k.log(b + v * s * 1.15 + u * .7, b + v * s * 1.15 - u * .25 + A(0, 0, z), .06, .05, 0, 6, .85, 0)
+        k.log(b + v * s * 1.15 - u * .7, b + v * s * 1.15 + u * .25 + A(0, 0, z + .08), .06, .05, 0, 6, .85, 0)
+        k.log(b + v * s * 1.15 + u * .7, b + v * s * 1.15 - u * .25 + A(0, 0, z + .08), .06, .05, 0, 6, .85, 0)
         k.log(b + v * s * 1.15 - u * .45 + A(0, 0, .32), b + v * s * 1.15 + u * .45 + A(0, 0, .32), .045, .04, 0, 6, .85, 0)
 
 
@@ -209,7 +210,9 @@ def leafpiece(k, d, extra=(), skip=()):
     for b in P['ways']:
         if b['a'] == d['id']:
             ends = []
-            part(k, lambda o: ends.extend(o.leaves(b, b['bed']) if b['kind'] == 'leaves' else o.planks(b, b['bed'])))
+            part(k, lambda o: ends.append(o.planks(b, b['bed'], clear=4.6 if (b['a'], b['b']) == ('square', 'field') else 0)))   # (the field's gate and its name seen)
+            ends, posts = ends[0]
+            SOLIDS.extend([_round(A(x, y, z0), .22, z1 - z0) for x, y, z0, z1 in posts])
             if (b['a'], b['b']) not in skip:
                 lanterns(k, ends[:1], D[b['a']]), lanterns(k, ends[1:], D[b['b']])
 
@@ -267,17 +270,19 @@ def quarter(k, n):
 
 
 # ---------------------------------------------------------------------------------------------------- the square
-def greatleaf(k, p, a, H=7.6, W=5.2, over=4.6, tone=KELP, seed=1):
-    """A leaf as tall as a house, risen from the pad's edge and curled over it (the game's square has one): p its foot, a the way it leans."""
+def greatleaf(k, p, a, H=7.6, W=5.2, over=4.6, tone=KELP, seed=1, stem=0.0, curl=2.75):
+    """A leaf as tall as a house, risen from the pad's edge and curled over it (the game's square has one): p its foot, a the way it leans; `stem`: how
+    much of it stands straight and bare first, `curl` how far round it comes."""
     p, u, v = np.array(p, float), az(a), az(a + math.pi / 2)
-    n, m = 15, 13
+    n, m = 15 + int(8 * stem), 13
     t = np.linspace(0, 1, n)
-    th = t ** 1.25 * 2.75
+    b_ = np.clip((t - stem) / (1 - stem), 0, 1)
+    th = b_ ** 1.25 * curl + .12 * (b_ <= 0)
     P_ = np.zeros((n, 2))
     ds = 1.32 * H / (n - 1)
     for i in range(1, n):
         P_[i] = P_[i - 1] + [ds * math.sin(th[i] - .12) * (over / 4.0), ds * math.cos(th[i] - .12)]
-    w = W * np.interp(t, [0, .08, .25, .5, .75, .92, 1], [.16, .42, .80, 1, .84, .42, .04])
+    w = W * np.interp(b_, [0, .08, .25, .5, .75, .92, 1], [.16 if not stem else .07, .42, .80, 1, .84, .42, .04])
     x = np.linspace(-1, 1, m)
     V, U, C = [], [], []
     for i in range(n):
@@ -360,7 +365,9 @@ def gate(k, b, a, w=3.55, h=7.0):
             q = f + v * s * x + u * y
             k.log(q - A(0, 0, .5), q + v * s * .06 * hh * .3 + A(0, 0, hh), r, r * .8, .01, 9, .98 - .04 * i, 2)
         for z in (.8, 2.9, 5.0):
-            k.winding(f + v * s * .06 * z * .3 + A(0, 0, z), (0, 0, 1), .62, 4, .055)
+            wrap_ = MultiPoint([(x + .018 * z + math.cos(q) * r, y + math.sin(q) * r) for x, y, r in ((0, 0, .35), (.42, .28, .23), (.42, -.28, .23), (-.34, .30, .20), (-.34, -.30, .20)) for q in TAU * np.arange(12) / 12]).convex_hull
+            for j in range(4):                                            # (rope drawn tight round the five of them)
+                k.tube('po_rope', np.array([f + v * s * x + u * y + A(0, 0, z + (j - 1.5) * .11) for x, y in wrap_.simplify(.015).exterior.coords]), .055, 6, 1.0, 5.5, cap=False, seed=j)
         k.lathe('le_plain', [(1.25, -.1), (1.2, .25), (.95, .42), (.5, .5)], f, 14, A(.46, .56, .60), None, 40)
         coral(k, f + v * s * 1.5 + u * .5, 1.7, 3 + s), coral(k, f + v * s * 1.35 - u * .7, 1.1, 7 + s, A(1.3, .80, .28))
         k.buoy(f - v * s * .75 + A(0, 0, h - 1.15), .32)
@@ -372,19 +379,32 @@ def gate(k, b, a, w=3.55, h=7.0):
     for y in (-.24, .24):
         for dz, r in ((-1.0, .13), (.98, .15)):
             k.tube('po_wood', np.array([b + v * x + u * y + A(0, 0, z + dz * (1 - .12 * q * q)) for x, z, q in zip(X, zc, t)]), r, 7, 1.02, 1.5, .01, cap=True, seed=4)
-    r = np.random.default_rng(6)
-    for i in range(n - 1):
-        x = (X[i] + X[i + 1]) / 2
-        z = (zc[i] + zc[i + 1]) / 2
-        q = (t[i] + t[i + 1]) / 2
-        hh = 1.93 * (1 - .12 * q * q)
-        k.beam(b + v * x + A(0, 0, z - hh / 2), b + v * x + A(0, 0, z + hh / 2), X[1] - X[0] - .015, .17, up=u, tone=r.uniform(.82, 1.08))
+    r = np.random.default_rng(6)                                      # its planks, its name cut into both their faces, over the joints as they come
     arch = lambda x: np.interp(np.abs(x) / (w + 1.55), np.linspace(0, 1, 9), 1.15 * (1 - np.linspace(0, 1, 9) ** 2))
-    for g in (-1, 1):                                                 # its name, on both faces
-        for key, hh, dz in (('a', .52, .36), ('b', .50, -.36)):
-            k.word(key, b + u * g * .075 + A(0, 0, h + .35 + dz), u * g, hh, A(1.7, 1.75, 1.5), arch=arch)
+    name = words(['GA KORO', 'KOLHII FIELD'], .575, rowh=1.42, bend=arch, bold=.02)
+    H = .125                                                          # (half the planks' thickness)
+    for i in range(n - 1):
+        x0, x1 = X[i] + .008, X[i + 1] - .008
+        hh = .965 * (1 - .12 * ((t[i] + t[i + 1]) / 2) ** 2)
+        z = (zc[i] + zc[i + 1]) / 2 - (h + .35)
+        tone, lift = r.uniform(.84, 1.08), r.uniform(-.012, .012)
+        for g in (-1, 1):                                             # (x to the reader's right: turned about for the far face)
+            a0, a1 = (x0, x1) if g < 0 else (-x1, -x0)
+            c = (a0 + a1) / 2
+            mid = b + v * (-c if g > 0 else c) + u * g * (H + lift) + A(0, 0, h + .35)
+            o = -u if g < 0 else u
+            if np.cross(A(0, 0, 1), o) @ v * (1 if g < 0 else -1) < 0:
+                c, a0, a1 = -c, -a1, -a0
+            k.carved(affinity.translate(box(a0, z - hh, a1, z + hh), -c, 0), affinity.translate(name, -c, 0), mid, o, .075, (x1 - x0) * 1.04, tone, part=(i % 4, 4))
+        q = [b + v * x + u * y + A(0, 0, h + .35 + e) for x, e in ((x0, z - hh), (x1, z - hh), (x1, z + hh), (x0, z + hh)) for y in (-H + .01, H - .01)]
+        f = np.array([y for a_ in range(4) for d in ((a_ + 1) % 4,) for y in ((a_ * 2, d * 2, d * 2 + 1), (a_ * 2, d * 2 + 1, a_ * 2 + 1))])
+        V = np.array(q)
+        nn = np.cross(V[f[:, 1]] - V[f[:, 0]], V[f[:, 2]] - V[f[:, 0]])
+        f[(nn * (V[f].mean(1) - V.mean(0))).sum(1) < 0] = f[(nn * (V[f].mean(1) - V.mean(0))).sum(1) < 0][:, ::-1]
+        k.raw(V, f, sheet('board', np.tile([.1, .9], 4), np.repeat([0, 0, .6, .6], 2), (i % 4, 4))[f], tone * .8, 20)
     for s in (-1, 1):                                                 # sea stars and a shell over it
-        star(k, b + v * s * (w + .2) + A(0, 0, zc[2] - .05) + u * .16, u, .34, A(1.35, .62, .22)), star(k, b + v * s * (w + .2) + A(0, 0, zc[2] - .05) - u * .16, -u, .34, A(1.35, .62, .22))
+        for g in (-1, 1):                                             # (on the outer posts, which they reach round)
+            star(k, b + v * s * (w + .97) + A(0, 0, h - .8) + u * g * .455, u * g, .32, A(1.35, .62, .22))
 
 
 gate = solid(gate, lambda b, a, w=3.55, h=7.0: [_round(np.array(b) + az(a + math.pi / 2) * s * (w + .5), .85, h) for s in (-1, 1)])
@@ -406,7 +426,8 @@ def line(k, P_, z, w=.10, closed=False, tone=A(1.9, 1.95, 1.7)):
 
 
 def stand(k, d, a, wide=26, rows=2):
-    """Where they watch from: two steps of logs, bowed with the leaf's edge, a leaf for shade over them."""
+    """Where they watch from: two steps of logs, bowed with the leaf's edge, a leaf for shade over them,
+    clear of whoever stands on the upper one (a Matoran is 1.74 m, the step 1.0: the owner, 2026-12-24)."""
     z = d['z']
     c = at3(d['c'], z)
     q = np.linspace(a - rad(wide) / 2, a + rad(wide) / 2, 7)
@@ -417,7 +438,7 @@ def stand(k, d, a, wide=26, rows=2):
         for t in q[::2]:
             k.log(c + az(t) * R - A(0, 0, .1), c + az(t) * R + A(0, 0, h - .22), .15, .13, .01, 7, .82, 0)
     for s in (-1, 1):
-        greatleaf(k, c + az(a + s * rad(wide) * .27) * (d['r'] - 1.5) - A(0, 0, .1), a + math.pi, 4.4, 2.5, 3.2, KELP * [1, 1.05, 1][s + 1])
+        greatleaf(k, c + az(a + s * rad(wide) * .27) * (d['r'] - 1.5) - A(0, 0, .1), a + math.pi, 5.3, 2.55, 3.0, KELP * [1, 1.05, 1][s + 1], stem=.36, curl=1.95)
 
 
 def pennant(k, b, h, col, a):
@@ -444,21 +465,20 @@ def field(k):
     z = d['z']
     c = at3(d['c'], z)
     leafpiece(k, d, (), ())
-    ax = rad(268)                                                     # goal to goal; the gate comes in on its side
+    ax = rad(268)                                                     # four goals, one in the middle of each side, facing in, as Po-Koro's (the owner); the ways come in between them
     G = 19.2
-    part(k, lambda o: (hoop(o, c + az(ax) * G, ax + math.pi), hoop(o, c - az(ax) * G, ax)), z)
+    part(k, lambda o: [hoop(o, c + az(ax + i * math.pi / 2) * G, ax + i * math.pi / 2 + math.pi) for i in range(4)], z)
 
     def lines(o):
         t = np.linspace(0, TAU, 73)[:-1]
         zz = z + .13
         line(o, [c + az(q) * 20.6 for q in t], zz, .11, True)
         line(o, [c + az(q) * 5.0 for q in t[::2]], zz, .11, True)
-        v = az(ax + math.pi / 2)
-        line(o, [c + v * s for s in np.linspace(-20.6, 20.6, 15)], zz, .11)
-        for s in (-1, 1):
-            e = c + az(ax) * s * G
-            q0 = ax + (math.pi if s > 0 else 0)
-            line(o, [e + az(q0 + q) * 6.0 for q in np.linspace(-1.42, 1.42, 25)], zz, .11)
+        for i in range(4):
+            v = az(ax + (i + .5) * math.pi / 2)                       # (the sides' quarters, parted from the middle's ring out)
+            line(o, [c + v * s for s in np.linspace(5.1, 20.5, 9)], zz, .11)
+            e = c + az(ax + i * math.pi / 2) * G
+            line(o, [e + az(ax + i * math.pi / 2 + math.pi + q) * 6.0 for q in np.linspace(-1.42, 1.42, 25)], zz, .11)
         o.lathe('le_plain', [(1.05, -.06), (1.0, .06), (.02, .08)], c + A(0, 0, .10), 18, A(.55, .95, 1.05))
     part(k, lines)
     g = [q for q, w in d['gaps'] if w == 'square_field'][0]
@@ -542,7 +562,7 @@ def shore(k):
     ends = []
     p, q = np.array(b['p'], float), np.array(b['q'], float)
     q[2] += .10
-    part(k, lambda o: ends.extend(o.planks(dict(p=p, q=q, span=b['span'], ), b['bed'], True)))
+    part(k, lambda o: ends.extend(o.planks(dict(p=p, q=q, span=b['span'], ), b['bed'], True)[0]))
     lanterns(k, ends, D['shore'])
 
 
@@ -561,7 +581,7 @@ def nokamas(k):
         p = c + az(a) * (d['r'] + R * .72) + A(0, 0, up)
         part(k, lambda o: (o.lily(p, R, i + 3, a + math.pi), o.tube('le_stem', np.array([(1 - t) ** 2 * (c + az(a) * (d['r'] - 1) + A(0, 0, -5.0)) + 2 * t * (1 - t) * (c + az(a) * (d['r'] + R * 1.6) + A(0, 0, -3.0)) + t * t * (p - A(0, 0, .06)) for t in np.linspace(0, 1, 9)]), np.linspace(.34, .12, 9), 7, .8, 1.0, cap=False)))
         if i % 2:
-            part(k, lambda o: flower(o, p + A(0, 0, .05), 1.0, [ROSE, WHITE][i // 2 % 2], i, False))
+            part(k, lambda o: flower(o, p, 1.0, [ROSE, WHITE][i // 2 % 2], i, False))
     life(k, d, LIFE['nokama'])
 
 

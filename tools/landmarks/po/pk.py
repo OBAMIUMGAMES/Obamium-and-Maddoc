@@ -39,7 +39,7 @@ class Kit(Out):
         tone = tone or rn.uniform(.86, 1.12); k.tube('po_wood', P, R, n, tone, 1.5, .05, seed=rn.randrange(10 ** 6), uvr=1); return P
     def beam(k, a, b, w, h, up=(0, 0, 1), tone=None, ch=.12):
         """Hewn timber: four faces, edges knocked off, ends a little out of square."""
-        a, b = np.array(a, float), np.array(b, float); d = unit(b - a); up = np.array(up, float); up = unit(up - d * (up @ d)) if abs(unit(up) @ d) < .98 else frame(d)[0]; s = np.cross(d, up); c = min(w, h) * ch; pr = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]
+        a, b = np.array(a, float), np.array(b, float); d = unit(b - a); up = np.array(up, float); up = unit(up - d * (up @ d)) if abs(unit(up) @ d) < .98 else frame(d)[0]; s = np.cross(up, d); c = min(w, h) * ch; pr = [(-w / 2 + c, -h / 2), (w / 2 - c, -h / 2), (w / 2, -h / 2 + c), (w / 2, h / 2 - c), (w / 2 - c, h / 2), (-w / 2 + c, h / 2), (-w / 2, h / 2 - c), (-w / 2, -h / 2 + c)]
         L = np.linalg.norm(b - a); m = max(2, int(L / 1.1) + 1); rn = k.rng; tone = tone or rn.uniform(.88, 1.12); V = []
         for i in range(m):
             t = i / (m - 1); j = 1 + rn.uniform(-.03, .03); V += [a + (b - a) * t + s * x * j + up * y * j for x, y in pr]
