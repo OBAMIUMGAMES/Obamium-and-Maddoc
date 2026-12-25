@@ -9,7 +9,7 @@ The system lives only on the island. Horde, VS Mode, the arenas, combat, the spe
 cinematic ultimates and character selection are unchanged. The exploration HUD's rules apply only under
 `body.open-world.explore`, and the fight's HUD comes back exactly as it was.
 
-Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bone mapping](#source-to-target-bone-mapping) ·
+Contents: [Files](#files) · [Parkour](#parkour-one-clip-any-obstacle) · [Animation catalogue](#animation-catalogue) · [Bone mapping](#source-to-target-bone-mapping) ·
 [Character parameters](#character-configuration-parameters) · [State machine](#animation-state-machine) ·
 [Transitions](#animation-transition-rules) · [The two HUDs](#the-two-huds) · [Contextual buttons](#contextual-button-activation-rules) ·
 [Routes](#climbing-route-registration-format) · [Diving](#automatic-diving) · [Water and hazards](#water-and-hazards) ·
@@ -24,8 +24,10 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | Where | What |
 |---|---|
 | `src/js/traversal/traverser.js` | The controller: one instance per fighter on the island. Holds the modes `ground`, `squat`, `air`, `land` and `ease`, landings, fall damage, lava, the HUD availability and the body's authority. |
-| `src/js/traversal/climbing.js` | `climb` (up, down and across a face), `hang` (shimmy), `hangJump` (Jump To Hang, from the ground or the air), `mantle`, `drop`, `ladder`. |
-| `src/js/traversal/moves.js` | `vault` (a vault, or a jump over a low obstacle) and `slide` (slopes too steep to stand on). |
+| `src/js/traversal/climbing.js` | `climb` (up, down and across a face), `hang` (shimmy), `hangJump` (jump, catch), `mantle`, `lower` (down over an edge), `wallDive`, `ladder`. |
+| `src/js/traversal/moves.js` | `vault` (every way over or onto an obstacle) and `slide` (his own, and slopes too steep to stand on). |
+| `src/js/traversal/parkour.js` | A parkour clip laid over a real obstacle: the warped path, the contacts. |
+| `src/js/traversal/limbIk.js` | Hands and feet held on the real surface. |
 | `src/js/traversal/swimming.js` | `swim` (and treading water), `dive` (the automatic dive) and the water exit. |
 | `src/js/traversal/probes.js` | Small local geometry queries: the vault probe, the dive plan, the roll's clear ground, edges ahead, the slope and the fluid underfoot. |
 | `src/js/traversal/routes.js` | The registry of climbable faces, ledges and ladders. A spatial hash of 16 m cells is filled once at load and queried only around the fighter. |
@@ -44,17 +46,59 @@ Contents: [Files](#files) · [Animation catalogue](#animation-catalogue) · [Bon
 | `tools/traversal/` | The offline pipeline: `convert.py` (FBX → GLB), `map-bones.mjs`, `retarget.mjs`, `catalogue.mjs` (the clip list), `bake.mjs`, `bonemaps/<id>.json`. |
 | `assets/models/traversal/<id>.glb` | Each fighter's baked clips: bone tracks and metadata only, with no mesh. They ship inside the island's data script, deflated. |
 | `assets/source/traversal/README.md` | The source pack (kept out of the repository): its hash and how to re-run the pipeline. |
-| `tests/unit/traversal/*.test.mjs` | 83 unit tests on a bench ground (`fixture.mjs`). `network.test.mjs` re-validates the whole network on the island's ground. |
+| `tests/unit/traversal/*.test.mjs` | 133 unit tests on a bench ground (`fixture.mjs`). `network.test.mjs` re-validates the whole network on the island's ground. |
 | `tests/integration/traversal/locations.spec.cjs` | The in-game location and HUD checks. |
 | `tests/integration/traversal/other-modes.spec.cjs` | Horde and VS Mode after the traversal: the fight's HUD and fights unchanged. |
 
 ---
 
+## Parkour: one clip, any obstacle
+
+Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md`. In the game:
+
+1. **What is ahead** (`probes.js`). `profileAhead` marches a line over whatever stands there - ground, rock, log, wall -
+   and reads its near side, height, edge, depth and far side; `vaultProbe` adds its width, the way its side faces, the
+   room over it and the ground beyond. Nothing is registered for it. Anything higher than a step (0.6 m) counts.
+2. **Which move** - by the obstacle's shape as a share of this fighter's height (`characters.<id>`: `over`, `vaultMax`,
+   `vaultDepth`, `mantleMax`).
+
+   | Move | Clip | When |
+   |---|---|---|
+   | hurdle | `PK_Hurdle` | low and thin: no hand |
+   | speed | `PK_Speed` | a fence, a low wall: one hand (Dreadnought steps over instead) |
+   | step | `PK_Step` | low and a stride deep |
+   | long, longer | `PK_Long`, `PK_Longer` | wide: both hands, legs through |
+   | dash into a slide | `PK_Dash` | the same at a sprint, with room beyond |
+   | mantle | `PK_Mantle` | to his chest, or too deep to pass |
+   | over | `PK_Mantle` | as high, but thin: up and down the far side |
+   | wall, ledge | `PK_ClimbOn`, `PK_Climb`, `PK_Ledge` | higher: CLIMB. As soon as the edge is within reach he takes it, whatever the climbing cycle is at |
+   | down an edge | `PK_Down` | CLIMB at an edge |
+   | slide | `PK_Slide` | VAULT at a run with nothing to vault; also under a beam |
+   | dives | `PK_Dive`, `PK_WallDive` | JUMP at a run toward a drop; JUMP off a wall |
+   | landings | `PK_Land`, `PK_Roll` | by impact and speed; Dreadnought goes down on a knee |
+
+3. **Fitting it** (`parkour.js` `Placed`). The clip's path is warped so its contacts meet the real edge, top and landing;
+   strides before the take-off are stretched to it; speed, distance and duration follow his run.
+4. **Hands and feet** (`limbIk.js`) are held on the real surface while the clip has them planted, and let go smoothly.
+5. **Out of it** he goes on in stride at the speed he came with. Beside a rock he is eased clear (`easeOut`), not pushed.
+
+**The course** (`tools/parkour/course/`): 28 lanes of fences, walls, blocks, boulders, logs, cliffs, ledges, drops and a
+beam, on the game's own controller. `build.mjs <out> [tonua dir]` makes a page to watch or play; `shots.cjs` films every
+lane; `tests/unit/traversal/course.test.mjs` runs them all for every fighter and fails on a jolt or a stop. Tonua runs it
+too (`tonua_base.mjs`), though he is not a playable fighter.
+
+Clips are built by `node tools/parkour/library.mjs <bakes> <fighters>`.
+
+---
+
 ## Animation catalogue
 
-The supplied pack is 22 Mixamo animations on the Y Bot, captured at 60 fps. The bake turns them into **26 runtime
-clips** (`TR_*`) for Toaku and Dreadnought. Super Tahu gets **25**: his rig has no fingers, so he has no `TR_Hands`.
-The catalogue is `tools/traversal/catalogue.mjs`.
+**Since 0.62.0 the parkour moves are the game's own**: 16 `PK_*` clips a fighter, made on his own rig, each fitted to what
+is in front of him (next section). They replaced the pack's vault, landings, climbing, mantle, drop and slide clips. The
+ledge hang and the hand-over-hand along it (`TR_Hang`, `TR_ShimmyR`, `TR_ShimmyL`) are now made from his own pull-up.
+
+What is left of the supplied pack (22 Mixamo animations on the Y Bot) is standing, walking, sprinting, jumping, falling
+and swimming, listed below. The catalogue of that part is `tools/traversal/catalogue.mjs`.
 
 Clip modes:
 - **loop**: in place. The controller moves the body, and the playback rate is the real speed divided by the clip's own speed, so the feet do not slide.
@@ -69,17 +113,7 @@ Clip modes:
 | `TR_Walk` | Walking | loop | A light push of the stick. Dreadnought uses his own `Walk`. |
 | `TR_Sprint` | Fast Run | loop | The SPRINT toggle. The run itself is each fighter's own `Run`. |
 | `TR_Leap` | Jump | once | A running jump, a jump over a low box, a jump down. |
-| `TR_Vault` | Jumping | once | A vault: both hands planted on the box's top. The source plants them on a 0.82 m box, which the runtime lays over the real one. |
 | `TR_Fall` | Falling Idle | loop | Falling: off a cliff or a platform, a long descent, after a drop. |
-| `TR_Land` | Falling To Landing | once | A normal landing. |
-| `TR_LandHard` | Hard Landing | once | A hard landing. Its recovery is stretched by the severity of the impact. |
-| `TR_LandRoll` | Falling To Roll | once | A landing into a forward roll. It plays only with clear ground ahead. |
-| `TR_HangJump` | Idle To Braced Hang | once | Jump To Hang: from the ground, or catching a ledge in the air. |
-| `TR_ShimmyR` | Braced Hang Shimmy | loop | Shimmying right along a ledge; also climbing right across a face (lateral climbing). |
-| `TR_Mantle` | Braced Hang To Crouch | once | Pulling up over a ledge. It is also the top of a climb, of a ladder and of a water exit. |
-| `TR_Drop` | Braced Hang Drop | once | Letting go of a ledge (JUMP while hanging). |
-| `TR_ClimbUp` | Climbing Up Wall | loop | Climbing up a wall or a ladder. |
-| `TR_ClimbDown` | Climbing Down Wall | loop | Climbing down a wall or a ladder. |
 | `TR_Dive` | Run To Dive | once | The automatic dive. |
 | `TR_Swim` | Swimming | loop | Swimming at the surface. |
 | `TR_Tread` | Treading Water | loop | Treading water (the stick released while swimming). |
@@ -89,12 +123,6 @@ Clip modes:
 | Runtime clip | Source | Adaptation |
 |---|---|---|
 | `TR_JumpStand` | Falling To Landing, 0–0.7 s | **Played backwards**: a landing absorbed reads as a jump pushed off. The pack has no standing jump. |
-| `TR_Hang` | Braced Hang Shimmy, first frame | **Held, breathing** (2.6 s period). The pack has no hanging idle. |
-| `TR_ShimmyL` | Braced Hang Shimmy | **Mirrored**: each bone plays its opposite's motion reflected across the body. The body itself moves the other way; it is not turned round. |
-| `TR_ClimbIdle` | Climbing Up Wall, first frame | **Held, breathing** (2.8 s), all four limbs on the wall. |
-| `TR_SlideIn` | Running Slide, 0–0.6 s | Only the drop into the slide. |
-| `TR_Slide` | Running Slide at 0.6 s | **The sliding frame held** with a small shake, so the whole clip never restarts on a long slope. |
-| `TR_SlideOut` | Running Slide, 0.6 s to the end | Getting up into a run. |
 | `TR_Hands` | Breathing Idle, first frame, fingers only | The fingers' rest pose under the clips that do not grip. It avoids carrying finger tracks that do not move. Toaku and Dreadnought only. |
 
 Two further changes apply to every clip and are not listed per clip. The hips' travel is taken out: the controller
@@ -115,11 +143,8 @@ fighter's own skinned mesh (see the next section).
 | Standing jump | `TR_JumpStand` (Falling To Landing played backwards). Toaku keeps his own jump and thrusters. |
 | Jump loop | `TR_Fall` after the jump's own airborne frames. |
 | Jumping down | `TR_JumpStand` or `TR_Leap` off the edge, then `TR_Fall` and a landing, only where the drop suits it. |
-| Vault Over Box, Jump Over | `TR_Vault` ("Jumping" is a box vault) and `TR_Leap` ("Jump" is a running leap). |
-| Braced Hang idle, Climbing idle | `TR_Hang`, `TR_ClimbIdle` (first frames held). |
-| Climbing To Top | `TR_Mantle` from the top of the climb. |
-| Ladder clips | `TR_ClimbUp`, `TR_ClimbDown` and `TR_ClimbIdle` on the ladder's plane, then `TR_Mantle` at the top. |
-| Swimming To Edge | `TR_Tread` to the edge, then `TR_Mantle` with the head kept out of the water, or walking out on a beach. |
+| Ladder clips | `PK_Climb` on the ladder's plane, then `PK_Ledge` at the top. |
+| Swimming To Edge | `TR_Tread` to the edge, then `PK_Ledge` with the head kept out of the water, or walking out on a beach. |
 | **Freehang Climb** | **Not provided, and disabled.** Nothing looks for it or requires it. |
 
 ---
@@ -302,11 +327,9 @@ The mode sets in `kit.js`:
 - **Ladders.** CLIMB at the foot or the top. The body leans with the ladder. At the top it mantles onto the floor; at
   the foot it steps off. Walked in under a leaning ladder (Onu-Koro's lean on their terraces), up to the wall, CLIMB
   stays lit and eases him back onto it at its foot.
-- **Vault.** The box's real near side, far side and height are laid over the clip's own box. The clip is then played
-  at the time that matches his real approach. A sprint plays it at 1.25×.
+- **Vault.** See [Parkour](#parkour-one-clip-any-obstacle).
 - **Slide.**
-  - It drops in with `TR_SlideIn` and holds the slide pose.
-  - It gets up with `TR_SlideOut` once the ground is gentler than 0.8.
+  - `PK_Slide`: down into it, held while he slides, up into the run once the ground is gentler than 0.8 (his own slide: once friction has slowed him to a walk).
   - It turns into a fall if the ground drops away.
 - **Water.**
   - He goes into deep water feet first (35 % of the fall's speed carried under), or by the automatic dive.
@@ -380,7 +403,7 @@ counts.
 | **CLIMB**, in the air | A registered ledge is within the grab window, and he is not still rising faster than 3 m/s. |
 | **CLIMB**, hanging | There is room to pull up: 0.85 H of headroom and 1 m of standable ground beyond the ledge, no obstacle within 0.5× his radius there, and nothing within his full radius where the pull-up leaves him. |
 | **CLIMB**, swimming | A way out is within 1.4 m ahead and within 0.5 H over the surface: a pad, a bank, a registered ledge, with the hanging row's room on top. Straight ahead first; if that place is blocked, the nearest place 0.5× or 1× his radius to either side along the edge. |
-| **VAULT** | All of these:<br>• an obstacle with a known top is within 2.6 m ahead;<br>• its height is over a step and at most `vaultMax` H, and its depth at most `vaultDepth`;<br>• 0.9 H is free above it;<br>• standable ground is beyond it, with no deep water or lava;<br>• he faces it within 0.7 rad;<br>• no enemy is within 6 m.<br>Up to `leapMax` H the obstacle is jumped over rather than vaulted. |
+| **VAULT** | All of these:<br>• something higher than a step is within 2.6 m ahead (further the faster he runs), a little to either side at most;<br>• he can pass it (`vaultMax` H high, `vaultDepth` deep) or stand on it (`mantleMax` H);<br>• there is room over it, and safe ground beyond;<br>• he faces it within 0.7 rad;<br>• no enemy is within 6 m.<br>Which move: the table under [Parkour](#parkour-one-clip-any-obstacle). At a run with nothing ahead: the ground slide. A press a little early is kept for 0.3 s. |
 | **DIVE** | **There is no DIVE button.** Diving is automatic (see [Automatic diving](#automatic-diving)). |
 
 **Walking into a wall never climbs it.** Nothing is climbable unless it is registered.
@@ -859,7 +882,7 @@ each fighter. The modes listed are the traversal's own record of every mode he w
 | `ta-koro-bridge` | The bridge carries him over the moat | PASS: 14.95 m along it, never below 14.05 | PASS: 15.82 m along it, never below 14.05 | PASS: 11.43 m along it, never below 14.05 |
 | `po-wahi-wall` | CLIMB lit before the wall; climbs, hangs, pulls up onto the top | PASS: lit 4.75 m out; top after 6.20 s | PASS: lit 5.25 m out; top after 7.80 s | PASS: lit 4.15 m out; top after 5.50 s |
 | `po-wahi-ledge` | Jumps at the step's ledge: CLIMB in the air catches it; CLIMB pulls him up | PASS: lit 0.45 s after JUMP; up to 26.20 | PASS: lit 0.57 s after JUMP; up to 26.20 | PASS: lit 0.92 s after JUMP; up to 26.20 |
-| `po-wahi-vault` | VAULT: over the 1.4 m box (low enough for Dreadnought to jump over, under `leapMax` H); the 0.8 m box jumped; the 3.2 m one refused | PASS: vault (feet 1.73 m up); leap; tall refused | PASS: vault (feet 1.57 m up); leap; tall refused | PASS: leap (feet 1.76 m up); leap; tall refused |
+| `po-wahi-vault` (as run before 0.62.0; since then each box has the move for its shape, and the 3.2 m one is pulled up onto by whoever reaches it) | VAULT: over the 1.4 m box; the 0.8 m box jumped; the 3.2 m one refused | PASS: vault (feet 1.73 m up); leap; tall refused | PASS: vault (feet 1.57 m up); leap; tall refused | PASS: leap (feet 1.76 m up); leap; tall refused |
 | `ko-wahi-wall` | Climbs the ice wall onto its top | PASS: top after 5.40 s | PASS: top after 6.80 s | PASS: top after 4.80 s |
 | `ko-wahi-wall:off` | Walks off its 8 m top: a hard landing | PASS: hard at 19.93 m/s | PASS: hard at 19.93 m/s | PASS: hard at 19.93 m/s |
 | `ko-wahi-slope` | The too-steep slope slid down, capped at 15 m/s, into a run | PASS: slid 70.39 m, at most 15.00 m/s | PASS: slid 70.22 m, at most 15.00 m/s | PASS: slid 67.45 m, at most 15.00 m/s |
@@ -896,8 +919,7 @@ page is identical on both builds: 29 buttons, the same x, y, width and height.
 | Climbing volumes | Faces: outline, a line every metre, the normal | `routes`, `climbing` | `po-wahi-wall`, `ko-wahi-wall`, `le-wahi-wall` |
 | Ledge anchors | Yellow double line | `routes`, `climbing`, `clips` | `po-wahi-ledge`; every climb ends on its top's height |
 | Mantle trajectories | The 2 s path, yellow | `clips` (the pull-up's root), `water` (the pull-out's depth) | Each climb's `mantle>ground` |
-| Vaultable obstacles | The probe: ray, near and far tops, landing; green or red | `probes`, `moves` | `po-wahi-vault` |
-| Water volumes | Blue marks within 9 m | `water` | `ga-koro-swim` |
+| Vaultable obstacles | The probe: ray, near and far tops, landing; green or red | `probes`, `moves` | `po-wahi-vault` (as run before 0.62.0; since then each box has the move for its shape, and the 3.2 m one is pulled up onto by whoever reaches it) | VAULT: over the 1.4 m box; the 0.8 m box jumped; the 3.2 m one refused | Water volumes | Blue marks within 9 m | `water` | `ga-koro-swim` |
 | Diving entry points and trajectories | The dive's edge and entry point; the blue path | `probes`, `water` | `ga-koro-dive` |
 | Character colliders | The circles at his feet and head | `routes` (a block is solid), `water` (never inside a post) | (the collision view, F4) |
 | Ground normals and slope angles | The normal, green or red; the slope in degrees | `probes`, `moves` | `ko-wahi-slope` |

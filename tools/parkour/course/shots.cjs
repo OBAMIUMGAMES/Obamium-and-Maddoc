@@ -1,0 +1,46 @@
+/**
+ * Pictures of the course: each lane run by the game's controller, drawn from the side every few frames, one strip a lane.
+ *   node tools/parkour/course/shots.cjs <built dir> <out dir> --who=toaku,dreadnought [--lanes=fence,...] [--every=6] [--view=side|front|34] [--from=.. --to=..]
+ */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const [dir, out] = process.argv.slice(2), flag = (n, d) => { const a = process.argv.find((v) => v.startsWith(`--${n}=`)); return a ? a.slice(n.length + 3) : d; };
+const TYPE = { '.html': 'text/html', '.js': 'text/javascript' };
+(async () => {
+  fs.mkdirSync(out, { recursive: true });
+  const srv = http.createServer((q, r) => { const p = path.join(dir, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': TYPE[path.extname(p)] || 'application/octet-stream' }); r.end(b); } }); }).listen(0);
+  const port = await new Promise((r) => srv.on('listening', () => r(srv.address().port)));
+  const br = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), pg = await br.newPage();
+  pg.on('pageerror', (e) => console.log('PAGE', e.message.slice(0, 300))); pg.on('console', (m) => { if (m.type() === 'error') console.log('LOG', m.text().slice(0, 300)); });
+  await pg.goto(`http://127.0.0.1:${port}/?shots`); await pg.waitForFunction(() => window.course && window.course.ready);
+  const lanes = flag('lanes', ''), W = +flag('w', 300), HH = +flag('h', 300), every = +flag('every', 6), cols = +flag('cols', 8), from = +flag('from', 0), to = +flag('to', 1e9), v = flag('view', 'side'), dist = +flag('dist', 2.6);
+  for (const who of flag('who', 'toaku').split(',')) {
+    await pg.evaluate((w) => window.course.put(w), who);
+    const ids = lanes ? lanes.split(',') : await pg.evaluate(() => window.course.course.lanes.map((l) => l.id));
+    for (const id of ids) {
+      const r = await pg.evaluate(async ({ who, id, W, HH, every, cols, from, to, v, dist }) => {
+        const c = window.course; await c.put(who, id); c.size(W, HH);
+        const tiles = [], canvas = document.getElementById('view'); let n = 0, was = 'ground', active = 0, first = 0;
+        // (from a little before the move to a little after it)
+        const ring = [];
+        for (; n < 60 * 25; n++) {
+          const end = c.step(); const m = c.tr.mode, busy = m !== 'ground';
+          if (busy && !active) { active = n; }
+          if (n % every === 0 && n >= from && n <= to) {
+            c.view(v === 'front' ? 0.35 + Math.PI : v === 'back' ? 0.3 : v === '34' ? 2.2 : Math.PI / 2, dist); c.draw();
+            const t = document.createElement('canvas'); t.width = W; t.height = HH; const x = t.getContext('2d'); x.drawImage(canvas, 0, 0, W, HH);
+            x.fillStyle = '#000a'; x.fillRect(0, 0, W, 17); x.fillStyle = '#fff'; x.font = '12px sans-serif'; const p = c.f.placedClip || '';
+            const vt = c.tr.vault ? c.tr.vault.kind : c.tr.land ? c.tr.land.kind : ''; x.fillText(`${n} ${m} ${vt} t${c.tr.ct.toFixed(2)} v${c.tr.speed.toFixed(1)} y${c.f.pos.y.toFixed(2)}`, 4, 12);
+            ring.push([busy, t]);
+          }
+          if (end) break;
+        }
+        const a = Math.max(0, ring.findIndex((q) => q[0]) - 2); let b = ring.length - 1; while (b > a && !ring[b][0]) b--; const T = ring.slice(a, b + 4).map((q) => q[1]);
+        const s = document.createElement('canvas'); s.width = cols * W; s.height = Math.ceil(T.length / cols) * HH; const x = s.getContext('2d'); T.forEach((t, i) => x.drawImage(t, (i % cols) * W, Math.floor(i / cols) * HH));
+        return { url: s.toDataURL('image/jpeg', 0.86), n, trail: c.runner.trail.join('>'), stuck: c.runner.stuck };
+      }, { who, id, W, HH, every, cols, from, to, v, dist });
+      fs.writeFileSync(path.join(out, `${who}_${id}${v === 'side' ? '' : '_' + v}.jpg`), Buffer.from(r.url.split(',')[1], 'base64'));
+      console.log(who, id, r.n, r.trail, r.stuck !== undefined ? `STUCK ${r.stuck}` : '');
+    }
+  }
+  await br.close(); srv.close();
+})();

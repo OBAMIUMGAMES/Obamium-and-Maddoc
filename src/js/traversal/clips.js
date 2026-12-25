@@ -14,7 +14,7 @@ import { smoothGait, curveLoop } from '../clipUtils.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 /** The clips that grip (they carry finger tracks); every other clip's fingers take TR_Hands' rest pose. */
-export const GRIPPING = new Set(['TR_HangJump', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_Mantle', 'TR_Drop', 'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_Vault']);
+export const GRIPPING = new Set(['TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL']);
 
 const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d\.quaternion$/;
 
@@ -132,25 +132,23 @@ export function clipMeasures(meta, scale) {
   M.hang = hangOff('TR_Hang');
   M.shimmyR = hangOff('TR_ShimmyR');
   M.shimmyL = hangOff('TR_ShimmyL');
-  // climbing (in place): the wall this far in front of the position
-  const wallOff = (name) => C[name] ? (C[name].wall - at(name)[2]) * scale : 0;
-  M.climbUp = wallOff('TR_ClimbUp'); M.climbDown = wallOff('TR_ClimbDown'); M.climbIdle = wallOff('TR_ClimbIdle');
+  // climbing: the wall this far in front of the position in the climbing cycle, and the cycle's own speed
+  const cl = C.PK_Climb, r = { x: 0, y: 0, z: 0 };
+  M.climbOut = cl ? -rootAt(cl, 0, r).z * scale : 0;
+  M.climbIdle = M.climbOut;
+  M.climb = cl ? (cl.gain / cl.duration) * scale : 1;
   // ground speeds at rate 1, m/s
   const sp = (name) => (C[name] && C[name].speed ? C[name].speed * scale : 1);
-  M.walk = sp('TR_Walk'); M.sprint = sp('TR_Sprint'); M.climb = sp('TR_ClimbUp'); M.climbDownSpeed = sp('TR_ClimbDown');
-  M.shimmy = sp('TR_ShimmyR');
-  // Jump To Hang: the ledge it catches stands this high over the floor it leaves, its wall this far ahead
-  const hj = C.TR_HangJump;
-  if (hj) {
-    const p0 = hj.rootCurve ? [hj.rootCurve.p[0], hj.rootCurve.p[1], hj.rootCurve.p[2]] : [0, 0, 0];
-    M.catch = { ledge: hj.ledge * scale, wall: (hj.wall - p0[2]) * scale };
-  }
-  // the mantle: from a hang to a crouch on top - how high and how far forward its root goes
-  const mt = C.TR_Mantle;
-  if (mt && mt.rootCurve) {
-    const P = mt.rootCurve.p, n = P.length;
-    M.mantle = { rise: (P[n - 2] - P[1]) * scale, wall: (mt.wall - P[2]) * scale, ledgeUp: (mt.ledge - P[1]) * scale };
-  }
+  M.walk = sp('TR_Walk'); M.sprint = sp('TR_Sprint'); M.shimmy = sp('TR_ShimmyR');
+  // up to a ledge: the one the clip jumps to stands this high over the floor it leaves (`catch.ledge`), its wall this far
+  // ahead of where it starts; `reach`: how far over his feet his hands take an edge; `mantle`: the pull-up from there
+  const lg = C.PK_Ledge;
+  if (lg) {
+    const at0 = rootAt(lg, 0, { x: 0, y: 0, z: 0 }), hold = rootAt(lg, lg.events.catch, { x: 0, y: 0, z: 0 }), end = rootAt(lg, lg.duration, { x: 0, y: 0, z: 0 });
+    M.catch = { ledge: lg.ledge * scale, wall: -at0.z * scale };
+    M.reach = (lg.ledge - hold.y) * scale;
+    M.mantle = { rise: (end.y - hold.y) * scale, wall: -hold.z * scale, ledgeUp: M.reach };
+  } else M.reach = M.hang ? M.hang.up : 0;
   // water: the swimming clips' roots lie at the waterline
   M.swimLine = C.TR_Swim ? C.TR_Swim.waterline * scale : 0;
   M.height = (meta.height || 1.7) * scale;

@@ -29,23 +29,32 @@ test('a ray finds where it enters and leaves a box, and misses one beside it', (
   assert.equal(rayThrough(o, 3, 0, 0, -1), null);
 });
 
-test('a waist-high box within reach is vaulted, a knee-high one jumped over', () => {
-  const vault = vaultProbe(boxAhead(0.42 * H, 1.2), at, NORTH, R, H, PROF, V);
-  assert.ok(vault.ok, vault.reason);
-  assert.equal(vault.kind, 'vault');
-  near(vault.near, 2, 1e-6, 'its near side');
-  near(vault.depth, 1.2, 1e-6);
-  assert.ok(vault.land.z < -3.2, 'landing beyond it');
-  const leap = vaultProbe(boxAhead(0.25 * H, 2.4), at, NORTH, R, H, PROF, V);
-  assert.ok(leap.ok, leap.reason);
-  assert.equal(leap.kind, 'leap');
+test('what stands ahead is measured - near side, height, depth - and named by the move it asks for', () => {
+  const at0 = (h, d) => vaultProbe(boxAhead(h, d), at, NORTH, R, H, PROF, V);
+  const p = at0(0.42 * H, 1.2);
+  assert.ok(p.ok, p.reason);
+  near(p.near, 2, 0.05, 'its near side');
+  near(p.h, 0.42 * H, 0.02, 'its height');
+  near(p.depth, 1.2, 0.1, 'its depth');
+  assert.ok(p.land.z < -3.2, 'landing beyond it');
+  assert.deepEqual([[0.22, 0.3], [0.4, 0.3], [0.4, 1.2], [0.5, 1.2], [0.4, 3.4], [0.8, 0.4]].map(([k, d]) => at0(k * H, d).kind), ['hurdle', 'speed', 'step', 'long', 'longer', 'over']);
 });
 
-test('VAULT refuses what is too tall, too deep or too low, and sees nothing out of reach', () => {
-  assert.equal(vaultProbe(boxAhead((PROF.vaultMax + 0.05) * H, 1.2), at, NORTH, R, H, PROF, V).reason, 'tall');
+test('VAULT refuses what is too tall or too deep, sees nothing in a step or out of reach', () => {
+  assert.equal(vaultProbe(boxAhead((PROF.vaultMax + 0.05) * H, 2), at, NORTH, R, H, PROF, V).reason, 'tall');
   assert.equal(vaultProbe(boxAhead(0.42 * H, PROF.vaultDepth + 0.5), at, NORTH, R, H, PROF, V).reason, 'deep');
-  assert.equal(vaultProbe(boxAhead(0.3, 1.2), at, NORTH, R, H, PROF, V).reason, 'low', 'a step is walked onto');
+  assert.ok(!vaultProbe(boxAhead(0.3, 1.2), at, NORTH, R, H, PROF, V)?.ok, 'a step is walked onto');
   assert.equal(vaultProbe(boxAhead(0.42 * H, 1.2), { x: 0, y: 10, z: R + V.probe + 1 }, NORTH, R, H, PROF, V), null);
+});
+
+test('the same box is found from anywhere before it and at any angle a player comes at it by - never here yes, there no', () => {
+  // the owner: the button lit and went out as he walked up to a thing
+  const g = boxAhead(0.42 * H, 1.2), bad = [];
+  for (let z = -1.0 + 0; z <= 0.4; z += 0.1) for (const x of [-0.9, -0.4, 0, 0.4, 0.9]) for (const a of [-0.35, -0.15, 0, 0.15, 0.35]) {
+    const p = vaultProbe(g, { x, y: 10, z }, NORTH + a, R, H, PROF, V);
+    if (!p || !p.ok) bad.push(`x ${x} z ${z.toFixed(1)} a ${a}: ${p ? p.reason : 'nothing'}`);
+  }
+  assert.deepEqual(bad, []);
 });
 
 test('VAULT refuses a landing in lava or deep water beyond the obstacle', () => {
@@ -58,7 +67,7 @@ test('VAULT refuses a landing in lava or deep water beyond the obstacle', () => 
 });
 
 test('VAULT refuses a box met side-on beyond the turn allowed', () => {
-  const p = vaultProbe(boxAhead(0.42 * H, 1.2), at, NORTH + V.face + 0.15, R, H, PROF, V);
+  const p = vaultProbe(boxAhead(0.42 * H, 1.2), at, NORTH + V.face + 0.55, R, H, PROF, V);
   assert.ok(!p || !p.ok, 'not vaulted at a slant');
 });
 

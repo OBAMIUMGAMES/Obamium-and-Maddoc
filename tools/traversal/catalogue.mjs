@@ -4,6 +4,9 @@
  * where its root lies, and its events. tools/traversal/bake.mjs bakes every entry for every character through that
  * character's bone map; the runtime (src/js/traversal/) reads what the bake writes into each GLB's metadata.
  *
+ * SINCE 0.62.0 the vault, climb, hang, mantle, drop, landing and slide clips here are no longer in the game: the parkour
+ * moves (PK_*) and the hang made by tools/parkour/library.mjs take their place. After a new bake, run library.mjs again.
+ *
  * Times (`from`, `to`, `at`, `air`, `events`) are SOURCE seconds; the bake converts them to the runtime clip's own time
  * (a reversed clip runs from `to` back to `from`).
  *

@@ -305,6 +305,10 @@ builds/toaku-desert-brawl.apk.idsig`.
 
 - BIONICLE and its names are trademarks of the LEGO Group.
 - `LICENSE` (MIT) is the licence of the *Claude Code Game Studios* framework files; no licence file covers the game.
+- Parkour moves: made for the game's own rigs, some refitted from recordings of real movers - "Parkour Mocap (GLB)" by
+  codepawl (https://huggingface.co/datasets/codepawl/parkour-mocap-glb), Apache License 2.0, changed; and the CMU Graphics
+  Lab Motion Capture Database (http://mocap.cs.cmu.edu; created with funding from NSF EIA-0196217). The recordings
+  themselves are not in the repository.
 - three.js (MIT). Fonts Oxanium and Rajdhani (SIL OFL; the licences are in `assets/fonts/`).
 - Environment sources: CC0 1.0 from Poly Haven, ambientCG and OpenGameArt, listed in `tools/envassets/manifest.json`;
   Quaternius "Stylized Nature MegaKit" (CC0). The rocks are rebuilt from pieces of "Desert | Rocks | Stones | Pack" by

@@ -97,8 +97,8 @@ def characters(C):
                 'run_speed_m_s': prof['run'], 'sprint_speed_m_s': prof['sprint'], 'walk_speed_m_s [min, max]': prof['walk'],
                 'climb_speed_m_s': prof['climb'], 'swim_speed_m_s': prof['swim'],
                 'jump': prof['jump'], 'jump_velocity_m_s': prof['jumpVel'],
-                'vaultMax (x height)': prof['vaultMax'], 'leapMax (x height)': prof['leapMax'],
-                'vaultDepth_m': prof['vaultDepth'], 'leapDepth_m': prof['leapDepth'], 'diveDepth_m': prof['diveDepth'],
+                'vaultMax (x height)': prof['vaultMax'], 'mantleMax (x height)': prof['mantleMax'],
+                'vaultDepth_m': prof['vaultDepth'], 'diveDepth_m': prof['diveDepth'],
                 'lava_damage_multiplier': prof['lava'],
                 'catch_ledge_height_m (hands reach a ledge this high from the ground, Jump To Hang)': round(c['catch']['ledge'], 3),
                 'catch_wall_m': round(c['catch']['wall'], 3),
@@ -113,8 +113,8 @@ def characters(C):
             },
             'calculated': {
                 'vault_max_height_m = vaultMax x height': round(prof['vaultMax'] * H, 3),
-                'vault_min_height_m = max(stepUp + 0.05, 0.12 x height) (probes.js)': round(max(c['groundCfg']['stepUp'] + 0.05, 0.12 * H), 3),
-                'leap_max_height_m = leapMax x height': round(prof['leapMax'] * H, 3),
+                'vault_min_height_m = stepUp (probes.js)': round(c['groundCfg']['stepUp'], 3),
+                'mantle_max_height_m = mantleMax x height': round(prof['mantleMax'] * H, 3),
                 'jump_to_hang_range_m = hangJump [0.72, 1.3] x catch ledge': [round(0.72 * c['catch']['ledge'], 3), round(1.3 * c['catch']['ledge'], 3)],
                 'theoretical_jump_apex_m = v^2 / 2g (g = %g)' % g: round(prof['jumpVel'] ** 2 / (2 * g), 3),
                 'diameter_m = 2 x radius': round(2 * R, 2),
@@ -147,7 +147,7 @@ TRAVERSAL = {
         'Village walls, trunks and every structure obstacle are never climb surfaces (src/js/traversal/surface.js header): '
         'only registered routes (ladders) and the natural ground (terrain, rocks, logs, stumps) are climbed.',
         'Any obstacle - including a structure wall - is vaulted when its height is over the step and at most vaultMax x '
-        'height, and its depth at most vaultDepth (probes.js vaultProbe); lower than leapMax x height it is jumped over.',
+        'height, and its depth at most vaultDepth (probes.js vaultProbe); up to mantleMax x height he pulls up onto it.',
         'Decks (platforms, walkways, bridges, floors) are stood on; a deck with `rail: true` keeps bodies on it at its edge.',
         'Structures never move (src/js/world/structures.js header): Ga-Koro\'s pads are fixed.',
     ],

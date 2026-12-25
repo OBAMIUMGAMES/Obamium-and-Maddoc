@@ -15,11 +15,11 @@ export const lerp = (a, b, k) => a + (b - a) * k;
 export const approach = (v, to, step) => (v < to ? Math.min(to, v + step) : Math.max(to, v - step));
 
 /** Modes in which a blow hurts but does not stagger him: his hands hold on, or the move is committed. */
-export const BRACED = new Set(['climb', 'hang', 'hangJump', 'mantle', 'drop', 'ladder', 'vault', 'dive', 'swim', 'slide', 'ease']);
+export const BRACED = new Set(['climbOn', 'climb', 'hang', 'hangJump', 'mantle', 'lower', 'wallDive', 'ladder', 'vault', 'dive', 'swim', 'slide', 'ease']);
 /** Modes in which his hands are taken (a carried weapon is put away while they last). */
-export const HANDS_BUSY = new Set(['climb', 'hang', 'hangJump', 'mantle', 'drop', 'ladder', 'vault', 'dive', 'swim']);
+export const HANDS_BUSY = new Set(['climbOn', 'climb', 'hang', 'hangJump', 'mantle', 'lower', 'wallDive', 'ladder', 'vault', 'dive', 'swim']);
 /** Modes placed by the controller itself (no gravity): the body's ground is where it is. */
-export const HELD = new Set(['climb', 'hang', 'hangJump', 'mantle', 'drop', 'ladder', 'ease']);
+export const HELD = new Set(['climbOn', 'climb', 'hang', 'hangJump', 'mantle', 'lower', 'wallDive', 'ladder', 'ease']);
 /** Modes the SPRINT toggle may be switched in. */
 export const SPRINTABLE = new Set(['ground', 'squat', 'air', 'land', 'vault', 'slide']);
 /** Fighter states something else drives: the traversal never takes the body from them. */

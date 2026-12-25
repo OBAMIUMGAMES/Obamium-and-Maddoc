@@ -6,7 +6,7 @@
  * are the stick's, the water's drag takes them off again. A swimmer moves as a body at the surface: a deck or a pad at
  * the surface, a bank rising out of the water, a post standing in it are walls to him. Getting out: a beach - the
  * water shallower than `water.stand` H, he wades out into a walk; a pad, a dock, a bank whose edge is within
- * `exitReach` H over the surface - CLIMB: Treading Water to its edge, then the pull-up of climbing.js.
+ * `exitReach` H over the surface - CLIMB: Treading Water to its edge, then climbing.js's (PK_Ledge).
  *
  * DIVE - automatic, never a button. Running toward deep water off an edge (probes.js diveProbe): Run To Dive's run-up
  * laid over the real distance to the edge, its flight timed so that its entry frame meets the real surface, then its
@@ -17,7 +17,7 @@ import { rootAt, timeAtTravel } from './clips.js';
 import { diveProbe, edgeAhead, isWater } from './probes.js';
 import { pointOn } from './routes.js';
 import { clamp, clamp01, lerp, smooth } from './kit.js';
-import { startMantle, topOk } from './climbing.js';
+import { startPull, topOk } from './climbing.js';
 
 const FOAM = [0.9, 0.96, 1], DROPS = [0.74, 0.88, 0.96];
 const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _p = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 };
@@ -31,7 +31,8 @@ export function startSwim(tr, world, vy, fromTake) {
   const f = tr.f;
   tr.go('swim');
   tr.sprint = false;
-  tr.dive = tr.slide = tr.vault = tr.land = tr.mantle = tr.hj = tr.ease = null;
+  tr.dive = tr.slide = tr.vault = tr.land = tr.hj = tr.ease = tr.fly = tr.on = null;
+  tr.endPlaced();
   tr.face = tr.ledge = tr.ladder = null;
   tr.pre = null;
   f.vel.y = vy;
@@ -127,7 +128,7 @@ const _ledge = {};
  * @returns {{e:object, L:object}|null}
  */
 export function swimExitPlan(tr) {
-  if (!tr.M.hang || !tr.has.has('TR_Mantle') || !tr.has.has('TR_Hang')) return null;
+  if (!tr.M.hang || !tr.has.has('PK_Ledge') || !tr.has.has('TR_Hang')) return null;
   const f = tr.f, W = tr.cfg.water, fl = tr.fl;
   if (!isWater(fl.kind)) return null;
   const rx = -Math.cos(f.facing), rz = Math.sin(f.facing);     // (his right)
@@ -147,26 +148,26 @@ export function swimExitPlan(tr) {
  * head is `exitAir` m over the surface (it stands `exitHead` H over his feet), the hands already on the edge.
  */
 function startExit(tr, plan, world) {
-  const f = tr.f, L = Object.assign({}, plan.L), s = L.len / 2, W = tr.cfg.water, m = tr.C.TR_Mantle, sc = tr.s;
+  const f = tr.f, L = Object.assign({}, plan.L), s = L.len / 2, W = tr.cfg.water, m = tr.C.PK_Ledge, sc = tr.s;
   const lowest = tr.fl.level + W.exitAir - W.exitHead * tr.H;
-  let t0 = 0;
-  while (t0 < m.events.top - 0.05 && L.y + (rootAt(m, t0, _a).y - m.ledge) * sc < lowest) t0 += 0.01;
+  let t0 = m.events.pull;
+  while (t0 < m.events.foot - 0.05 && L.y + (rootAt(m, t0, _a).y - m.ledge) * sc < lowest) t0 += 0.01;
   const r = rootAt(m, t0, _a);
-  pointOn(L, s, (m.wall - r.z) * sc, _q);
+  pointOn(L, s, -r.z * sc, _q);
   const bottom = tr.g.height(_q.x, _q.z, tr.fl.level - 0.8);
   const y = Math.max(bottom + 0.05, L.y + (r.y - m.ledge) * sc);
   tr.ledge = L; tr.hs = s;
   tr.exitT0 = t0;
   f.vel.set(0, 0, 0);
-  tr.easeTo({ x: _q.x, y, z: _q.z, facing: L.facing, T: W.exitTime, pose: poseToEdge, then: (t, w) => startMantle(t, L, s, w, 0, t0) });
+  tr.easeTo({ x: _q.x, y, z: _q.z, facing: L.facing, T: W.exitTime, pose: poseToEdge, then: (t, w) => startPull(t, L, s, w, 0, t0) });
   world.audio.stroke();
 }
 /** Treading Water into the pull-up's first frame (the one it starts from). */
 function poseToEdge(tr, T, A) {
   const k = tr.ease ? smooth(0.15, 0.85, tr.ease.k) : 1;
   T.TR_Tread = 1 - k;
-  T.TR_Mantle = k;
-  A.TR_Mantle.time = tr.exitT0 || 0;
+  T.PK_Ledge = k;
+  A.PK_Ledge.time = tr.exitT0 || 0;
   return 16;
 }
 
@@ -207,13 +208,14 @@ export function startDive(tr, d, world) {
 export function airDive(tr, w, world) {
   const f = tr.f, D = tr.cfg.water.dive;
   if (tr.mode !== 'air' || !tr.has.has('TR_Dive')) return;
-  if (tr.airKind !== 'own' && tr.airKind !== 'stand' && tr.airKind !== 'leap') return;
+  if (tr.airKind !== 'own' && tr.airKind !== 'stand' && tr.airKind !== 'leap' && !(tr.fly && tr.fly.out !== undefined)) return;
   if (f.pos.y - w.level < D.airDrop || w.depth < tr.prof.diveDepth) return;
   const hs = Math.hypot(f.vel.x, f.vel.z);
   if (hs < 1.5) return;
   const E = tr.C.TR_Dive.events;
   tr.dive = { phase: 'air', edge: 0, level: w.level, fx: f.vel.x / hs, fz: f.vel.z / hs, facing: Math.atan2(f.vel.x, f.vel.z), speed: hs, runT: 0 };
   tr.ct = f.vel.y > 0 ? E.takeoff : lerp(E.takeoff, E.entry, 0.3);
+  tr.fly = null;
   tr.dbg.plan = 'dive (air)';
   tr.go('dive');
 }

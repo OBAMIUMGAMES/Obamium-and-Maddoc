@@ -586,15 +586,18 @@ export class Ground {
     return (f.kind === FLUID.WATER || f.kind === FLUID.SEA) && f.depth > this.c.wade;
   }
 
-  /** Push (x, z) out of the obstacles around it; `out`: [x, z]. */
-  pushOut(x, z, radius, y, out) {
+  /**
+   * Push (x, z) out of the obstacles around it; `out`: [x, z]. `low`: how tall the body is just now (m), when it is down
+   * low (sliding): what begins higher than that over its feet lets it under.
+   */
+  pushOut(x, z, radius, y, out, low = 0) {
     const cell = this._cell(this.obstacleCells, x, z);
     if (cell) {
       for (let pass = 0; pass < 2; pass++) {
         let moved = false;
         for (let i = 0; i < cell.length; i++) {
           const o = cell[i];
-          if (y >= o.f1 || y < o.f0) continue;
+          if (y >= o.f1 || y < o.f0 || (low > 0 && o.y0 > y + low)) continue;
           if (o.shape === 'circle') {
             const dx = x - o.x, dz = z - o.z, min = o.r + radius, d2 = dx * dx + dz * dz;
             if (d2 >= min * min) continue;
@@ -705,7 +708,7 @@ export class Ground {
    * @param {number} ground0 the ground under it before the move
    * @param {{fluids?:boolean, noSlide?:boolean, overWater?:boolean}} [rules] the traversal's (src/js/traversal/):
    *   `fluids` - water and lava do not bar; `noSlide` - steep ground does not push the body down (its own slide does);
-   *   `overWater` - a railed edge over deep water lets him go in
+   *   `overWater` - a railed edge over deep water lets him go in; `low` - he is down low, this tall (pushOut)
    * @returns {[number, number]}
    */
   resolve(px, pz, nx, nz, radius, y, ground0, rules) {
@@ -749,7 +752,7 @@ export class Ground {
       }
     }
     const out = [px + mx, pz + mz];
-    this.pushOut(out[0], out[1], radius, y, out);
+    this.pushOut(out[0], out[1], radius, y, out, rules ? rules.low : 0);
     if (this.barred(px, pz, out[0], out[1], y, rules)) {
       if (!this.barred(px, pz, out[0], pz, y, rules)) out[1] = pz;
       else if (!this.barred(px, pz, px, out[1], y, rules)) out[0] = px;

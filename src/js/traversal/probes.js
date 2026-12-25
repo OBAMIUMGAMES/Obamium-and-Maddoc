@@ -3,8 +3,8 @@
  * ground rules' own spatial index (ground.js `_cell`: 16 m buckets) - never at the whole island: a handful of height
  * samples and the obstacles of one or two cells.
  *
- *   vaultProbe   what stands ahead (VAULT): its height, depth, the room over it and the ground beyond; vault, jump
- *                over, or refused (too tall, too deep, dangerous, no landing)
+ *   vaultProbe   what stands ahead (VAULT): its height, width and depth, the room over it and the ground beyond; which
+ *                of the moves goes over or onto it, or why none does (too tall, dangerous, no landing)
  *   diveProbe    deep water ahead of a runner (the automatic dive): an edge, the water beyond it, deep enough, a clear
  *                way down, nothing under the arc
  *   rollClear    the ground ahead of a landing roll: level, standable, dry, no edge or wall within its travel
@@ -94,132 +94,171 @@ export function rayThrough(o, x, z, dx, dz, side = 0.75) {
   return null;
 }
 
-/**
- * The nearest obstacle (ground.js shapes: a structure's wall, a trunk) straight ahead of a body at `pos` within
- * `reach` m, in the way of its feet: { o, near, far, top, cos } (rayThrough's), or null.
- */
-function obstacleAhead(ground, pos, dx, dz, radius, reach) {
-  let best = null;
-  // the cells along the probe (an obstacle is indexed with a 3 m margin: the cell at the probe's middle and its end)
-  const seen = new Set();
-  for (const k of [0.5, 1]) {
-    const cell = ground._cell(ground.obstacleCells, pos.x + dx * reach * k, pos.z + dz * reach * k);
+/** The obstacles whose top is known, in the way of feet at `y`, whose cells the line ahead crosses (kept: `out`). */
+function solidsAhead(ground, x, z, dx, dz, y, reach, out) {
+  out.length = 0;
+  for (let u = 0; u <= reach + 6; u += 6) {
+    const cell = ground._cell(ground.obstacleCells, x + dx * Math.min(u, reach), z + dz * Math.min(u, reach));
     if (!cell) continue;
-    for (const o of cell) {
-      if (seen.has(o)) continue;
-      seen.add(o);
-      if (pos.y >= o.f1 || pos.y < o.f0 || !Number.isFinite(o.top)) continue;  // (not in the way of his feet)
-      const r = rayThrough(o, pos.x, pos.z, dx, dz);
-      if (!r || r.tIn < radius * 0.2 || r.tIn > reach) continue;
-      if (!best || r.tIn < best.near) best = { o, near: r.tIn, far: r.tOut, top: o.top, cos: r.cos };
-    }
+    for (const o of cell) if (y < o.f1 && y >= o.f0 && !out.includes(o)) out.push(o);
   }
-  return best;
+  return out;
+}
+const _solids = [], _cross = [];
+
+/** Where the line from (x, z) along (dx, dz) crosses each of `solids`: [in, out, top] triples, in `out`. */
+function crossings(solids, x, z, dx, dz, out) {
+  out.length = 0;
+  for (const o of solids) { const r = rayThrough(o, x, z, dx, dz, 0.97); if (r && r.tOut > 0) out.push(r.tIn, r.tOut, o.top); }
+  return out;
 }
 
 /**
- * Where along the line from (x, z) toward (dx, dz) the ground under feet at `y` (ground.height: the terrain, the
- * mounds - rocks, logs, stumps - and the decks within a step) first rises more than `rise` over y, from u0 to u1 m
- * (marched in `step`s, then bisected), or -1.
+ * THE SHAPE OF WHAT STANDS AHEAD along one line: from the first place within `reach` m where what is there - the ground,
+ * a rock, a log, a structure's solid - rises more than a step over feet at pos.y, over its top, to where it falls back.
+ * Any shape will do: it is read as it stands, every hand's breadth.
+ * @returns {{near:number, far:number, top:number, uTop:number, edge:number, solid:boolean}|null} `near` its near side,
+ *   `edge` where it first comes up to nearly its height (a rounded rock's shoulder), `far` where it falls back (NaN: it
+ *   does not within `deep` m), m from him; `top` the highest of it; `solid`: a structure, not the ground
  */
-function riseAt(ground, x, z, dx, dz, y, rise, u0, u1, step = 0.1) {
-  const lim = y + rise;
-  let a = u0;
-  for (let u = u0; u <= u1 + 1e-9; u += step) {
+export function profileAhead(ground, pos, dx, dz, radius, reach, deep, step) {
+  const { x, y, z } = pos, lim = y + ground.c.stepUp;
+  const X = crossings(solidsAhead(ground, x, z, dx, dz, y, reach + deep, _solids), x, z, dx, dz, _cross);
+  const at = (u) => {
+    let h = ground.height(x + dx * u, z + dz * u, y);
+    for (let i = 0; i < X.length; i += 3) if (u >= X[i] && u <= X[i + 1] && X[i + 2] > h) h = X[i + 2];
+    return h;
+  };
+  // the near side: the first solid's, or where the ground passes a step (marched, then bisected)
+  let first = Infinity;
+  for (let i = 0; i < X.length; i += 3) if (X[i + 2] > lim && X[i] < first && X[i] > -radius) first = X[i];
+  let near = first <= reach ? Math.max(first, 0) : -1, solid = near >= 0, a = radius * 0.15;
+  const end = near >= 0 ? near : reach;
+  for (let u = a; u <= end; u += step) {
     if (ground.height(x + dx * u, z + dz * u, y) > lim) {
       let b = u;
-      for (let i = 0; i < 5 && b > a; i++) { const m = (a + b) / 2; if (ground.height(x + dx * m, z + dz * m, y) > lim) b = m; else a = m; }
-      return b;
+      for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (ground.height(x + dx * m, z + dz * m, y) > lim) b = m; else a = m; }
+      near = b; solid = false;
+      break;
     }
     a = u;
   }
-  return -1;
-}
-
-/**
- * The nearest NATURAL obstacle straight ahead: the ground itself rising steeply out of the way (a log, a boulder, a
- * stump, a ridge of the terrain) - more than a step over his feet within `reach` m, its near side steeper than ground
- * a body walks up (`maxClimb` rise over run, over the 0.6 m about where it passes the step) - its top the highest the
- * ground reaches before it falls back within a step of his feet beyond it (`far`), at most `deep` m on (else it goes
- * on: `far` past that, too deep - a shelf, a bank: a climb's). Its side square to him or not (`cos`) is read from
- * where the same rise is met `side` m to his left and right. The way he faces is not turned.
- * @returns {{o:object, near:number, far:number, top:number, cos:number}|null}
- */
-function groundAhead(ground, pos, dx, dz, radius, reach, deep, side) {
-  const c = ground.c, y = pos.y, x = pos.x, z = pos.z;
-  const at = (u) => ground.height(x + dx * u, z + dz * u, y);
-  const near = riseAt(ground, x, z, dx, dz, y, c.stepUp, radius * 0.2, reach);
   if (near < 0) return null;
-  const steep = (at(near + 0.3) - at(Math.max(0, near - 0.3))) / 0.6;
-  if (steep < c.maxClimb) return null;                                  // a slope he walks up: no obstacle
-  let top = -Infinity, uTop = near, far = Number.NaN;
-  for (let u = near; u <= near + deep + 0.3; u += 0.1) {
+  let top = -Infinity, uTop = near, far = NaN;
+  const seen = (h, u) => { if (h > top) { top = h; uTop = u; } };
+  for (let i = 0; i < X.length; i += 3) if (X[i] >= near - 0.05 && X[i] <= near + 0.05) seen(X[i + 2], Math.max(near, X[i]) + 0.01);   // (thinner than a step of the march)
+  let last = near + 0.01;
+  for (let u = near + 0.02; u <= near + deep + step; u += step) {
     const h = at(u);
-    if (h > top) { top = h; uTop = u; } else if (u > uTop && h <= y + c.stepUp) { far = u; break; }
+    seen(h, u);
+    if (h <= lim && u > uTop) {
+      a = last; let b = u;
+      for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (at(m) <= lim) b = m; else a = m; }
+      far = b;
+      break;
+    }
+    last = u;
   }
-  if (far === far) {
-    // (its far side between the last high sample and this one)
-    let a = far - 0.1, b = far;
-    for (let i = 0; i < 5; i++) { const m = (a + b) / 2; if (at(m) <= y + c.stepUp) b = m; else a = m; }
-    far = b;
-  } else far = near + deep + 0.3;
-  // square to him? where the rise is met to each side (a side that does not meet it: he would pass its end)
-  const sx = dz, sz = -dx;
-  const l = riseAt(ground, x - sx * side, z - sz * side, dx, dz, y, c.stepUp, 0, near + 1.2);
-  const r = riseAt(ground, x + sx * side, z + sz * side, dx, dz, y, c.stepUp, 0, near + 1.2);
-  const cos = l < 0 || r < 0 ? -1 : Math.cos(Math.atan2(Math.abs(l - r), 2 * side));     // (-1: narrower than his body)
-  ground.moundTop(x + dx * (near + 0.15), z + dz * (near + 0.15));
-  return { o: { shape: 'ground', top, mound: ground.lastMound || null }, near, far, top, cos };
+  // where it comes up to nearly its height: its edge for the hands
+  let edge = near;
+  const nearly = top - Math.max(0.12, 0.22 * (top - y));
+  if (at(near + 0.02) < nearly) for (let u = near; u <= uTop + 1e-6; u += step * 0.5) { edge = u; if (at(u) >= nearly) break; }
+  return { near, far, top, uTop, edge, solid };
 }
 
 /**
- * VAULT: what stands straight ahead of a body at `pos` (feet at pos.y) facing `facing`, and what can be done with it.
- * Whatever is in the way: an obstacle (a structure's wall, a trunk) or the ground itself rising steeply and falling
- * back - a fallen log, a boulder, a stump, a low ridge (groundAhead): nothing is registered for it. What he may do is
- * his own: over the step and at most `vaultMax` x his height, vaulted (or jumped over, `leapMax` x his height or
- * lower); a smaller fighter vaults what a larger one jumps or steps over.
+ * VAULT: what stands ahead of a body at `pos` (feet at pos.y) facing `facing`, and what can be done with it: how high,
+ * how wide and how deep it is, which way its side faces, what room there is over it, where he would come down - and
+ * from that, for this fighter, WHICH MOVE (`kind`):
+ *   hurdle   low and thin: run over it, no hand                    speed    a fence, a low wall: one hand, legs past it
+ *   step     low and a stride deep: a foot (and a hand) on it       long     wide: both hands, legs through; `longer` the widest
+ *   mantle   up to his chest, or too deep to pass: up onto it       over     as high but thin: up, and down the far side
+ * He need not stand dead ahead of it: straight on first, then a little to either side (V.fan), and the way he would go
+ * is turned square to its side as far as V.face (`turn`).
  * @param {import('../world/ground.js').Ground} ground
  * @param {{x:number, y:number, z:number}} pos
- * @param {number} facing
  * @param {number} radius the body's
  * @param {number} H the body's height (m)
- * @param {{vaultMax:number, leapMax:number, vaultDepth:number, leapDepth:number}} prof the character's (shares of H; m)
- * @param {{probe:number, clear:number, land:number, face?:number, side?:number}} V CONFIG.traversal.vault (`face`: the
- *   most the body may turn away from square to the obstacle's side, rad; `side`: how far to each side of his line a
- *   natural obstacle's side is read, x his radius, at most `sideMax` m: one narrower than that is walked round)
- * @returns {{ok:boolean, kind?:'vault'|'leap', reason?:string, o?:object, near?:number, far?:number, h?:number,
- *   depth?:number, top?:number, land?:{x:number, y:number, z:number}}|null} null: nothing ahead
+ * @param {{vaultMax:number, vaultDepth:number, mantleMax:number, over:object}} prof the character's (shares of H; m)
+ * @param {object} V CONFIG.traversal.vault
+ * @param {number} [speed] m/s he runs at: he looks further ahead
+ * @param {boolean} [onto] only up onto it (CLIMB), never over it
+ * @returns {{ok:boolean, kind?:string, reason?:string, near?:number, far?:number, h?:number, depth?:number, width?:number,
+ *   edge?:number, top?:number, facing?:number, turn?:number, fall?:number, land?:{x:number, y:number, z:number}}|null}
+ *   null: nothing ahead
  */
-export function vaultProbe(ground, pos, facing, radius, H, prof, V) {
-  const dx = Math.sin(facing), dz = Math.cos(facing);
-  const reach = radius + V.probe;
-  const a = obstacleAhead(ground, pos, dx, dz, radius, reach);
-  const b = groundAhead(ground, pos, dx, dz, radius, reach, Math.max(prof.vaultDepth, prof.leapDepth), Math.min(V.sideMax || 0.45, radius * (V.side || 0.5)));
-  const best = a && b ? (b.near < a.near ? b : a) : a || b;
-  if (!best) return null;
-  const { o, near, far } = best, depth = far - near;
-  const h = best.top - pos.y;
-  const res = { ok: false, o, near, far, h, depth, top: best.top };
-  if (h < Math.max(ground.c.stepUp + 0.05, 0.12 * H)) { res.reason = 'low'; return res; }   // (stepped onto or walked round)
-  if (h > prof.vaultMax * H) { res.reason = 'tall'; return res; }
-  const kind = h <= prof.leapMax * H ? 'leap' : 'vault';
-  if (depth > (kind === 'leap' ? prof.leapDepth : prof.vaultDepth)) { res.reason = 'deep'; return res; }
-  if (best.cos < 0) { res.reason = 'narrow'; return res; }                            // (walked round)
-  if (V.face && Math.acos(Math.min(1, best.cos)) > V.face) { res.reason = 'angle'; return res; }
-  // room over it: nothing within `clear` of his height above its top (a deck, a branch drawn as one)
-  const mx = pos.x + dx * (near + far) / 2, mz = pos.z + dz * (near + far) / 2;
-  if (ground.height(mx, mz, o.top + H * V.clear) > o.top + 0.25) { res.reason = 'no room'; return res; }
-  // the ground beyond: a body can stand there, dry, not far below or above where he is
-  const lx = pos.x + dx * (far + radius + 0.35), lz = pos.z + dz * (far + radius + 0.35);
-  const ly = ground.height(lx, lz, pos.y + 0.6);
-  if (!ground.field.inside(lx, lz) || fluidHere(ground, lx, lz, ly).kind) { res.reason = 'danger'; return res; }
-  if (ly > pos.y + 0.6 || ly < pos.y - V.land) { res.reason = 'no landing'; return res; }
-  if (!ground.standable(lx, lz, radius * 0.8, ly + 0.3)) { res.reason = 'no landing'; return res; }
-  res.ok = true;
-  res.kind = kind;
-  res.land = { x: lx, y: ly, z: lz };
+export function vaultProbe(ground, pos, facing, radius, H, prof, V, speed = 0, onto = false) {
+  let first = null;
+  for (const a of V.fan) {
+    const p = lineProbe(ground, pos, facing, a, radius, H, prof, V, speed, onto);
+    if (!p) continue;
+    if (p.ok) return p;
+    if (!first) first = p;
+    if (a === 0 && p.reason !== 'low' && p.reason !== 'slope') return p;      // (a wall right ahead is not passed for a fence beside it)
+  }
+  return first;
+}
+
+function lineProbe(ground, pos, facing, swing, radius, H, prof, V, speed, onto) {
+  const reach = radius + V.probe + speed * V.ahead, step = clampStep(H), deep = Math.max(prof.vaultDepth, prof.mantleMax * H) + 0.2;
+  let f = facing + swing, dx = Math.sin(f), dz = Math.cos(f);
+  let c = profileAhead(ground, pos, dx, dz, radius, reach, deep, step);
+  if (!c) return null;
+  // square to its side: where it stands a little to his left and to his right
+  const side = Math.min(V.sideMax, radius * V.side), sideAt = (q, s, d, e) => profileAhead(ground, { x: pos.x + e * s, y: pos.y, z: pos.z - d * s }, d, e, radius, q.near + 1.6, 0, step);
+  let l = sideAt(c, side, dx, dz), r = sideAt(c, -side, dx, dz), turn = 0;
+  if (l && r) {
+    turn = -Math.atan2(l.near - r.near, 2 * side);
+    if (Math.abs(turn) > 0.06) {
+      const t = Math.max(-V.face, Math.min(V.face, turn)), g = f + t, gx = Math.sin(g), gz = Math.cos(g);
+      const q = profileAhead(ground, pos, gx, gz, radius, reach + 0.6, deep, step);
+      if (q && q.top - pos.y > ground.c.stepUp) { c = q; f = g; dx = gx; dz = gz; turn -= t; l = sideAt(c, side, dx, dz); r = sideAt(c, -side, dx, dz); } else turn = 0;
+    } else turn = 0;
+  }
+  const { near, far, top } = c, h = top - pos.y, k = h / H, depth = far - near;
+  const res = { ok: false, near, far, h, depth, top, edge: c.edge, width: (l ? side : 0) + (r ? side : 0), facing: f, turn: f - facing, solid: c.solid, fall: 0 };
+  const no = (why) => { res.reason = why; return res; };
+  if (h < ground.c.stepUp) return no('low');                                                               // (stepped onto: whatever is higher is his to vault)
+  if (!Number.isFinite(top) || k > prof.mantleMax) return no('tall');
+  // ground rising no steeper than he walks up is no obstacle: over its rise to its shoulder, from where it begins to
+  if (!c.solid) {
+    let u0 = near; while (u0 > 0.05 && ground.height(pos.x + dx * u0, pos.z + dz * u0, pos.y) > pos.y + 0.12) u0 -= step;
+    const u1 = Math.max(c.edge, near), rise = ground.height(pos.x + dx * (u1 + 0.02), pos.z + dz * (u1 + 0.02), pos.y) - ground.height(pos.x + dx * Math.max(0, u0), pos.z + dz * Math.max(0, u0), pos.y);
+    if (rise < V.steep * ground.c.maxClimb * (u1 - u0)) return no('slope');
+  }
+  if (Math.abs(turn) > V.askew) return no('angle');
+  // (a post, a stump no broader than this: only what he can put one foot or hand over is worth it)
+  if (!l && !r && k > V.narrow) return no('narrow');
+  const free = (u, room) => { const x = pos.x + dx * u, z = pos.z + dz * u; return !(ground.height(x, z, top + room * H) > top + 0.3); };
+  if (!free(Math.max(near, Math.min(c.uTop, Number.isFinite(far) ? far : c.uTop)), V.clear)) return no('no room');
+
+  // --- over it: the ground beyond
+  if (!onto && ((depth <= prof.vaultDepth && k <= prof.vaultMax) || depth <= V.thin * H)) {
+    let why = 'no landing';
+    for (const more of [0.35, 0.8, 1.3]) {
+      const u = far + radius * 0.8 + more, lx = pos.x + dx * u, lz = pos.z + dz * u, ly = ground.height(lx, lz, pos.y + 0.6);
+      if (!ground.field.inside(lx, lz) || fluidHere(ground, lx, lz, ly).kind) { why = 'danger'; continue; }
+      if (ly > pos.y + 0.6 || ly < pos.y - V.fall * H) continue;
+      if (ly >= pos.y - V.land * H && !ground.standable(lx, lz, radius * 0.7, ly + 0.3, ground.c.maxClimb)) continue;
+      const O = prof.over, D = depth / H;
+      res.ok = true;
+      res.fall = Math.max(0, pos.y - ly);
+      res.land = { x: lx, y: ly, z: lz };
+      res.kind = k > prof.vaultMax ? 'over' : k <= O.hurdle[0] && D <= O.hurdle[1] ? 'hurdle' : D <= O.speed ? 'speed' : D <= O.step && k <= O.stepMax ? 'step' : D <= O.long ? 'long' : 'longer';
+      return res;
+    }
+    if (why === 'danger') return no('danger');
+  }
+  // --- up onto it: a top he can stand on behind its edge
+  const u = Math.max(c.edge, near) + radius + 0.3, sx = pos.x + dx * u, sz = pos.z + dz * u;
+  if (Number.isFinite(far) && far - c.edge < radius * 1.4) return no(k > prof.vaultMax ? 'tall' : 'no landing');
+  const sy = Math.max(ground.height(sx, sz, top + 0.3), c.solid ? ground.height(sx, sz, top + 0.05) : -Infinity);
+  if (sy < pos.y + 0.6 * h || sy > top + 0.5 || !ground.standable(sx, sz, radius * 0.5, sy + 0.3, ground.c.maxClimb)) return no(k > prof.vaultMax ? 'tall' : 'deep');
+  if (fluidHere(ground, sx, sz, sy).kind) return no('danger');
+  res.ok = true; res.kind = 'mantle'; res.land = { x: sx, y: sy, z: sz };
   return res;
 }
+const clampStep = (H) => Math.max(0.06, Math.min(0.14, H * 0.035));
 
 /**
  * The automatic DIVE: deep water ahead of a body running at `speed` m/s along `facing`, feet at pos.y.

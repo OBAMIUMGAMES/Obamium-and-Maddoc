@@ -137,7 +137,13 @@ export class ClipFighter extends Fighter {
     this.inputActive = mag > 0.15 || !!(input.punch || input.kick || input.jump || input.grab);
     // the open world's traversal: while it holds the body it alone moves it (his own moves wait; his meters, timers and
     // cooldowns run on as ever)
-    if (this.trav && this.trav.update(dt, ctl, world)) { this.animate(dt); this.easeStep(dt); this.sync(); this.postAnimate(dt, world); return; }
+    if (this.trav && this.trav.update(dt, ctl, world)) {
+      this.animate(dt); this.easeStep(dt); this.sync();
+      // his hands and feet on what he climbs over, once he stands where he will be drawn (and what rides on them after)
+      if (this.trav.limbs.apply(dt) && this.follow) this.follow();
+      this.postAnimate(dt, world);
+      return;
+    }
     // buffer move presses briefly so a tap while another move finishes still comes out
     for (const k of this.bufferedKeys) this.buffer[k] = input[k] ? cfg.inputBuffer : Math.max(0, (this.buffer[k] || 0) - dt);
 
@@ -479,6 +485,7 @@ export class ClipFighter extends Fighter {
     // the mixer only writes a bone whose value changed since its last update: give back the pose it
     // wrote (the blend replaced it), or a held key would leave that bone in the blended pose
     if (this.poseBlend) this.restoreClipPose();
+    if (this.trav) this.trav.limbs.restore();
     this.inst.mixer.update(dt);
     if (this.poseBlend) this.applyPoseBlend(dt);
     if (this.follow) this.follow();

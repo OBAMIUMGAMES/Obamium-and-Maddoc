@@ -40,7 +40,7 @@ export function networkSpots(trav, base, test = null) {
     spots[c.id] = { x: c.x, z: c.z, facing: c.facing, exact: true, note: `${c.name} (${c.purpose}, ${c.h.toFixed(1)} m of ${c.material})` };
   }
   for (const v of (trav && trav.vaults) || []) {
-    spots[v.id] = { x: v.x, z: v.z, facing: v.facing, exact: true, note: `${v.name} (${v.h.toFixed(1)} m high, ${v.depth.toFixed(1)} m deep)` };
+    spots[v.id] = { x: v.x, z: v.z, facing: v.facing, exact: true, note: `${v.name} (${v.h.toFixed(1)} m high${v.depth ? `, ${v.depth.toFixed(1)} m deep` : ''})` };
   }
   return spots;
 }

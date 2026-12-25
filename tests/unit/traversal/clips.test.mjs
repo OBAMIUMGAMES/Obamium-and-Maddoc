@@ -13,9 +13,10 @@ import { traversalMeta } from './fixture.mjs';
 const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b} (+-${eps})`);
 const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 /** The clips every mode of the controller plays. */
-const PLAYED = ['TR_Idle', 'TR_Walk', 'TR_Sprint', 'TR_JumpStand', 'TR_Leap', 'TR_Fall', 'TR_SkyFall', 'TR_Land', 'TR_LandHard', 'TR_LandRoll',
-  'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_HangJump', 'TR_Mantle', 'TR_Drop',
-  'TR_Vault', 'TR_SlideIn', 'TR_Slide', 'TR_SlideOut', 'TR_Swim', 'TR_Tread', 'TR_Dive'];
+const PLAYED = ['TR_Idle', 'TR_Walk', 'TR_Sprint', 'TR_JumpStand', 'TR_Leap', 'TR_Fall', 'TR_SkyFall',
+  'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_Swim', 'TR_Tread', 'TR_Dive',
+  'PK_Hurdle', 'PK_Speed', 'PK_Step', 'PK_Long', 'PK_Longer', 'PK_Dash', 'PK_Mantle', 'PK_ClimbOn', 'PK_Climb', 'PK_Ledge', 'PK_Down',
+  'PK_Slide', 'PK_Dive', 'PK_WallDive', 'PK_Land', 'PK_Roll'];
 const out = () => ({ x: 0, y: 0, z: 0 });
 /** A clip whose root rises 1 a second and goes 2 forward a second, sampled at 0, 0.5 and 1 s. */
 const LINE = { duration: 1, rootCurve: { t: [0, 0.5, 1], p: [0, 0, 0, 0, 0.5, 1, 0, 1, 2] } };
@@ -61,8 +62,8 @@ test('the hang puts the ledge above the body, the wall in front of it, scaled to
   for (const id of FIGHTERS) {
     const c = CONFIG[id], s = c.height / c.sourceHeight;
     const M = clipMeasures(traversalMeta(id), s);
-    // hanging by the hands, the ledge stands between 70 and 95 % of the body's height over the feet
-    assert.ok(M.hang.up > 0.7 * c.height && M.hang.up < 0.95 * c.height, `${id}: the ledge ${M.hang.up.toFixed(2)} m over his feet`);
+    // hanging by the hands, the ledge stands as high over the feet as they reached to catch it (arms nearly straight)
+    assert.ok(M.hang.up > 0.7 * c.height && M.hang.up < 1.25 * c.height && Math.abs(M.hang.up - M.reach) < 0.1 * c.height, `${id}: the ledge ${M.hang.up.toFixed(2)} m over his feet`);
     assert.ok(M.hang.out > 0 && M.hang.out < c.radius * 1.5, `${id}: the wall ${M.hang.out.toFixed(2)} m in front`);
     assert.ok(M.mantle.rise > 0.7 * c.height, `${id}: the pull-up rises ${M.mantle.rise.toFixed(2)} m`);
     near(M.height, c.height, 0.06 * c.height, `${id}: the rig's height scaled`);
@@ -72,8 +73,8 @@ test('the hang puts the ledge above the body, the wall in front of it, scaled to
 
 test('the pull-up rises from the hang to the top: its root climbs from under the ledge to over it', () => {
   for (const id of FIGHTERS) {
-    const m = traversalMeta(id).clips.TR_Mantle;
-    const start = rootAt(m, 0, out()), top = rootAt(m, m.events.top, out()), end = rootAt(m, m.duration, out());
+    const m = traversalMeta(id).clips.PK_Ledge;
+    const start = rootAt(m, m.events.catch, out()), top = rootAt(m, m.events.foot, out()), end = rootAt(m, m.duration, out());
     assert.ok(start.y < m.ledge - 0.5, `${id}: it starts hanging under the ledge`);
     assert.ok(top.y > start.y && end.y >= m.ledge - 0.2, `${id}: and ends on top of it`);
   }

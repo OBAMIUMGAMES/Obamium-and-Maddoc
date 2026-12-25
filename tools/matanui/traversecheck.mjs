@@ -187,7 +187,7 @@ export function fighterMeasures() {
   const T = CONFIG.traversal.characters;
   return Object.fromEntries(FIGHTERS.map((k) => {
     const p = { ...T.default, ...T[k] };
-    return [k, { height: CONFIG[k].height, radius: CONFIG[k].radius, vaultMax: p.vaultMax, leapMax: p.leapMax, vaultDepth: p.vaultDepth, leapDepth: p.leapDepth }];
+    return [k, { height: CONFIG[k].height, radius: CONFIG[k].radius, vaultMax: p.vaultMax, mantleMax: p.mantleMax, vaultDepth: p.vaultDepth }];
   }));
 }
 
@@ -273,6 +273,8 @@ export function climbCandidates(isl, env, seed) {
  * stands on open ground again having gone up (topped out over the lip).
  * @returns {{ok:boolean, stage:string, how:string, time:number, top:number[]|null, gained:number}}
  */
+/** Pulling up onto a top no higher than his chest (moves.js' mantle). */
+const onto = (tr) => tr.mode === 'vault' && tr.vault && tr.vault.kind === 'mantle';
 export function checkClimb(env, c, kind) {
   const res = { ok: false, stage: 'foot', how: '', time: 0, top: null, gained: 0 };
   const { f, tr, world } = benchAt(kind, env, { x: c.x, z: c.z, facing: c.facing });
@@ -282,24 +284,25 @@ export function checkClimb(env, c, kind) {
   // there and out at his first step up the scree is a face no player climbs (po_c10, Dreadnought, 0.27.0)
   const walk = { my: 1, mag: 1, yaw: c.facing };
   step(tr, world, 0.25, walk);
-  if (!tr.avail.climb) step(tr, world, 3, walk, () => tr.avail.climb);
+  const lit = () => tr.avail.climb && tr.mode === 'ground';
+  if (!lit()) step(tr, world, 3, walk, lit);
   if (!tr.avail.climb) { res.stage = 'CLIMB not lit walking at its foot'; return res; }
   const y0 = f.pos.y, seen = [], T = 180, stick = { my: 1, mag: 1, yaw: c.facing, press: { climb: true } };
   let mark = f.pos.y, since = 0, stalled = false;
   const up = step(tr, world, T, stick, () => {
     if (seen[seen.length - 1] !== tr.mode) seen.push(tr.mode);
     // pulled up: the stick let go, as a player does on a top (held on, a small rock's top is walked off its far side)
-    if (tr.mode === 'mantle') { stick.my = 0; stick.mag = 0; }
+    if (tr.mode === 'mantle' || onto(tr)) { stick.my = 0; stick.mag = 0; }
     if (seen.length > 1 && tr.mode === 'ground' && f.onGround && tr.t > 0.3) return true;
     // held where he is for 2 s (a lip whose top is not stood on, a band a hand cannot hold): stalled
-    if (f.pos.y > mark + 0.05) { mark = f.pos.y; since = 0; } else if ((since += DT) > 2) { stalled = true; return true; }
+    if (f.pos.y > mark + 0.05 || tr.mode === 'mantle' || onto(tr)) { mark = f.pos.y; since = 0; } else if ((since += DT) > 2) { stalled = true; return true; }
     return false;
   });
   res.time = +up.t.toFixed(1);
   res.how = seen.includes('climb') ? (seen.includes('hangJump') ? 'hangJump+face' : 'face') : seen.includes('hangJump') ? 'hangJump' : seen.join('>');
   res.gained = +(f.pos.y - y0).toFixed(2);
   if (stalled || !up.stopped) { res.stage = `${stalled ? `held (${tr.dbg.held || tr.mode})` : 'still climbing'} ${res.gained} m up after ${res.time} s (${seen.join('>')})`; return res; }
-  if (!seen.includes('mantle')) { res.stage = `back on the ground without pulling up (${seen.join('>')})`; return res; }
+  if (!seen.includes('mantle') && !(seen.includes('vault') && tr.dbg.plan === 'mantle')) { res.stage = `back on the ground without pulling up (${seen.join('>')})`; return res; }
   if (res.gained < Math.min(3, c.h * 0.6)) { res.stage = `topped out only ${res.gained} m up`; return res; }
   res.ok = true;
   res.stage = 'top';
@@ -349,7 +352,7 @@ export function findClimb(isl, seed, tries = 80) {
     const t = checkClimb(env, c, 'toaku');
     if (!t.ok) return null;
     const val = validateClimb(env, c);
-    return { ...c, top: { x: val.fighters.toaku.ok ? t.top[0] : null, y: t.top[1], z: t.top[2] }, validation: val };
+    return { ...c, top: { x: t.top[0], y: t.top[1], z: t.top[2] }, validation: val };
   };
   for (const c of cands.slice(0, tries)) {
     const entry = attempt(c);

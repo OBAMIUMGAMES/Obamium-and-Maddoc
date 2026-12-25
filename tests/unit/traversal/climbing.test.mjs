@@ -11,10 +11,10 @@ import { bench, groundOf, run, control, DT } from './fixture.mjs';
 const NORTH = Math.PI;      // facing -z: toward the faces below
 const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 /** Flat ground at 10: a 9 m wall (climb + ledge) and a 4.5 m step (ledge only), their faces looking +z at z = 2.5. */
-function course() {
+function course(h = 9) {
   const g = groundOf(() => 10);
   const routes = buildRoutes(g, { routes: [{ id: 't', blocks: [
-    { id: 'wall', x: 0, z: 0, yaw: 0, w: 12, d: 5, h: 9, climb: true, ledge: true },
+    { id: 'wall', x: 0, z: 0, yaw: 0, w: 12, d: 5, h, climb: true, ledge: true },
     { id: 'step', x: 14, z: 0, yaw: 0, w: 6, d: 5, h: 4.5, climb: false, ledge: true },
   ] }] });
   return { g, routes };
@@ -32,7 +32,7 @@ test('CLIMB before a registered wall climbs it, hangs from its ledge and pulls u
     const t = trail();
     let swordOut = false;
     run(tr, world, 16, 1, NORTH, { climb: true }, () => { t.see(tr.mode); if (tr.mode === 'climb' && f.weapon.prop.visible) swordOut = true; return t.m.length > 2 && tr.mode === 'ground'; });
-    assert.deepEqual(t.m, ['ease', 'climb', 'hang', 'mantle', 'ground'], kind);
+    assert.deepEqual(t.m, ['climbOn', 'climb', 'mantle', 'ground'], kind);
     assert.ok(Math.abs(f.pos.y - 19) < 1e-6 && f.pos.z < 2.5, `${kind}: on top (${f.pos.z.toFixed(2)}, ${f.pos.y.toFixed(2)})`);
     assert.equal(swordOut, false, `${kind}: no sword in a climber's hands`);
     assert.equal(f.weapon.prop.visible, true, `${kind}: back in hand on top`);
@@ -56,20 +56,25 @@ test('walking into a wall never climbs it, and CLIMB with nothing registered the
 
 test('falling past a ledge, CLIMB catches it when the hands reach it; without CLIMB he falls past', () => {
   for (const kind of FIGHTERS) {
-    const drop = (pressAt) => {
+    const drop = (pressAt, my = 0) => {
       const { g, routes } = course();
       const { f, tr, world } = bench(kind, g, { x: 14, z: 2.5 + CONFIG[kind].radius + 0.35, y: 14.4, facing: NORTH }, { routes });
       f.onGround = false; f.groundY = 10;
       const t = trail();
-      for (let i = 0; i < 150; i++) {
-        tr.update(DT, control(0, NORTH, i === Math.round(pressAt / DT) ? { climb: true } : {}), world);
+      for (let i = 0; i < 260; i++) {
+        const c = control(0, NORTH, i === Math.round(pressAt / DT) ? { climb: true } : {});
+        if (my && tr.mode !== 'air' && !t.m.includes('hang')) c.input.moveY = my;
+        tr.update(DT, c, world);
         t.see(tr.mode);
       }
       return { f, tr, modes: t.m };
     };
     const caught = drop(0.42);
-    assert.deepEqual(caught.modes, ['air', 'hangJump', 'hang'], `${kind}: caught`);
-    assert.ok(Math.abs(caught.f.pos.y - (14.5 - caught.tr.M.hang.up)) < 1e-6, `${kind}: hanging by the hands from it`);
+    assert.deepEqual(caught.modes, ['air', 'mantle', 'ground'], `${kind}: caught, and up over it`);
+    assert.ok(Math.abs(caught.f.pos.y - 14.5) < 1e-6, `${kind}: on top of it`);
+    const held = drop(0.42, -1);
+    assert.deepEqual(held.modes, ['air', 'mantle', 'hang', 'climb'].slice(0, held.modes.length), `${kind}: the stick held down, he hangs there (${held.modes.join('>')})`);
+    assert.ok(held.modes.includes('hang'), `${kind}: ${held.modes.join('>')}`);
     const missed = drop(-1);
     assert.deepEqual(missed.modes.slice(0, 1), ['air'], kind);
     assert.ok(!missed.modes.includes('hang') && missed.f.pos.y === 10, `${kind}: fell past it to the ground`);
@@ -114,11 +119,11 @@ test('walked in under a leaning ladder, up to the wall it rests on, CLIMB is sti
 test('on a face, the stick held to the side climbs across it between its sides (lateral climbing), shown with the braced shimmy', () => {
   const EAST = Math.PI / 2, WEST = -Math.PI / 2;
   for (const kind of FIGHTERS) {
-    const { g, routes } = course();
+    const { g, routes } = course(16);
     const { f, tr, world } = bench(kind, g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes });
     run(tr, world, 0.2);
-    run(tr, world, 3, 1, NORTH, { climb: true }, () => tr.mode === 'climb' && f.pos.y > 12);
-    run(tr, world, 0.5);                                   // (the stick let go: he holds on where he is)
+    run(tr, world, 3, 1, NORTH, { climb: true }, () => tr.mode === 'climb' && !tr.on && f.pos.y > 12);
+    run(tr, world, 1.5);                                   // (the stick let go: his first pulls done, he holds on where he is)
     assert.equal(tr.mode, 'climb', `${kind}: on the face`);
     // (the stick to one side: its raw x, toward `yaw` as the camera sees it)
     const across = (mx, yaw, secs, each) => {
@@ -147,5 +152,47 @@ test('on a face, the stick held to the side climbs across it between its sides (
     const p = pose();
     assert.ok(!(p.TR_ShimmyR > 0) && !(p.TR_ShimmyL > 0), `${kind}: no shimmy off a face`);
     tr.face = face; tr.side = 0;
+  }
+});
+
+test('JUMP on a wall or a ledge dives off it, away from it, headlong into the roll; with no room to land he only lets go', () => {
+  for (const kind of FIGHTERS) {
+    const { g, routes } = course(16);
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes });
+    run(tr, world, 0.2);
+    run(tr, world, 4, 1, NORTH, { climb: true }, () => tr.mode === 'climb' && !tr.on && f.pos.y > 12);
+    assert.equal(tr.mode, 'climb', kind);
+    const t = trail(), z0 = f.pos.z;
+    let rolled = false;
+    run(tr, world, 4, 0, NORTH, { jump: true }, () => { t.see(tr.mode); if (tr.mode === 'land' && tr.land.kind === 'roll') rolled = true; return tr.mode === 'ground'; });
+    assert.deepEqual(t.m, ['wallDive', 'air', 'land', 'ground'], `${kind}: ${t.m.join('>')}`);
+    assert.ok(rolled, `${kind}: down in the roll`);
+    assert.ok(f.pos.z > z0 + 3 && f.pos.y === 10, `${kind}: ${(f.pos.z - z0).toFixed(1)} m out from it`);
+    assert.ok(Math.abs(Math.sin(f.facing)) < 0.1 && Math.cos(f.facing) > 0.9, `${kind}: facing the way he went`);
+    // a wall 3 m behind him
+    const b = course(16);
+    b.g.addObstacle({ shape: 'box', x: 0, z: 7.5 + CONFIG[kind].radius, hx: 6, hz: 1, yaw: 0, y0: 9, y1: 30, top: 30 });
+    const w = bench(kind, b.g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes: b.routes });
+    run(w.tr, w.world, 0.2);
+    run(w.tr, w.world, 4, 1, NORTH, { climb: true }, () => w.tr.mode === 'climb' && !w.tr.on && w.f.pos.y > 12);
+    const t2 = trail();
+    run(w.tr, w.world, 0.3, 0, NORTH, { jump: true }, () => { t2.see(w.tr.mode); });
+    assert.equal(t2.m[0], 'air', `${kind}: only let go (${t2.m.join('>')})`);
+  }
+});
+
+test('the edge of a wall is taken as soon as the hands reach it: no cycle more than the wall needs', () => {
+  for (const kind of FIGHTERS) {
+    for (const h of [7.5, 9, 12]) {
+      const g = groundOf(() => 10);
+      const routes = buildRoutes(g, { routes: [{ id: 't', blocks: [{ id: 'wall', x: 0, z: 0, yaw: 0, w: 12, d: 5, h, climb: true, ledge: true }] }] });
+      const { f, tr, world } = bench(kind, g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes });
+      run(tr, world, 0.2);
+      let from = null;
+      run(tr, world, 20, 1, NORTH, { climb: true }, () => { if (tr.mode === 'climb') from = f.pos.y; return tr.mode === 'ground'; });
+      if (from === null) continue;                                            // (within a jump's reach: no climb at all)
+      assert.ok(10 + h - from >= tr.M.reach - 0.15, `${kind}, ${h} m: taken with the edge ${(10 + h - from).toFixed(2)} m over his feet (his reach ${tr.M.reach.toFixed(2)})`);
+      assert.equal(f.pos.y, 10 + h, `${kind}: on top`);
+    }
   }
 });

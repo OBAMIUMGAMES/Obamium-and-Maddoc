@@ -41,7 +41,7 @@ const OPEN = 25, SHUT = 95;
 /** Clips fought or run with shut hands throughout. */
 const FISTS = /^(run_fast|Punch|Rising_Flying_Kick)/;
 /** The traversal clips' hands (their own finger turns are replaced). */
-const HELD = (n) => (n === 'TR_Hands' || n === 'TR_Vault' ? 'rest' : 'grip');
+const HELD = (n) => (n === 'TR_Hands' ? 'rest' : 'grip');
 /** Half the width of the bend at a joint; the hand's own part ends here (y), and the thumb's root (x). */
 const SOFT = 0.005, PALM = -0.03, ROOT = 0.408;
 

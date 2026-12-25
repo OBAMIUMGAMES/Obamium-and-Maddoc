@@ -491,21 +491,21 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     }
   }
   if (want('po-wahi-ledge')) {
-    // the step: a ledge only (no face to climb). JUMP before it, CLIMB in the air once it is lit: he catches the ledge;
-    // CLIMB again pulls him up onto it
+    // the step: a ledge only (no face to climb). JUMP before it, CLIMB in the air once it is lit: he catches the ledge
+    // and goes straight on up over it
     await fresh();
     const step = await tv.route('ledges', 'po_step:ledge');
     const N = Math.PI;
     await tv.stand(step ? (step.ax + step.bx) / 2 : 431, step ? step.az + 1.6 : -1233.4, N);   // 1.6 m before its face
     const s0 = await tv.state();
     const jump = await tv.run({ frames: 90, aim: N, press: { jump: true }, chunk: 1, until: 's.mode === "air" && s.avail.climb' });
-    const grab = await tv.run({ frames: 90, aim: N, press: { climb: true }, chunk: 2, until: 's.mode === "hang"' });
+    const grab = await tv.run({ frames: 90, aim: N, press: { climb: true }, chunk: 2, until: 's.mode === "mantle"' });
     await shot('po-wahi-ledge', 'hang');
-    const pull = await tv.run({ frames: 600, stick: 1, aim: N, press: { climb: true }, until: 's.mode === "ground" && s.onGround && p.trav.t > 0.2' });
+    const pull = await tv.run({ frames: 600, stick: 1, aim: N, until: 's.mode === "ground" && s.onGround && p.trav.t > 0.2' });
     await shot('po-wahi-ledge', 'top');
-    report('po-wahi-ledge', 'jumping at the step\'s ledge, CLIMB in the air catches it (CLIMB lit in the air); CLIMB again pulls him up onto it',
-      !!step && jump.stopped && grab.stopped && grab.state.trail.includes('hangJump') && pull.stopped && pull.state.trail.includes('mantle') && Math.abs(pull.state.pos.y - step.y) < ON_TOP,
-      `from y ${f2(s0.pos.y)}: lit in the air ${jump.stopped ? `${f2(jump.frames / 60)} s after JUMP, ${f2(jump.state.pos.y - s0.pos.y)} m up` : 'never'}; ${trailOf(grab)}, hanging at y ${f2(grab.state.pos.y)}; ${trailOf(pull)} to y ${f2(pull.state.pos.y)} (its ledge ${f2(step && step.y)})`);
+    report('po-wahi-ledge', 'jumping at the step\'s ledge, CLIMB in the air catches it (CLIMB lit in the air) and takes him straight up over it',
+      !!step && jump.stopped && grab.stopped && pull.stopped && pull.state.trail.includes('mantle') && Math.abs(pull.state.pos.y - step.y) < ON_TOP,
+      `from y ${f2(s0.pos.y)}: lit in the air ${jump.stopped ? `${f2(jump.frames / 60)} s after JUMP, ${f2(jump.state.pos.y - s0.pos.y)} m up` : 'never'}; ${trailOf(grab)}, hands on it with his feet at y ${f2(grab.state.pos.y)}; ${trailOf(pull)} to y ${f2(pull.state.pos.y)} (its ledge ${f2(step && step.y)})`);
   }
   if (want('po-wahi-vault')) {
     await fresh();
@@ -513,24 +513,26 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     const at = CFG.spots.po_vault, N = at.facing;
     const over = async (b) => {
       await tv.stand(b.x, at.z, N);
-      const lit = await tv.run({ frames: 240, stick: 1, aim: N, until: 's.avail.vault' });
+      const lit = await tv.run({ frames: 240, stick: 1, aim: N, until: 'p.trav.dbg.vault && p.trav.dbg.vault.ok' });
       const go = await tv.run({ frames: 180, stick: 1, aim: N, press: { vault: true }, chunk: 3, until: `p.trav.dbg.trail.includes('vault') && s.mode === 'ground' && s.pos.z < ${b.z - b.d / 2} - p.radius` });
       return { lit, go };
     };
     const a = await over(box);
     await shot('po-wahi-vault', 'over');
     const l = await over(low);
-    // the tall one: VAULT pressed before it does nothing - he stays before it
+    // the tall one: pulled up onto by a fighter who reaches it; for the others VAULT does nothing - he stays before it
+    const reaches = big.h <= P.mantleMax * CFG.height;
     await tv.stand(big.x, at.z, N);
     const near = await tv.run({ frames: 240, stick: 1, aim: N, until: `s.pos.z < ${big.z + big.d / 2 + 2.2}` });
-    const refused = await tv.run({ frames: 60, stick: 1, aim: N, press: { vault: true } });
+    const refused = await tv.run({ frames: 90, stick: 1, aim: N, press: { vault: true } });
+    const tall = reaches ? ['mantle', 'over'].includes(refused.state.plan) && refused.highest > big.base + big.h - 0.1 : !refused.state.trail.includes('vault') && refused.state.pos.z > big.z + big.d / 2;
     await shot('po-wahi-vault', 'refused');
-    // (the move is chosen by the box's height for his: a jump over up to leapMax H, a vault up to vaultMax H)
-    const kindFor = (b) => (b.h <= P.leapMax * CFG.height ? 'leap' : 'vault');
-    report('po-wahi-vault', `VAULT carries him over the ${box.h} m box (a ${kindFor(box)} for him); the ${low.h} m box is jumped; the ${big.h} m one is refused`,
-      a.lit.stopped && a.go.stopped && a.go.state.plan === kindFor(box) && l.go.stopped && l.go.state.plan === kindFor(low) && kindFor(low) === 'leap'
-        && near.stopped && !refused.state.trail.includes('vault') && refused.state.pos.z > big.z + big.d / 2,
-      `box: ${trailOf(a.go)} (${a.go.state.plan}, feet up to ${f2(a.go.highest - box.base)} m over its foot); low: ${trailOf(l.go)} (${l.go.state.plan}); tall: ${refused.state.plan}, still before it (z ${f2(refused.state.pos.z)}, its near side ${f2(big.z + big.d / 2)})`);
+    // (the move is chosen by the box's shape for his height: a foot or a hand on it, both hands and the legs through)
+    const OVER = ['hurdle', 'speed', 'step', 'long', 'longer', 'dash'], over_ = (r) => OVER.includes(r.go.state.plan);
+    report('po-wahi-vault', `VAULT carries him over the ${box.h} m box and the ${low.h} m box, each with the move for its shape; the ${big.h} m one is ${reaches ? 'pulled up onto' : 'refused'}`,
+      a.lit.stopped && a.go.stopped && over_(a) && l.go.stopped && over_(l) && l.go.state.plan !== a.go.state.plan
+        && near.stopped && tall,
+      `box: ${trailOf(a.go)} (${a.go.state.plan}, feet up to ${f2(a.go.highest - box.base)} m over its foot); low: ${trailOf(l.go)} (${l.go.state.plan}); tall: ${refused.state.plan}, feet up to ${f2(refused.highest - big.base)} m (z ${f2(refused.state.pos.z)}, its near side ${f2(big.z + big.d / 2)})`);
   }
 
   // KO-WAHI: the ice wall (and walking off its top), the slope

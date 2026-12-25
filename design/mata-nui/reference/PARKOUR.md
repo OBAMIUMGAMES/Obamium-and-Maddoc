@@ -1,6 +1,6 @@
 # Parkour: research, move breakdown and animation spec
 
-Status: animations made, **waiting for the owner's approval on the 3D page**. Nothing here is in the game yet.
+Status: approved by the owner, with fixes (all done), and **in the game since 0.62.0**. How it runs there: `docs/TRAVERSAL_SYSTEM.md`, "Parkour: one clip, any obstacle". Tonua's moves are made and run on the test course; he is not a playable fighter.
 
 Second version. The owner found the first "clunky and robotic", with arms held out and limbs turning in odd ways, and asked
 for the movement to be learnt from ready-made animations. It is now built on recordings of real movers.
