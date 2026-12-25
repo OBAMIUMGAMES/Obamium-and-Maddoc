@@ -66,6 +66,20 @@ Heights and depths in shares of the fighter's height; first line that fits wins.
 | up to 1.65 (Dreadnought 1.35) | any | jump, ledge catch, pull-up |
 | higher | any | wall climb, ending in the ledge catch as soon as the edge is in reach |
 
+## Falling (0.62.1)
+
+The falls taken from the animation pack read as frozen and twisted, and swapped pose twice on the way down. The new ones are
+made for each fighter (`fallPose` in `tools/parkour/library.mjs`), after what the recordings of drops show (CMU 01_07, 01_09,
+01_10, 01_11, 01_13; drops of about a metre, so the long fall itself is authored, not measured):
+
+- the arms rise to the shoulders' height or over it with the elbows bent, and come down again at the touch;
+- the trunk stays near upright; both legs reach down for the ground before it comes, then the knees take the weight;
+- and from writing on animation: one steady pose that keeps moving, no two limbs in step, no new pose at the landing.
+
+Read (search excerpts): https://gamedeveloper.com/design/center-of-mass-tools-and-techniques-for-animating-natural-human-movement ,
+https://www.redbull.com/us-en/how-to-rip-perfect-entry-cliff-diving . Pose pages of meshy.ai and animationmentor.com refuse
+automatic reading: not used. No recording's motion is in these clips.
+
 ## Recordings used and studied
 
 | Source | Licence | Use |

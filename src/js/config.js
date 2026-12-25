@@ -1440,12 +1440,12 @@ export const CONFIG = {
     // swimming or mantling; a vault keeps it
     sprint: { stopOff: 0.35 },
     // JUMPING: a press up to `buffer` s before touching down jumps on landing; for `coyote` s after walking off an edge
-    // a press still jumps from the ground; the fall loop (Falling Idle) comes in once a descent has lasted `fallAfter` s
+    // a press still jumps from the ground; the fall loop (TR_Fall, made for each body by tools/parkour/library.mjs) comes in once a descent has lasted `fallAfter` s
     // or has dropped `fallDrop` m below its highest point; it is never forced at a cliff (walking off one just falls).
     // From `run` m/s the jump is the running one (its momentum kept; a character with his own jump keeps his).
-    // A LONG FREE FALL (the owner's Falling_1, limbs spread) takes over from the fall loop once the descent has lasted
+    // A LONG FREE FALL (TR_SkyFall: tipped forward, the limbs working) takes over from the fall loop once the descent has lasted
     // `skyAfter` s or dropped `skyDrop` m below its highest point, blended in over 1 / `skyBlend` s
-    jump: { buffer: 0.15, coyote: 0.12, fallAfter: 0.4, fallDrop: 2.2, run: 2.5, skyAfter: 1.4, skyDrop: 14, skyBlend: 1.5 },
+    jump: { buffer: 0.15, coyote: 0.12, fallAfter: 0.4, fallDrop: 2.2, run: 2.5, skyAfter: 0.8, skyDrop: 8, skyBlend: 2.6 },
     // beside a rock whose top he has just come off he is eased clear of its side, this much faster than he moves (m/s)
     easeOut: 5,
     // LANDINGS by the speed of the impact (m/s down) - the clip is chosen before touchdown, from the predicted impact:

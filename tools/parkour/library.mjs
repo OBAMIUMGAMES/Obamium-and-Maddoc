@@ -155,6 +155,54 @@ async function build(id) {
   };
 
   /**
+   * FALLING, made for each body (what cliff jumpers, stunt falls and good games have in common): the trunk nearly upright and a
+   * little ahead, the eyes on where he will come down, the arms out to the sides working for balance, one leg ahead of the
+   * other. A long fall tips him further, opens him up, and the arms and legs work more. `reach` (0..1): the ground is near -
+   * both legs down for it, the arms coming in. ph: how far through the loop; k: 0 a short fall, 1 a long one.
+   */
+  const FALL = {
+    //            how long a loop is, s: short, long    arms: deg over the level, how far they swing, forward   the trunk's lean, deg
+    tonua: { T: [0.8, 0.8], up: [16, 30], swing: [20, 34], on: [10, 0], lean: [10, 30], leg: [16, 30], bend: [0.80, 0.78], arm: 0.86 },
+    toaku: { T: [1.05, 1.05], up: [0, 20], swing: [17, 28], on: [20, 6], lean: [11, 28], leg: [12, 25], bend: [0.84, 0.81], arm: 0.85 },
+    tahu: { T: [1.1, 1.1], up: [-4, 14], swing: [16, 25], on: [20, 8], lean: [11, 26], leg: [12, 24], bend: [0.85, 0.82], arm: 0.85 },
+    dreadnought: { T: [1.6, 1.6], up: [-30, -16], swing: [8, 14], on: [22, 14], lean: [8, 18], leg: [8, 15], bend: [0.87, 0.85], arm: 0.84 },
+  }[id];
+  const RAD = Math.PI / 180, SIN = (v) => Math.sin(2 * Math.PI * v), restW = new Map();
+  const worldRest = (k) => { if (!restW.has(k)) { const p = up.get(k), l = new THREE.Quaternion().fromArray(rest.get(k).getRotation()); restW.set(k, p ? worldRest(p).clone().multiply(l) : l); } return restW.get(k); };
+  const fallPose = (ph, k, reach = 0) => {
+    const { bones, ik } = body0 ||= bodyOf(), L = (a) => a[0] + (a[1] - a[0]) * k, Z = standing, p = { q: new Map([...Z.q].map(([n, q]) => [n, q.clone()])), hip: new THREE.Vector3(0, stand * src, 0) };
+    const put = () => { for (const [n, q] of p.q) bones[n].quaternion.copy(q); bones.Hips.position.copy(p.hip); ik.refresh(); };
+    // (a bone turned about an axis of the world, what hangs on it carried along)
+    const turn = (n, x, y, z) => { if (!p.q.has(n)) return; put(); const par = bones[n].parent.getWorldQuaternion(new THREE.Quaternion()), d = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * RAD, y * RAD, z * RAD)); p.q.get(n).premultiply(par).premultiply(d).premultiply(par.clone().invert()); };
+    const calm = 1 - 0.8 * reach, lean = L(FALL.lean) * (1 - 0.45 * reach), one = !rest.has('Spine1');
+    turn('Hips', lean, 4 * SIN(ph) * calm, 3 * SIN(ph + 0.25) * calm);
+    // the chest lifted out of the lean and turned against the hips, the eyes down to the ground
+    for (const [n, w] of one ? [['Spine', 1]] : [['Spine', 0.3], ['Spine1', 0.35], ['Spine2', 0.35]]) turn(n, -lean * 0.35 * w, -7 * SIN(ph) * calm * w, -4 * SIN(ph + 0.25) * calm * w);
+    turn(p.q.has('Neck') ? 'Neck' : 'Head', 8 - lean * 0.25 + 8 * reach, 0, 0);
+    // knees and elbows given a clear bend their own way first, so that bend() knows which way they go
+    for (const sd of ['Left', 'Right']) { turn(`${sd}Leg`, 35, 0, 0); turn(`${sd}ForeArm`, -35, 0, 0); turn(`${sd}Shoulder`, 0, 0, (sd === 'Left' ? 1 : -1) * Math.max(0, L(FALL.up) + 12) * 0.35 * calm); }
+    put(); const tilt = bones.Hips.getWorldQuaternion(new THREE.Quaternion()).multiply(standHip), chest = bones[one ? 'Spine' : 'Spine2'].getWorldQuaternion(new THREE.Quaternion()).multiply(worldRest(one ? 'Spine' : 'Spine2').clone().invert());
+    for (const [sd, n] of [['Left', 1], ['Right', -1]]) {
+      // the legs: one ahead with its knee up, the other trailing; pedalling slowly, more on a long fall
+      const u = ph + (n > 0 ? 0 : 0.5), lead = n > 0 ? 1 : -1, stay = 1 - k;
+      const th = (5 + 19 * lead * stay + L(FALL.leg) * SIN(u) * calm - 6 * k) * (1 - reach) + (8 + 4 * lead) * reach, r = (L(FALL.bend) - 0.075 * lead * stay + (0.05 + 0.03 * k) * SIN(u + 0.25)) * (1 - reach) + 0.955 * reach, wide = 0.09 + 0.05 * k;
+      const d = V3().set(n * wide, -Math.cos(th * RAD), Math.sin(th * RAD)).normalize().applyQuaternion(tilt), pole = V3().set(n * 0.16, 0.12, 1).applyQuaternion(tilt);
+      bend(bones, p, [`${sd}UpLeg`, `${sd}Leg`, `${sd}Foot`], n, 0, 1, (a, e, l) => a.clone().addScaledVector(d, l * r), pole);
+      p.q.get(`${sd}Foot`).copy(Z.q.get(`${sd}Foot`)); put(); turn(`${sd}Foot`, 24 * (1 - reach) - 6 * reach, 0, 0);
+      // the arms: out, and round in small circles, not together; the elbows soft and low
+      const v = ph + (n > 0 ? 0.1 : 0.47), e = ((L(FALL.up) - 9 * n * stay + L(FALL.swing) * SIN(v)) * (1 - reach) + (id === 'dreadnought' ? -34 : -20) * reach) * RAD, f = ((L(FALL.on) - 10 * n * stay + L(FALL.swing) * 1.1 * SIN(v + 0.25)) * (1 - reach) + 30 * reach) * RAD;
+      const g = V3().set(n * Math.cos(e) * Math.cos(f), Math.sin(e), Math.cos(e) * Math.sin(f)).applyQuaternion(chest), el = V3().set(0, -0.8, -0.8).applyQuaternion(chest);
+      put(); bend(bones, p, [`${sd}Arm`, `${sd}ForeArm`, `${sd}Hand`], n, 0, 1, (a, q, l) => a.clone().addScaledVector(g, l * (FALL.arm + 0.06 * SIN(v + 0.3))), el);
+      p.q.get(`${sd}Hand`).copy(Z.q.get(`${sd}Hand`)); put();
+      if (rest.has(`${sd}Pauldron`)) {                                     // (his pad after the arm, as limbs.py has it)
+        const D = (b) => bones[b].getWorldQuaternion(new THREE.Quaternion()).multiply(worldRest(b).clone().invert()), w = D(`${sd}Shoulder`).slerp(D(`${sd}Arm`), 0.42).multiply(worldRest(`${sd}Pauldron`));
+        p.q.set(`${sd}Pauldron`, bones[up.get(`${sd}Pauldron`)].getWorldQuaternion(new THREE.Quaternion()).invert().multiply(w));
+      }
+    }
+    p.hip.y += 0.008 * src * SIN(2 * ph) * calm; return p;
+  };
+
+  /**
    * Over an edge the captured way: from `join` (clip time) he is in "Braced Hang To Crouch" at `from`, played at `rate`; out of its
    * crouch he gets up a foot at a time, going on. Fills the frames of F (hx, hy, hz in shares of his height, rot); h: the edge.
    */
@@ -306,7 +354,8 @@ async function build(id) {
       if (Math.abs(l - r) < 0.004 || g < c.at + c.n * 0.7) return { q, hip, h: c.boxes[0].y[1], y };
     }
   })();
-  const standing = last, ankle = last.y - last.h;
+  const standing = last, ankle = last.y - last.h, standHip = worldRest('Hips').clone().invert();
+
 
   for (const [name, fn] of Object.entries(CUT)) {
     const c = J.clips.find((k) => k.name === (name === 'PK_ClimbOn' ? 'PK_Climb' : name));
@@ -328,14 +377,16 @@ async function build(id) {
       marks = [...marks.filter((k) => k[1] < S.over.join - 0.02 && k[2] < S.over.join + (k[0][0] === 'h' ? 0 : 0.1)), ...O.contacts];
     }
     if (S.fall !== undefined) for (let i = 0; i < n; i++) {
-      const u = tt[i] - S.e.land + falls.M.events.land, P = falls.at(Math.max(0, Math.min(falls.T, u))), w = big ? 1 - ss(S.e.land - 0.16, S.e.land + 0.05, tt[i]) : 1; if (w <= 0) continue;
-      const hold = Math.max(0, -u); for (const [nm, s] of [['LeftArm', 1], ['RightArm', -1]]) if (P.q.has(nm)) P.q.get(nm).premultiply(qa.setFromAxisAngle(va.set(0, 0, 1), s * 0.10 * Math.sin(hold * 9)));   // (longer in the air: his arms keep his balance)
+      const u = tt[i] - S.e.land + falls.M.events.land, P = falls.at(Math.max(0, Math.min(falls.T, u))), w = big ? 1 - ss(S.e.land - 0.16, S.e.land + 0.05, tt[i]) : 1; if (w <= 0 && tt[i] > S.e.land + 0.05) continue;
       if (big) {                                                           // (his own hips and legs, only a little of the curl of a man half his weight)
         P.hip.set(hx[i] * src, hy[i] * src, hz[i] * src);
         for (const [nm, q] of P.q) { const own = rot[i].get(nm); if (own && !/Arm|Hand|Shoulder/.test(nm)) q.slerp(own, /Spine|Neck|Head/.test(nm) ? 0.75 : 1); }
       } else if (u < 0) P.hip.y += -u * 1.7 * src;
       falling(P, 1 - ss(-0.20, 0.0, tt[i] - S.e.land));
-      mix(F, i, P, w);
+      // until just before the ground he is falling as he fell, his legs then reaching down for it
+      const v = tt[i] - S.e.land, air = 1 - ss(-0.13, 0.04, v);
+      if (air > 0) { const A = fallPose(0.25 + v / FALL.T[0], 0, ss(-0.42, -0.1, v)); for (const [nm, q] of P.q) if (A.q.has(nm)) q.slerp(A.q.get(nm), air); }
+      mix(F, i, P, big ? Math.max(w, air) : w);
     }
     if (S.fall && !big) marks = [['fL', S.e.land, 99, 0.09, 0, 0.13], ['fR', S.e.land + 0.05, 99, -0.03, 0, -0.1]];
     // (the heavy one's free arm, out for his balance: no higher than his shoulder, or its forearm hooks over his head)
@@ -396,6 +447,15 @@ async function build(id) {
     if (/up|onto|down/.test(S.y)) { M.ledge = r4(h * src); M.wall = 0; }                // (where the edge and the wall stand in the clip)
     meta.clips[name] = M;
     if (name === 'PK_Ledge') hanging(M, rot, hip, hy.map((_, i) => [ry[i] * src, rz[i] * src]), dt);
+  }
+  for (const [name, k] of [['TR_Fall', 0], ['TR_SkyFall', 1]]) {            // falling, short and long: one body's own two loops, in step
+    for (const a of root.listAnimations()) if (a.getName() === name) { for (const c of a.listChannels()) c.dispose(); for (const q of a.listSamplers()) q.dispose(); a.dispose(); }
+    const T = FALL.T[k], n = Math.round(T * 16) + 1, anim = doc.createAnimation(name), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);
+    const F = Array.from({ length: n }, (_, i) => fallPose((i % (n - 1)) / (n - 1), k));
+    const put = (b, path, arr, type) => { const s = doc.createAnimationSampler().setInput(times).setOutput(doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer)).setInterpolation('LINEAR'); anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node(b)).setTargetPath(path).setSampler(s)); };
+    put('Hips', 'translation', new Float32Array(F.flatMap((p) => p.hip.toArray())), 'VEC3');
+    for (const [nm] of keep) if (F[0].q.has(nm)) { let prev = null; put(nm, 'rotation', new Float32Array(F.flatMap((p) => { const q = p.q.get(nm).clone(); if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); prev = q; return q.toArray(); })), 'VEC4'); }
+    meta.clips[name] = { mode: 'loop', root: 'air', duration: r4(T), events: {}, rootAt: [0, 0, 0], use: k ? 'a long free fall' : 'falling' };
   }
   {                                                                        // the cycle itself
     const { n, T } = climb, anim = doc.createAnimation('PK_Climb'), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);

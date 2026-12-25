@@ -120,7 +120,7 @@ Clip modes:
 | `TR_Walk` | Walking | loop | A light push of the stick. Dreadnought uses his own `Walk`. |
 | `TR_Sprint` | Fast Run | loop | The SPRINT toggle. The run itself is each fighter's own `Run`. |
 | `TR_Leap` | Jump | once | A running jump, a jump over a low box, a jump down. |
-| `TR_Fall` | Falling Idle | loop | Falling: off a cliff or a platform, a long descent, after a drop. |
+| `TR_Fall` | Made here since 0.62.1 (`tools/parkour/library.mjs`, `fallPose`) | loop | Falling: off a cliff or a platform, after a drop. |
 | `TR_Dive` | Run To Dive | once | The automatic dive. |
 | `TR_Swim` | Swimming | loop | Swimming at the surface. |
 | `TR_Tread` | Treading Water | loop | Treading water (the stick released while swimming). |
@@ -140,7 +140,7 @@ fighter's own skinned mesh (see the next section).
 
 | Source animation | Why |
 |---|---|
-| Falling | A horizontal skydive. Falling Idle reads better for the falls Mata Nui has. |
+| Falling, Falling Idle, Falling_1 | A skydive, a sideways lunge and a hunched "sitting" pose: on these bodies they read as frozen. Replaced in 0.62.1 by falls made for each of them. |
 | Ascending Stairs, Descending Stairs | Not in the brief. The walk and the run take stairs, which the ground rules step up. |
 
 ### Named in the brief, missing from the pack: what stands in
@@ -313,6 +313,11 @@ The mode sets in `kit.js`:
 - **Jumps.**
   - JUMP pressed up to 0.15 s before touching down jumps on landing.
   - For 0.12 s after walking off an edge, JUMP still jumps from the ground (coyote time).
+  - **How he falls** (since 0.62.1; `fallPose` and `FALL` in `tools/parkour/library.mjs`, a row of numbers a fighter): the
+    trunk nearly upright and a little ahead, the eyes on the ground, the arms out to the sides working for balance, one leg
+    ahead of the other. From 0.8 s or 8 m (`skyAfter`, `skyDrop`) `TR_SkyFall`, the same body tipped further forward, its
+    arms and legs working more. In the last 0.4 s both legs reach down for the ground and the arms come in (part of
+    `PK_Land`), so there is no change of pose at the touch. Dreadnought: arms low, slow. Tonua: wide and quick.
   - The fall loop comes in once a descent has lasted 0.4 s or dropped 2.2 m. It is never forced at a cliff:
     walking off one simply falls.
 - **Landings.** The landing is chosen *before* touchdown, from the predicted impact (`tImp`, `vImp`), so the clip is

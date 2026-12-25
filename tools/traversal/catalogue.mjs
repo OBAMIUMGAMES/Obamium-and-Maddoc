@@ -48,7 +48,7 @@ export const CLIPS = {
     events: { takeoff: 0.17, plant: 0.55, release: 0.72, land: 0.84 },
     use: 'vault over a box: both hands planted on its top (the source plants them at 0.82 m, 0.55-0.70 s)' },
   TR_Fall: { src: 'Falling Idle', mode: 'loop', fps: 30, root: 'air', inPlace: 'xz',
-    use: 'falling: off a cliff or a platform, a long descent, lost footing, after a drop' },
+    use: 'falling: off a cliff or a platform, a long descent, lost footing, after a drop' },   // (0.62.1: library.mjs makes its own in place of these two)
   TR_SkyFall: { src: 'Falling_1', mode: 'loop', fps: 30, root: 'air', inPlace: 'xz',
     use: 'a long free fall: TR_Fall gives way to it once a descent lasts jump.skyAfter s or drops jump.skyDrop m',
     adapted: 'Falling_1.fbx, sent by the owner apart from the pack (kept, like the pack, out of the repository)' },

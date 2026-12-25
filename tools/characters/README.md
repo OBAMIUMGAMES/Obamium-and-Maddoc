@@ -58,14 +58,17 @@ Measured after: never further from the socket than the model itself has it (0.05
 
     node tools/characters/horns.mjs <dreadnought.glb> <out.glb>
 
-### Dreadnought's shoulders and back: `seams.mjs`
+### Dreadnought's shoulders and back, Super Tahu's shoulders and limbs: `seams.mjs`
 
 His skin is cut into rigid parts, one bone each, so his back opened when he leaned and his arms came loose at the shoulder
 when he lifted them. `seams.mjs` lets the parts that meet along the spine and the shoulders share their seam, and puts a
 short ribbed sleeve in each shoulder where the model has nothing (180 triangles a side, hidden while the arm hangs). Hands,
 knees, head and horns stay rigid. Run it once, after `horns.mjs`:
 
-    node tools/characters/seams.mjs <dreadnought.glb> <out.glb>
+    node tools/characters/seams.mjs <dreadnought.glb|tahu.glb> <out.glb>
+
+Super Tahu (0.62.1) shares his elbows, hips, knees, wrists and neck as well: his plates cross those joints and came apart
+there, and his shoulders showed gaps front and back. His mask stays whole. Run it once, on the model as it was before.
 
 ### Toaku's fingers: `fingers.mjs`
 

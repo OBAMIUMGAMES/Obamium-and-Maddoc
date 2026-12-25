@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * SEAMS THAT HOLD: a body whose skin is cut into rigid parts, one bone each, opens where two parts meet as soon as one turns
- * against the other: gaps across Dreadnought's back when he leans, his arms loose at the shoulder when he lifts them. Here
+ * against the other: gaps across Dreadnought's back when he leans, his arms loose at the shoulder when he lifts them, and
+ * Super Tahu's shoulders open front and back. Here
  * the parts of a family of bones that meet along a seam share it: along the seam the skin goes half with each, and less and
  * less with the other away from it (the weights spread over the welded surface, a few edges far). What lies away from a
  * seam stays as rigid as it was, and so do the hands, knees, head and horns, which are not in a family.
@@ -21,6 +22,10 @@ const FAMILIES = [
   { bones: ['Spine2', 'LeftShoulder', 'LeftPauldron', 'LeftArm'], rounds: 7 },
   { bones: ['Spine2', 'RightShoulder', 'RightPauldron', 'RightArm'], rounds: 7 },
 ];
+/** Super Tahu's limbs too: his picture-made plates cross the elbows, hips and knees, and came off there in shards. */
+const LIMBS = ['Left', 'Right'].flatMap((s) => [
+  { bones: [`${s}Arm`, `${s}ForeArm`], rounds: 5 }, { bones: ['Hips', `${s}UpLeg`], rounds: 5 }, { bones: [`${s}UpLeg`, `${s}Leg`], rounds: 5 }, { bones: [`${s}Leg`, `${s}Foot`], rounds: 3 }, { bones: [`${s}ForeArm`, `${s}Hand`], rounds: 4 },
+]).concat([{ bones: ['Spine2', 'Neck', 'Head'], rounds: 4, hold: 'Head' }]);
 const LEAST = 0.05, REACH = 0.03;   // (a share under this is dropped; edges longer than about this carry little)
 
 const [src, out] = process.argv.slice(2);
@@ -29,6 +34,7 @@ await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(src), body = doc.getRoot().listNodes().find((n) => n.getMesh() && n.getSkin());
 const joints = body.getSkin().listJoints(), at = Object.fromEntries(joints.map((j, i) => [j.getName().replace(/^mixamorig[:_]?/, ''), i]));
+const families = at.LeftPauldron !== undefined && at.LeftHorn === undefined ? [...FAMILIES, ...LIMBS] : FAMILIES;
 let soft = 0, all = 0;
 for (const prim of body.getMesh().listPrimitives()) {
   const P = prim.getAttribute('POSITION'), J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0'), I = prim.getIndices().getArray(), N = P.getCount();
@@ -44,13 +50,16 @@ for (const prim of body.getMesh().listPrimitives()) {
     const d = Math.hypot(...X[p].map((v, k) => v - X[q][k])), g = Math.exp(-d / REACH); near[p].set(q, g); near[q].set(p, g);
   }
   const touched = new Set();
-  for (const F of FAMILIES) {
+  for (const F of families) {
     const own = new Set(F.bones.map((b) => at[b]).filter((v) => v !== undefined)); if (own.size < 2) continue;
+    // (`hold`: that part itself stays whole, the mask on his head; only its neighbours give)
+    const held = new Set([...Array(M).keys()].filter((i) => F.hold && (share[i].get(at[F.hold]) || 0) > 0.5));
     const inside = [...Array(M).keys()].filter((i) => [...share[i].keys()].every((k) => own.has(k))), is = new Set(inside);
     // (points another family or a rigid part has a share in stay as they are, and hold)
     for (let r = 0; r < F.rounds; r++) {
       const next = new Map();
       for (const i of inside) {
+        if (held.has(i)) continue;
         const m = new Map(share[i]); let s = 1; for (const [k, v] of m) m.set(k, v);
         for (const [q, g] of near[i]) if (is.has(q)) { s += g; for (const [k, v] of share[q]) m.set(k, (m.get(k) || 0) + v * g); }
         for (const [k, v] of m) m.set(k, v / s); next.set(i, m);

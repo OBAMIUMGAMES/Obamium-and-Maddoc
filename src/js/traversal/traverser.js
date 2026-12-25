@@ -864,7 +864,7 @@ function stepAir(tr, dt, ctl, world) {
   if (landed) { tr.touchdown(-vy0, world); return; }
   tr.predict(world);
   if (tr.mode !== 'air') return;                                  // (it became a dive)
-  // the fall loop (Falling Idle): once a descent has lasted, or dropped far below its highest point
+  // the fall loop: once a descent has lasted, or dropped far below its highest point
   const F = tr.fly;
   if (F) {
     // the clip in the air: as far on as he is on his way down, its touchdown his
@@ -874,7 +874,7 @@ function stepAir(tr, dt, ctl, world) {
   }
   const J = C.jump, falling = F ? tr.tImp > 0.75 && tr.descT >= J.fallAfter : tr.descT >= J.fallAfter || tr.apexY - f.pos.y >= J.fallDrop || (f.vel.y < 0 && tr.tImp > 0.55 && tr.airKind === 'fall');
   tr.fallW = approach(tr.fallW, falling && !tr.pre ? 1 : 0, dt * 4);
-  // a long free fall: the limbs spread (TR_SkyFall) once it has lasted or dropped far enough
+  // a long free fall: tipped forward and opened up (TR_SkyFall) once it has lasted or dropped far enough
   const sky = falling && !tr.pre && (tr.descT >= J.skyAfter || tr.apexY - f.pos.y >= J.skyDrop);
   tr.skyW = approach(tr.skyW, sky ? 1 : 0, dt * J.skyBlend);
 }
@@ -924,7 +924,7 @@ function poseAir(tr, T, A) {
     scaleAll(tr, T, 0);
     T[c] = 1;
     A[c].time = tr.preCt;
-    rate = 22;
+    rate = tr.tImp > 0.18 ? 9 : 22;                                 // (time left: his arms go out, they do not fly out)
   }
   return rate;
 }
