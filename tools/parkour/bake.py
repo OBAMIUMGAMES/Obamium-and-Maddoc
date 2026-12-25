@@ -4,7 +4,9 @@
 import json, os, sys, time
 import numpy as np
 from rig import Rig, SIZE
-import moves
+import recorded
+from limbs import finish
+from moves import STYLE
 from catalogue import CATALOGUE
 
 FPS = 30
@@ -24,9 +26,11 @@ def main():
             for vname, kw in variants(who):
                 t0 = time.time()
                 fn = kw.pop('fn', name)
-                m = getattr(moves, fn)(rig, **kw)
+                m = getattr(recorded, fn)(rig, **kw)
                 if m is None: continue
-                m.solve(FPS)
+                m.solve(60)
+                if '--raw' in sys.argv: import pickle; pickle.dump((m.G, m.P, m.set, m.times, m.boxes), open(f'{out}/raw_{who}_{name}_{len(clips)}.pkl', 'wb'))
+                m.G, m.P = finish(rig, m.G, m.P, 60, m.set, m.times, m.boxes, STYLE[rig.name]['g'] / rig.tall); m.G, m.P, m.times, m.miss = m.G[::2], m.P[::2], m.times[::2], m.miss[::2] if m.miss is not None else None
                 c = m.check()
                 n = len(m.times)
                 q = np.stack([rig.locals(G) for G in m.G])

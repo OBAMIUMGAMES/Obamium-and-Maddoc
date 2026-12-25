@@ -35,6 +35,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #note{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,2.4fr) minmax(170px,1fr);gap:20px;min-height:72px}
 #note p{margin:0}#phase{font:700 24px/1.1 "Saira Condensed",Saira,sans-serif;color:var(--hot)}#phase::first-letter{text-transform:uppercase}
 #how{max-width:75ch}#size{color:var(--soft);font-size:15px}
+#note #credit{grid-column:1/-1;color:var(--soft);font-size:13px;margin-top:-8px}
 @media(max-width:860px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
  aside{padding:10px 12px 8px;gap:8px;overflow:visible}h1{display:none}
@@ -43,6 +44,6 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
  #who button small{display:none}
  main{height:auto}#deck{padding:8px 12px 12px;gap:8px}
  #line{gap:8px}#speeds{flex-wrap:nowrap;gap:4px}#speeds button{padding:6px 8px}
- #note{grid-template-columns:minmax(0,1fr);gap:3px;min-height:128px;font-size:15px;line-height:1.35}#phase{font-size:20px}
+ #note{grid-template-columns:minmax(0,1fr);gap:3px;min-height:128px;font-size:15px;line-height:1.35}#phase{font-size:20px}#note #credit{margin-top:5px;font-size:12px}
  #tags span{font-size:13px;padding:1px 6px}#cams{left:12px}#cams button{font-size:14px;padding:4px 9px}
 }

@@ -8,26 +8,29 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLK = {
-  tonua: { name: 'Tonua', size: '1.75 m', style: 'Quick and showy: short contacts, spins and flips, straight back into the run.' },
+  tonua: { name: 'Tonua', size: '1.75 m', style: 'Quick and showy: short touches, dives and rolls, straight back into the run.' },
   tahu: { name: 'Super Tahu', size: '3.0 m', style: 'Athletic and fluid, with a slightly longer stride for the height.' },
   toaku: { name: 'Toaku', size: '3.6 m', style: 'Athletic and powerful: one strong push, long flight, soft landing.' },
   dreadnought: { name: 'Dreadnought', size: '5.2 m', style: 'Heavy and deliberate: strength and reach in place of jumps, and every step sinks.' },
 };
 const ORDER = ['tonua', 'tahu', 'toaku', 'dreadnought'];
 const HOW = {
-  hurdle: ['Low and thin, so no hand is needed: the lead leg goes over, the body stays level and the run carries on.', 'Low enough to stride over. The knee lifts high, the weight rolls across and the front foot lands hard.'],
-  speed: ['A thin wall takes one hand: it plants on top, both legs pass to the side, and the feet land already running.', ''],
-  step: ['Room on top for one foot: hand and foot plant together, the other leg passes through and drops off the far side.', 'One foot goes on top, the fist drives down beside the knee, and the whole weight is pushed over and stepped down.'],
-  wide_vault: ['Too wide to pass sideways: a dive onto both hands, the knees come through between the arms, then a second flight.', 'Too wide to stride: both hands press down on the rock, one leg at a time is brought over, and the drop is absorbed in the knees.'],
-  vault_slide: ['The vault carries straight into a slide: hips drop as the feet land, one hand steadies, and the slide spends the speed.', 'Weight comes off the rock, the knees fold and the mass ploughs on low before the legs push it back up.'],
-  mantle: ['Hands on the edge, one foot on the face, chest over, press, and a knee up. Higher edges need a jump first.', 'The hands are already on the edge. The arms press the body up in one slow heave, and a leg swings on.'],
+  'short_vault/Narrow fence': ['Low and thin, so no hand is needed: one long stride over it and the run carries on.', 'Low enough to step over. The lead leg swings high, the arms balance the weight, and the front foot lands hard.'],
+  short_vault: ['One hand takes the top for a moment, the legs swing past, and the feet land already running.', 'One leg goes over first, an arm takes the weight on the top, and the body turns across before it drops down the far side.'],
+  'short_vault/Low rock/toaku': 'Room on top for one foot: a step up and off the far side without breaking the run.',
+  'short_vault/Low rock/tahu': 'Room on top for one foot: a step up and off the far side without breaking the run.',
+  wide_vault: ['Too wide for one hand: a dive onto both, the knees come through between the arms, and the landing is already a stride.', 'Too wide to stride. An arm bears the weight on the rock while the legs come across one after the other, then the knees take the drop.'],
+  'wide_vault/Wide boulder/tonua': 'Too wide to vault: a dive right across, hands down on the far side, and a roll back up into the run.',
+  vault_slide: ['Feet first over the rock, straight down onto the hip, and the slide spends the speed before the run goes on.', 'Feet first over the rock on one arm, then the whole mass drops into a low, short slide.'],
+  mantle: ['Hands on the edge, chest over, press, and a foot up. Higher edges need a jump first.', 'The hands reach the edge from the ground. The arms press the body up in one slow heave, and a leg follows.'],
   wall_climb: ['A step or two up the face, then hand over hand. As soon as the edge is in reach the next hold is the ledge itself.', 'Reach does the work: few, long holds with a pause to settle the weight, and the ledge is taken as soon as a hand gets to it.'],
   ledge_ascent: ['A jump and one step on the face to catch the edge, a short hang, then pull, chest over and up.', 'Barely a jump: the edge is caught, the body swings in, and the arms haul it up in stages.'],
-  ledge_descent: ['Turn round at the edge, hands down, legs lowered to a full hang, then let go, push off the wall, and land facing out.', 'A slow turn, one knee, then the arms let the weight down. The drop left over is small, and it still lands heavily.'],
-  ground_slide: ['The hips drop behind the lead foot, friction eats the speed, and the back leg pushes up into the run.', 'More of a plough than a glide: it starts slower, stops sooner and needs a big push to stand again.'],
-  wall_dive: ['A push from the edge or the wall into a stretched dive, hands first, then a roll across one shoulder.', 'A shove off with both legs, low and long. It lands on the feet and hands because that mass does not dive onto its shoulders.'],
-  landing: ['Small drops bend the knees, straight drops add a hand, and high or fast ones roll across the back to spend the speed.', 'Small drops sink the knees. Bigger ones end on a knee and a fist and plough forward. A rolling version is there to compare.'],
+  ledge_descent: ['Turn round at the edge, hands down, legs lowered to a full hang, then let go and land facing out.', 'A slow turn, one knee, then the arms let the weight down. The drop left over is small, and it still lands heavily.'],
+  ground_slide: ['Down onto one hip with the other leg stretched ahead, a hand trails behind, and the back leg pushes up into the run.', 'More of a plough than a glide: it starts slower, stops sooner and needs a big push to stand again.'],
+  wall_dive: ['A push from the edge or the wall into a stretched dive, hands first, then a roll across one shoulder.', 'A shove off with both legs, low and long. The landing is on the feet, because that mass does not dive onto its shoulders.'],
+  landing: ['Small drops are run off, straight drops sink into the knees, and high or fast ones roll across the back to spend the speed.', 'Small drops sink the knees. Bigger ones end low, on a knee and a hand, before the push back up. A rolling version is there to compare.'],
 };
+const howOf = (c, who) => { const t = HOW[`${c.by}/${c.variant}/${who}`] || HOW[`${c.by}/${c.variant}`] || HOW[c.by]; return typeof t === 'string' ? t : t[who === 'dreadnought' ? 1 : 0]; };
 const LIMBS = { hL: 0xff5a36, hR: 0xff5a36, fL: 0xffffff, fR: 0xffffff };
 
 // ------------------------------------------------------------------ stage
@@ -241,7 +244,13 @@ function frame(now) {
   tick(dt); if (jump) { jump = false; look(); tmp.copy(want).sub(aim); aim.add(tmp); orbit.target.add(tmp); cam.position.add(tmp); } else follow(dt);
   orbit.update(); gl.render(scene, cam);
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  for (const l of lanes) if (l.tag) { tmp.set(l.x, (l.h.y + 0.56) * l.f.T + 0.15, l.h.z * l.f.T).project(cam); const e = l.tag; e.style.transform = `translate(${Math.max(4, Math.min(w - e.offsetWidth - 4, (tmp.x * 0.5 + 0.5) * w - e.offsetWidth / 2))}px,${(0.5 - tmp.y * 0.5) * h - 28}px)`; }
+  const w0 = $('cams').offsetTop + $('cams').offsetHeight + 4, put = [];
+  for (const l of lanes) if (l.tag) {
+    tmp.set(l.x, (l.h.y + 0.56) * l.f.T + 0.15, l.h.z * l.f.T).project(cam); const e = l.tag, tw = e.offsetWidth, th = e.offsetHeight + 2;
+    const x = Math.max(4, Math.min(w - tw - 4, (tmp.x * 0.5 + 0.5) * w - tw / 2)); let y = Math.max(w0, (0.5 - tmp.y * 0.5) * h - 28);
+    for (const p of [...put].sort((a, b) => a.y - b.y)) if (x < p.x + p.w && x + tw > p.x && y < p.y + th && y + th > p.y) y = p.y + th;
+    put.push({ x, y, w: tw }); e.style.transform = `translate(${x}px,${y}px)`;
+  }
   if (!dragging) $('scrub').value = (S.t - span[0]) / (span[1] - span[0]) * 1000;
   const l = lanes[0], ph = [...l.c.marks].reverse().find((m) => l.t >= m[0] - 0.02), say = S.who === 'all' ? l.c.label : ph ? ph[1] : 'running in'; if ($('phase').textContent !== say) $('phase').textContent = say;
 }
@@ -258,13 +267,13 @@ function draw() {
   $('play').innerHTML = S.play ? '<svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M5 2l16 10L5 22z"/></svg>'; $('play').setAttribute('aria-label', S.play ? 'Pause' : 'Play');
 }
 function texts() {
-  const l = lanes[0], c = l.c, big = l.f.who === 'dreadnought';
+  const l = lanes[0], c = l.c;
   $('ticks').replaceChildren(...(S.who === 'all' ? [] : c.marks).map(([t]) => { const i = document.createElement('i'); i.style.left = `calc(8px + (100% - 16px) * ${(t + l.off - span[0]) / (span[1] - span[0])})`; return i; }));
   if (S.who === 'all') {
     $('how').textContent = S.move === 'same' ? 'The same obstacle, in real metres. Each fighter measures it against their own height and reach and answers with the move that fits.' : 'Each on an obstacle of the same relative size, timed to meet it together. The smaller the body, the quicker the contact.';
     $('size').textContent = 'The red and white staff has one band per metre.'; return;
   }
-  const h = HOW[c.kind] || HOW[c.by]; $('how').textContent = `${h[big ? 1 : 0]} ${FOLK[l.f.who].style}`;
+  $('how').textContent = `${howOf(c, l.f.who)} ${FOLK[l.f.who].style}`;
   const T = l.f.T, b = c.boxes[0], m = (v) => `${(v * T).toFixed(1)} m`, dur = `${(c.n / 30).toFixed(1)} s with the run-up`;
   $('size').textContent = !b ? dur : b.kind === 'trunk' ? `${m(b.y[0])} clear under the trunk. ${dur}.` : `${m(b.y[1])} high${b.over ? `, ${m(b.z[1] - b.z[0])} across` : ''}, ${Math.round(b.y[1] * 100)}% of their height. ${dur}.`;
 }
@@ -284,5 +293,5 @@ const watch = new ResizeObserver(() => { size(); if (lanes.length) place(true); 
 try {
   const sizes = await fetch('sizes.json').then((r) => r.json()); need = Object.values(sizes).flat().reduce((a, b) => a + b, 0);
   await Promise.all(ORDER.map((w) => fighter(w, sizes[w])));
-  size(); draw(); lay(); $('wait').hidden = true; window.PARKOUR = { S, F, redo, draw, place, span: () => span, lanes: () => lanes, ready: true }; requestAnimationFrame(frame);
+  size(); draw(); lay(); $('wait').hidden = true; window.PARKOUR = { S, F, cam, redo, draw, place, span: () => span, lanes: () => lanes, ready: true }; requestAnimationFrame(frame);
 } catch (e) { $('waitText').textContent = `This did not load: ${e.message}. Reload the page to try again.`; $('bar').remove(); console.error(e); }

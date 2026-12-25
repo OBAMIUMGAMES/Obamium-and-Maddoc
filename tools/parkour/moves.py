@@ -118,7 +118,7 @@ class Move(Score):
             f = OTHER[f]
             ends[(f, k)] = self.stride(t - k * T, z - v * k * T, f, v, y=y)
         for (f, k), e in ends.items(): self.swingleg(f, e, t - (k - 2) * T)
-        self.start = t - n * T
+        self.start = t - n * T; self.came = [t, foot, v, y]
         d = 2 * T - T * self.s['stance'] * 1.24
         self.swingleg(OTHER[f], t - (n - 1) * T - d, t - (n - 1) * T)
 
@@ -130,7 +130,7 @@ class Move(Score):
             ends.append((f, k, self.stride(t + k * T, z + v * k * T, f, v, dip=dip * (0.35 ** k), y=y)))
             f = OTHER[f]
         for f_, k, e in ends: self.swingleg(f_, e, t + (k + 2) * T)
-        self.T = t + (n - 0.35) * T
+        self.T = t + (n - 0.35) * T; self.went = [t, foot, v, y]
         return ends
 
     def stand_at(self, t, z, y=0.0, yaw=0.0, crouch=0.0, arms=True):
@@ -158,6 +158,9 @@ class Move(Score):
                     if P.get(n): P[n] = (P[n][0] - t0, P[n][1] - t0, *P[n][2:])
         self.rest = [(a - t0, b - t0, *c) for a, b, *c in self.rest]
         self.marks = [(round(a - t0, 3), b) for a, b in self.marks]
+        for n in ('came', 'went', 'sat', 'flown'):
+            if getattr(self, n, None): getattr(self, n)[0] -= t0
+        if getattr(self, 'flown', None): self.flown[1] -= t0
         self.T -= t0
         return self
 
@@ -497,7 +500,7 @@ def climbup(m, t, h, onward='run', kick=None, D=None, feet=True):
     A, s = m.r.arm, m.slow
     D = D or 0.95 * s
     big = m.big
-    turn = (t + 0.34 * D, t + 0.52 * D)
+    turn = (t + 0.27 * D, t + 0.62 * D)
     for q, late in (('L', 0.0), ('R', 0.04 * D if big else 0.0)):
         edge(m, q, t - 0.001, t + (0.86 if q == 'L' else 0.80) * D, h, turn=(turn[0] + late, turn[1] + late))
         m.pole['h' + q] += [(t, [0.45, -0.4, -0.8]), (t + 0.25 * D, [0.75, -0.35, -0.55]), (t + 0.45 * D, [0.65, 0.55, -0.55]), (t + 0.66 * D, [0.7, 0.2, -0.7])]
@@ -754,12 +757,13 @@ def ledge_descent(r, h=1.7, rough=0.0, seed=6.0):
     save = m.s; m.s = dict(m.s, step=st, stance=0.62, lean=5, kick=0.80, arms=0.45)
     m.runin(2, a, z0 - v * 0.10, 'L', v=v, y=h)
     m.s = save
-    D = 0.62 * (0.35 + 0.65 * s)                                         # the turn
+    D = 0.72 * (0.35 + 0.65 * s)                                         # the turn
     m.step('L', a, a + D * 1.02, (m.wx * 0.7, h, zp), pitch=((0, -6), (0.2, 0), (0.85, 0), (1, 30)), yaw=0, soft=0.08)
     m.set['fL'][-1]['spin'] = (a + D * 0.15, a + D * 0.95, 178.0)
     b = a + D
     m.pel(a, z0 - v * 0.10, h + m.high, v=[0, 0, v]); m.hip(a, 6, 0); m.chest(a, 8, 10); m.head(a, 14)
-    m.pel(a + D * 0.5, zp - 0.01, h + m.high - 0.07, x=0.02, v=[0, -0.25 / s, 0.05]); m.hip(a + D * 0.5, 20, 92, 0); m.chest(a + D * 0.5, 22, 22, 0); m.head(a + D * 0.45, 34, 120)
+    m.pel(a + D * 0.24, zp - 0.04, h + m.high - 0.045, x=0.01); m.hip(a + D * 0.24, 13, 26, 0); m.chest(a + D * 0.24, 20, 20, 0); m.head(a + D * 0.24, 32, 60)
+    m.pel(a + D * 0.56, zp - 0.005, h + m.high - 0.20, x=0.03, v=[0, -0.42 / s, 0.03]); m.hip(a + D * 0.56, 34, 104, 0); m.chest(a + D * 0.56, 34, 26, 6); m.head(a + D * 0.52, 44, 138)
     # crouched with his back to the drop, hands on the edge, one leg already down the face
     m.pel(b, -0.10, h + 0.30, v=[0, -0.35 / s, 0.10]); m.hip(b, 50, 180, 0); m.chest(b, 34, 0, 0); m.head(b, 50, 180)
     hb = b - 0.10 * s
@@ -775,10 +779,12 @@ def ledge_descent(r, h=1.7, rough=0.0, seed=6.0):
     for q in 'LR':
         k = -SGN[q]
         x = k * (m.sx + 0.015)
-        m.grip(q, hb + (0.05 * s if q == 'R' else 0), e + 0.03 * s, (x, m.top(x, -0.03, h, rough, seed), -0.030), fingers=(-k * 0.5, 0, -0.85), palm=(0, -1, 0), soft=0.12,
+        m.grip(q, hb if q == 'L' else a + D * 0.70, e + 0.03 * s, (x, m.top(x, -0.03, h, rough, seed), -0.030), fingers=(-k * 0.5, 0, -0.85), palm=(0, -1, 0), soft=0.12,
                turn=(c - 0.02, d - 0.05 * s, (0, 0.55, -0.83), (0, -0.83, -0.55)))
         m.pole['h' + q] += [(hb, [0.7, 0.1, -0.6]), (c, [0.7, 0.55, -0.5]), (d, [0.5, -0.4, -0.8])]
-        m.hand(q, a + D * 0.55, 0.30, -0.62, 0.42, 8)
+        m.hand(q, a + D * 0.25, 0.08, -0.84, 0.16, 6)
+        if q == 'L': m.hand(q, a + D * 0.62, 0.16, -0.78, 0.34, 8)
+        else: m.hand(q, a + D * 0.48, 0.20, -0.86, 0.22, 4)
     hy = m.k['pel'][-1][1][1]
     m.foot('R', a + D * 0.30, 0.02, -0.86, -0.12, 25, world=True); m.foot('R', a + D * 0.70, 0.05, -0.70, -0.34, 40, world=True); m.foot('R', b, 0.04, -0.60, -0.58, 45, world=True); m.foot('R', b + 0.16 * s, 0.04, -0.84, -0.42, 42, world=True)
     wallfoot(m, 'R', c, c + 0.24 * s, h - 0.45, push=30, yaw=180)
@@ -949,7 +955,8 @@ def slide_core(m, t, z, v, dist, side='L', back=0.0):
     o = OTHER[side]
     reach = m.r.leg * 0.90
     m.step(side, P(0.02), P(0.84), (k * m.wx * 0.7, 0.0, reach), pitch=((0, -20), (0.2, -16), (0.8, -14), (1, -4)), yaw=k * 10, soft=0.09); m.ride('f' + side)
-    m.foot(o, P(0.10), -0.10, -0.56, 0.34, 25, turn=36); m.foot(o, P(0.4), -0.16, -0.44, 0.30, 28, turn=48); m.foot(o, P(0.75), -0.12, -0.42, 0.24, 20, turn=40)
+    # (folded under the long one, its knee out to the side and near the ground)
+    for f_, z_, tn in ((0.22, 0.46, 76), (0.45, 0.44, 78), (0.72, 0.38, 66)): m.foot(o, P(f_), -0.12, -0.05, z_, 38, turn=tn, world=True)
     if m.small:
         for f in (0.12, 0.45, 0.80): m.hand(o, P(f), 0.62, -0.42 - 0.1 * f, -0.38, 5)                  # (the small one needs no hand down: it trails, for balance and for show)
     else: m.grip(o, P(0.10), P(0.86), (-k * (m.sx + (0.13 if not m.small else -0.05)), 0, -0.10 if not m.small else -0.05), fingers=(-k * 0.5, 0.0, -0.85), palm=(0, -1, 0), pole=(0.5, 0.2, -0.85), soft=0.13)
@@ -971,7 +978,7 @@ def ground_slide(r, dist=1.5, beam=None, seed=8.0):
     """Off the run onto one hip."""
     m = Move(r); v = m.v * (1.12 if not m.big else 1.05); st = m.s['step']
     m.props = dict(seed=seed)
-    D = (0.26 if m.small else 0.34 if not m.big else 0.52)              # going down
+    D = (0.31 if m.small else 0.34 if not m.big else 0.52)              # going down
     z0 = 0.0 if beam is None else -dist * 0.42
     a = D
     m.runin(3, 0, z0 - v * D, 'R', v=v)
@@ -982,8 +989,11 @@ def ground_slide(r, dist=1.5, beam=None, seed=8.0):
     m.hip(0, 6, 6); m.chest(0, 12, -14); m.hip(D * 0.55, -16, 0, 4); m.chest(D * 0.55, 18, 0); m.head(D * 0.5, 8)
     m.foot('L', D * 0.35, 0.02, -0.66, 0.40, 0); m.hand('L', D * 0.5, 0.40, -0.30, 0.40, 5); m.hand('R', D * 0.6, 0.45, -0.60, -0.35, 5)
     
-    for f, big, small in ((0.62, (0.05, -0.50, 0.02), (0.05, -0.50, 0.14)), (0.80, (0.10, -0.28, 0.32), (0.12, -0.36, 0.42)), (1.0, (0.08, -0.06, 0.46), (0.12, -0.16, 0.54))):
-        m.foot('R', D * f, *(small if m.small else big), 20, turn=26, world=True)
+    m.pole['fR'] += [(D * 0.15, [20]), (D * 0.42, [66])]
+    # (it comes round outside his hip, not through under it)
+    for f, big, small, tn in ((0.64, (0.38, -0.50, -0.10), (0.52, -0.46, 0.06), 64), (0.86, (0.44, -0.22, 0.20), (0.56, -0.18, 0.34), 74), (1.12, (0.16, -0.06, 0.42), (0.26, -0.08, 0.50), 78)):
+        m.foot('R', D * f, *(small if m.small else big), 30, turn=tn, world=True)
+    m.sat = [a, z0]
     e, ze, f, out = slide_core(m, a, z0, v, dist, back=(26 if m.small else 14) if beam is not None else 0)
     m.runout(e + 0.12 * st, ze + out * 0.12 * st, f, 3, v=(out + m.v) / 2 * 0.95)
     return m.shift(m.start)
@@ -1048,7 +1058,7 @@ def wall_dive(r, h=0.75, off='ledge', seed=10.0):
         for k, ps in back.set.items():
             for P in ps:
                 P['at'] = P['at'] * [-1, 1, -1]; P['yaw'] += 180; m.set[k].append(P)
-        m.start = back.start
+        m.start = back.start; m.came = [*back.came, 180.0]
         a = push0 + T0
         yk = m.high + (0.24 if not m.big else 0.12)
         m.pel(push0, zw + 0.22, m.high + 0.02, v=[0, (yk - m.high) / T0 * 1.3, -v * 0.8])
@@ -1069,6 +1079,7 @@ def wall_dive(r, h=0.75, off='ledge', seed=10.0):
     T = m.arc(up, y0, y1)
     zc = z0 + v * T
     a = push + T
+    m.flown = [push, a, zc]
     m.fly(push, (z0, y0), a, (zc, y1), m.g, n=8)
     m.mark(push, 'throws himself out')
     if not m.big:

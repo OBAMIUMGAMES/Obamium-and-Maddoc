@@ -2,9 +2,29 @@
 
 Status: animations made, **waiting for the owner's approval on the 3D page**. Nothing here is in the game yet.
 
-Made by `tools/parkour/` (Python scores solved on the game's own rigs, inspected in Blender):
-`moves.py` (the ten moves), `body.py` (solver), `rig.py`, `catalogue.py` (obstacles shown, and `choose()`, the
-rule that picks a move), `bake.py`, `blender_review.py`, `page/` (the review page), `page_models.mjs`.
+Second version. The owner found the first "clunky and robotic", with arms held out and limbs turning in odd ways, and asked
+for the movement to be learnt from ready-made animations. It is now built on recordings of real movers.
+
+Made by `tools/parkour/`, on the game's own rigs, inspected in Blender:
+
+| File | What it does |
+|---|---|
+| `capture.py`, `cmu_takes.py` | read recordings into one plain skeleton (the recordings are not in the repository) |
+| `perform.py`, `recorded.py` | a recorded performance played by a fighter: refitted to the bones, warped to the obstacle, hands and feet held where they bear weight, timed by body size; and who plays which |
+| `body.py`, `moves.py` | climbs, ledges, slides and Dreadnought's landings, made by hand as contacts, flights and body turns |
+| `mix.py` | blends parts into one move, with recorded running steps before and after |
+| `limbs.py` | the last pass on every move, see below |
+| `catalogue.py`, `bake.py`, `blender_review.py`, `page/`, `page_models.mjs` | obstacles shown and `choose()`, baking, Blender check, the review page |
+
+## Why the first version looked wrong, and the pass that prevents it
+
+1. **Limbs turning about their own length.** Recordings and blends lose a limb's turn about itself when it is nearly
+   straight; forearms span and elbows flipped to the other side. Every elbow and knee is now a hinge, and the side it bends to moves
+   round no faster than a real one.
+2. **Hands and feet snapping at a hold.** They now start to turn before they arrive.
+3. **No weight.** Hips stopped or started at up to 50 times gravity at landings. They are now held within about
+   3 g down and 8 g up, so a body sinks into a landing and gathers before a push, while hands and feet stay where they hold.
+4. **Passing through things.** Free hands and feet are lifted over ground and rock before they get there.
 
 ## What real movement says
 
@@ -18,7 +38,7 @@ rule that picks a move), `bake.py`, `blender_review.py`, `page/` (the review pag
 
 ## How one animation fits every obstacle
 
-A move is a score, not a fixed clip: contacts on the obstacle (hands, feet), ballistic flights between them,
+A move is not a fixed clip but contacts on the obstacle (hands, feet), ballistic flights between them,
 and turns of hips, chest and head. Lengths are shares of the fighter's height, so the same score is solved again for
 any height, depth and rough surface. Checks per frame: body under the ground, body in the rock, planted hand or
 foot away from its hold, and the largest turn of any bone in one frame.
@@ -27,7 +47,7 @@ foot away from its hold, and the largest turn of any bone in one frame.
 
 | | Tonua 1.75 m | Super Tahu 3.0 m, Toaku 3.6 m | Dreadnought 5.2 m |
 |---|---|---|---|
-| Feel | quick, light, showy (spin over the wall, flip off the boulder) | athletic, one strong push, fluid | heavy: long contacts, deep knees, load before every push |
+| Feel | quick, light, showy (dives across the wide boulder and rolls out) | athletic, one strong push, fluid | heavy: long contacts, deep knees, load before every push |
 | Hands on the rock | shortest | short | long |
 | Low obstacles | jumps and passes | jumps and passes | steps on and over |
 | High, fast landing | roll | roll | knee and fist, ploughs on (a rolling version exists to compare) |
@@ -45,6 +65,19 @@ Heights and depths in shares of the fighter's height; first line that fits wins.
 | up to 1.05 | any | mantle |
 | up to 1.65 (Dreadnought 1.35) | any | jump, ledge catch, pull-up |
 | higher | any | wall climb, ending in the ledge catch as soon as the edge is in reach |
+
+## Recordings used and studied
+
+| Source | Licence | Use |
+|---|---|---|
+| Parkour Mocap (GLB) by codepawl, https://huggingface.co/datasets/codepawl/parkour-mocap-glb | Apache 2.0, credit | vaults, mantles, drops: movement refitted to our rigs |
+| CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (FBX form: https://huggingface.co/datasets/gbionics/cmu-fbx) | free to use, also in products; the raw data is not to be resold; credit | runs, dive rolls (127_06, 127_24, 128_11, 16_55): refitted; ladder and ledge takes studied |
+| Universal Animation Library 1 and 2 by Quaternius, https://quaternius.com/packs/universalanimationlibrary2.html | CC0 | studied only |
+| LAAS-CNRS parkour database, https://gepettoweb.laas.fr/parkour/ (Maldonado, Bailly, Soueres, Watier 2017) | none stated | studied only (pull-up and landing timing); no motion taken from it |
+| Game Animation Sample, https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016 | not for use with AI, Unreal only | not downloaded; its public description of the method only |
+| BONES-SEED, https://huggingface.co/datasets/bones-studio/seed | academics and qualifying start-ups only | not used |
+
+The review page carries the credits; the game's credits must carry them too once the moves are in it.
 
 ## Sources
 
