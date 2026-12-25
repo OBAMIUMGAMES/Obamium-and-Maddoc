@@ -39,14 +39,14 @@ def leap():
 FLIPS = {'front': ('front-flip-148', 2.80, 4.30, 5.06, 0.05), 'side': ('side-flip-144', 3.25, 4.80, 5.56, 0.05)}
 
 
-def flip(r, kind, ledge=None, h=0.0, d=0.0, rough=0.0, seed=1.0, off=0.10, on=None, lift=0.0, carry=1.5, box='rock', mirror=False):
+def flip(r, kind, ledge=None, h=0.0, d=0.0, rough=0.0, seed=1.0, off=0.10, on=None, lift=0.0, carry=1.0, box='rock', mirror=False, air=1.0):
     """Run in, heels over head in the air, and run on: over a thing (h, d), off its top (on: how far in from its near edge), or off a ledge."""
     n, a, t0, t1, late = FLIPS[kind]; F = Take(n, mirror); q = max('LR', key=lambda q: max([e for s, e in F.feet[q] if e < t0 + 0.05] + [-1])); foot = 'right_foot' if kind == 'front' else 'left_foot'
     if mirror: foot = 'left_foot' if foot == 'right_foot' else 'right_foot'
-    u = t1 + late; R = Take('127_06', mirror=foot != 'right_foot'); y = join(F, u, R, 0.20, w=0.09, foot=foot)
+    u = t1 + late; R = Take('127_06', mirror=foot != 'right_foot'); y = join(F, u, R, 0.20, w=0.09 if kind == 'front' else 0.21, foot=foot)      # (from the side he still has a quarter turn to go)
     y.hands = {'L': [], 'R': []}; o = 'left_foot' if foot == 'right_foot' else 'right_foot'
     st = [p for k in 'LR' for p in F.feet[k] if p[1] > t0 - 0.6 and p[0] < t0 - 0.02]; s0 = min(p[0] for p in st if p[1] > t0 - 0.2)
-    return Perform(r, y, a, u + 0.95, h=h, d=d, rough=rough, seed=seed, kind=box, ledge=ledge, fly=(t0, t1), off=off, on=(s0 - 0.24, s0 - 0.02, on) if on else None, lift=lift, carry=carry, fast=(0.8, 1.6), late=0.80 if kind == 'front' else 1.0, edit=upright(t0, 34) if kind == 'front' else None)
+    return Perform(r, y, a, u + 0.95, h=h, d=d, rough=rough, seed=seed, kind=box, ledge=ledge, fly=(t0, t1), off=off, on=(s0 - 0.24, s0 - 0.02, on) if on else None, lift=lift, carry=carry, air=air, fast=(0.8, 1.6), late=0.94 if kind == 'front' else 1.0, edit=upright(t0, 34) if kind == 'front' else None)
 
 
 def upright(t0, deg, a=0.42, b=0.40):
@@ -85,10 +85,10 @@ def by(r, T, **kw): n, a, b, m = T[r.name]; return over(r, n, a, b, m, **kw)
 
 def show(r, move, h, d, rough, seed):
     """The small one shows off: whatever is low enough he goes over heels over head, or round about."""
-    if move == 'fence': return flip(r, 'front', h=h, d=d, off=0.50, lift=1.05, rough=rough, seed=seed, box='fence')
-    if move == 'rock': return flip(r, 'side', h=h, d=d, on=min(d * 0.55, 0.24), lift=0.25, rough=rough, seed=seed)
-    if move == 'wide': return flip(r, 'front', h=h, d=d, on=max(0.18, d - 0.34), rough=rough, seed=seed, carry=1.7, lift=0.45)
-    return flip(r, 'side', h=h, d=d, off=0.34, lift=0.80, rough=rough, seed=seed, mirror=True, box='wall')
+    if move == 'fence': return flip(r, 'front', h=h, d=d, off=0.50, rough=rough, seed=seed, box='fence')
+    if move == 'rock': return flip(r, 'side', h=h, d=d, on=min(d * 0.55, 0.24), air=0.94, rough=rough, seed=seed)
+    if move == 'wide': return flip(r, 'front', h=h, d=d, on=max(0.18, d - 0.34), rough=rough, seed=seed, carry=1.0, air=1.0)
+    return flip(r, 'side', h=h, d=d, off=0.34, rough=rough, seed=seed, mirror=True, box='wall')
 
 
 def short_vault(r, kind, h, d, rough=0.0, seed=1.0, spin=0):
@@ -140,12 +140,12 @@ def mantle(r, h, rough=0.0, seed=3.0):
 def wall_dive(r, h=0.75, off='ledge', seed=10.0):
     if r.name == 'dreadnought': return with_runs(moves.wall_dive(r, h=h, off=off), soft=1.4)
     if r.name == 'tonua':
-        if off == 'ledge': return flip(r, 'front', ledge=h, off=0.06, lift=0.35)
+        if off == 'ledge': return flip(r, 'front', ledge=h, off=0.06, air=1.1)
         # off the wall's face, turned from it, and over
         # (the flip begins as high as the push leaves him)
         m = moves.wall_dive(r, off='wall'); m.solve(FPS); tm = m.flown[0] + 0.03; y = float(np.interp(tm, m.times, m.P[:, 1]))
         g = flip(r, 'front'); g.solve(FPS); at = lambda g: min(len(g.P) - 1, int(g.tau[g.air[0]] * FPS) + 1)      # noqa: E731
-        g = flip(r, 'front', ledge=max(0.02, y - float(g.P[at(g), 1])), lift=0.25); g.solve(FPS); g.boxes = []; k = at(g)
+        g = flip(r, 'front', ledge=max(0.02, y - float(g.P[at(g), 1])), air=1.02); g.solve(FPS); g.boxes = []; k = at(g)
         dz = float(np.interp(tm, m.times, m.P[:, 2]) - g.P[k, 2]); return with_runs(m, last=(g, k / FPS, tm, 0.09, (0, y - float(g.P[k, 1]), dz)))
     if off == 'ledge': return dive(r, h, '127_24' if r.name != 'tahu' else '128_11')
     m = moves.wall_dive(r, off='wall'); m.solve(FPS); push, a, zc = m.flown

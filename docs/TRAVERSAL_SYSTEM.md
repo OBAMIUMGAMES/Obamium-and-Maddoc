@@ -46,7 +46,7 @@ Contents: [Files](#files) · [Parkour](#parkour-one-clip-any-obstacle) · [Anima
 | `tools/traversal/` | The offline pipeline: `convert.py` (FBX → GLB), `map-bones.mjs`, `retarget.mjs`, `catalogue.mjs` (the clip list), `bake.mjs`, `bonemaps/<id>.json`. |
 | `assets/models/traversal/<id>.glb` | Each fighter's baked clips: bone tracks and metadata only, with no mesh. They ship inside the island's data script, deflated. |
 | `assets/source/traversal/README.md` | The source pack (kept out of the repository): its hash and how to re-run the pipeline. |
-| `tests/unit/traversal/*.test.mjs` | 133 unit tests on a bench ground (`fixture.mjs`). `network.test.mjs` re-validates the whole network on the island's ground. |
+| `tests/unit/traversal/*.test.mjs` | 134 unit tests on a bench ground (`fixture.mjs`). `network.test.mjs` re-validates the whole network on the island's ground. |
 | `tests/integration/traversal/locations.spec.cjs` | The in-game location and HUD checks. |
 | `tests/integration/traversal/other-modes.spec.cjs` | Horde and VS Mode after the traversal: the fight's HUD and fights unchanged. |
 
@@ -81,20 +81,27 @@ Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md
    strides before the take-off are stretched to it; speed, distance and duration follow his run.
 4. **Hands and feet** (`limbIk.js`) are held on the real surface while the clip has them planted, and let go smoothly.
 5. **Out of it** he goes on in stride at the speed he came with. Beside a rock he is eased clear (`easeOut`), not pushed.
+6. **On a rock face** (`climbing.js`) he is moved along at most `climb.follow` H a second where the rock steps back or out,
+   never put there in one frame. A pull-up ends shorter or farther in (`END_BY`) where its own end is a hollow or a wall.
+   Held under a lip that is no place to stand, he goes along it until he has risen clear of it for a moment (`wayRound`).
 
 **The course** (`tools/parkour/course/`): 28 lanes of fences, walls, blocks, boulders, logs, cliffs, ledges, drops and a
 beam, on the game's own controller. `build.mjs <out> [tonua dir]` makes a page to watch or play; `shots.cjs` films every
-lane; `tests/unit/traversal/course.test.mjs` runs them all for every fighter and fails on a jolt or a stop. Tonua runs it
+lane (`--sides`: from the front, both sides, the back and above, with the obstacle drawn thin; look at a changed clip this way); `tests/unit/traversal/course.test.mjs` runs them all for every fighter and fails on a jolt or a stop. Tonua runs it
 too (`tonua_base.mjs`), though he is not a playable fighter.
 
-Clips are built by `node tools/parkour/library.mjs <bakes> <fighters>`.
+Clips are built by `node tools/parkour/library.mjs <bakes> <fighters> --pack=<dir>`. The climb, the way up over an edge and
+the fall and landing are the supplied pack's captured motion ("Climbing Up Wall", "Braced Hang To Crouch", "Falling To
+Landing"), refitted: root travel, contacts, longer holds, a straighter trunk, elbows and knees that bend the right way. The
+shipped libraries no longer carry those three clips, so `--pack` names a directory with the last ones that do
+(`git show a647e28a:assets/models/traversal/<id>.glb`). The vaults, dives and rolls are the project's own.
 
 ---
 
 ## Animation catalogue
 
-**Since 0.62.0 the parkour moves are the game's own**: 16 `PK_*` clips a fighter, made on his own rig, each fitted to what
-is in front of him (next section). They replaced the pack's vault, landings, climbing, mantle, drop and slide clips. The
+**Since 0.62.0 the parkour moves are a set of their own**: 16 `PK_*` clips a fighter, made on his own rig, each fitted to what
+is in front of him (see above). They replaced the pack's vault, landings, climbing, mantle, drop and slide clips. The
 ledge hang and the hand-over-hand along it (`TR_Hang`, `TR_ShimmyR`, `TR_ShimmyL`) are now made from his own pull-up.
 
 What is left of the supplied pack (22 Mixamo animations on the Y Bot) is standing, walking, sprinting, jumping, falling

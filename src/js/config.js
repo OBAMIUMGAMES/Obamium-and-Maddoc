@@ -1435,6 +1435,7 @@ export const CONFIG = {
     // full speed at `full` - the speed easing in at the character's `accel` (a full push from standing walks, jogs, then
     // runs). A turn sharper than `sharp` rad at a run costs speed. On a keyboard, Ctrl held walks: the stick at `walkKey`
     stick: { dead: 0.15, walk: 0.62, full: 0.92, sharp: 1.9, walkKey: 0.5 },
+    lean: 0.11,             // rad: his whole body's lean into picking up speed
     // SPRINT is a toggle (no stamina). It ends when the stick has been let go for `stopOff` s, and on climbing,
     // swimming or mantling; a vault keeps it
     sprint: { stopOff: 0.35 },
@@ -1489,6 +1490,7 @@ export const CONFIG = {
       // - besides the mounds flagged in props.mound.noClimb (the ice blocks). The cue is the look: these are the only
       // grounds the terrain draws as themselves where they are too steep to walk up (matanui.terrain.look.rockOf); every
       // other steep ground - snow, ice, sand, dunes, mud included - is drawn as its region's rock, and held.
+      follow: 1.6,          // H/s: the most he is moved along the ground as the rock steps back or out under him
       surface: { min: 1.0, rise: 1.0, band: 0.5, scan: 6, lean: 0.9, leanRate: 2.5, turn: 5, probe: 0.45, edge: 0.9, round: 2.7, plumb: 0.5, width: 2.4,
         noClimb: [9, 16, 17] } },
     // LADDERS (registered: Onu-Koro's, Le-Koro's vine): CLIMB within `reach` m of the foot or the top, facing it within

@@ -1,8 +1,9 @@
 /**
  * What Tonua needs besides his parkour clips to run the course: standing, walking, running, jumping and falling, taken
  * from Toaku's clips and laid on his own 15 joints and proportions. Course only (he is no playable fighter of the game).
- *   node tools/parkour/course/tonua_base.mjs <tonua.glb of export_tonua.mjs> <out dir>
- * writes <out>/tonua.glb (his model, with Stand and Run) and <out>/traversal/tonua.glb (the TR_ clips; library.mjs adds the rest).
+ *   node tools/parkour/course/tonua_base.mjs <tonua.glb of export_tonua.mjs> <out dir> <dir of the library that holds TR_ClimbUp, TR_Mantle, TR_Land>
+ * writes <out>/tonua.glb (his model, with Stand and Run) and <out>/traversal/tonua.glb (the TR_ clips; library.mjs
+ * adds the rest) and <out>/pack/tonua.glb (for library.mjs's --pack).
  */
 import { mkdirSync } from 'node:fs';
 import { NodeIO, Document } from '@gltf-transform/core';
@@ -10,8 +11,8 @@ import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 
-const TALL = 1.74 / (4 / 7);   // his model's height in its own units (the parkour clips' scale: 4/7 m a unit)
-const [src, out] = process.argv.slice(2), Q = THREE.Quaternion, V = THREE.Vector3;
+const TALL = 1.75;   // his model's height in its own units
+const [src, out, pack] = process.argv.slice(2), Q = THREE.Quaternion, V = THREE.Vector3;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 await MeshoptEncoder.ready; await MeshoptDecoder.ready; mkdirSync(`${out}/traversal`, { recursive: true });
 const short = (n) => n.replace(/^mixamorig[:_]?/, '');
@@ -40,7 +41,8 @@ for (const s of ['Left', 'Right']) for (const [a, b] of Object.entries(NEXT)) {
 for (const s of ['Left', 'Right']) turn.set(`${s}Hand`, turn.get(`${s}ForeArm`));
 const LIKE = { Spine: 'Spine2' };
 
-function clip(from, name, doc, to = name) {
+/** (up: rad his stiff trunk is held straighter than the chest of the one it is taken from; sway: how much of the chest's tipping to the side his trunk keeps) */
+function clip(from, name, doc, to = name, up = 0, sway = 1) {
   const anim = from.getRoot().listAnimations().find((a) => a.getName() === name); if (!anim) throw new Error(`no ${name}`);
   const tr = new Map(); let dur = 0;
   for (const c of anim.listChannels()) {
@@ -55,6 +57,8 @@ function clip(from, name, doc, to = name) {
     const own = new Map();
     names.forEach((b, j) => {
       const s = LIKE[b] || b, w = world(s).clone().multiply(T.R.get(s).w.clone().invert()); if (turn.has(b)) w.multiply(turn.get(b)); w.multiply(N.R.get(b).w);
+      if (up && b === 'Spine') w.premultiply(new Q().setFromAxisAngle(new V(1, 0, 0), -up));
+      if (sway < 1 && b === 'Spine') { const y = new V(0, 1, 0).applyQuaternion(w); w.premultiply(new Q().setFromAxisAngle(new V(0, 0, 1), Math.atan2(y.x, Math.hypot(y.y, y.z)) * (1 - sway))); }
       own.set(b, w); const p = N.R.get(b).up, l = p ? own.get(p).clone().invert().multiply(w) : w; l.toArray(rot[j], i * 4);
     });
     at('Hips.translation', times[i], T.R.get('Hips').t).clone().multiplyScalar(k).toArray(hip, i * 3);
@@ -65,15 +69,24 @@ function clip(from, name, doc, to = name) {
 }
 const node = (doc, b) => { const nm = N.J.get(b).getName(); let n = doc.getRoot().listNodes().find((x) => x.getName() === nm); if (!n) { n = doc.createNode(nm); (doc.getRoot().listScenes()[0] || doc.createScene('traversal')).addChild(n); } return n; };
 
-clip(lib, 'TR_Idle', me, 'Stand'); clip(him, 'run_fast_7_inplace', me, 'Run');
+clip(lib, 'TR_Idle', me, 'Stand'); clip(him, 'run_fast_7_inplace', me, 'Run', 0.17);
 await io.write(`${out}/tonua.glb`, me);
+// (his climb, his pull-up and his landing: the same recordings the others climb by, kept by the packing step's --pack)
+const old = await io.read(`${pack}/toaku.glb`), kept = old.getRoot().getExtras().traversal, bits = new Document(), mine = { ...kept, id: 'tonua', clips: {}, height: TALL };
 const doc = new Document(), from = lib.getRoot().getExtras().traversal, meta = { ...from, id: 'tonua', clips: {} }, len = (v) => (Array.isArray(v) ? v.map((x) => x * k) : v * k);
 meta.height = TALL;
-for (const [name, m] of Object.entries(from.clips)) if (/^TR_(Idle|Walk|Sprint|JumpStand|Leap|Fall|SkyFall)$/.test(name)) {
-  clip(lib, name, doc); const c = meta.clips[name] = structuredClone(m);
+const scaled = (m) => {
+  const c = structuredClone(m);
   for (const f of ['speed', 'rootAt', 'gain', 'ledge', 'wall']) if (c[f] !== undefined) c[f] = len(c[f]);
   if (c.rootCurve) c.rootCurve.p = len(c.rootCurve.p);
+  return c;
+};
+for (const [name, m] of Object.entries(from.clips)) if (/^TR_(Idle|Walk|Sprint|JumpStand|Leap|Fall|SkyFall)$/.test(name)) {
+  clip(lib, name, doc, name, name === 'TR_Sprint' ? 0.17 : 0); meta.clips[name] = scaled(m);
 }
+for (const name of ['TR_ClimbUp', 'TR_Mantle', 'TR_Land']) { clip(old, name, bits, name, 0, name === 'TR_ClimbUp' ? 0.45 : 1); mine.clips[name] = scaled(kept.clips[name]); }
+bits.getRoot().setExtras({ traversal: mine }); mkdirSync(`${out}/pack`, { recursive: true });
+await io.write(`${out}/pack/tonua.glb`, bits);
 doc.getRoot().setExtras({ traversal: meta });
 await io.write(`${out}/traversal/tonua.glb`, doc);
 console.log(`Tonua: ${doc.getRoot().listAnimations().length} clips from Toaku's, legs ${k.toFixed(3)} of his`);

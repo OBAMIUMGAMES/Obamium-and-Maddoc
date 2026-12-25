@@ -317,7 +317,8 @@ test('pulled up over a sheer cliff of the ground itself, he stays on its top: th
       const z1 = f.pos.z;
       run(tr, world, 1.5, 0, 0, {}, () => { t.see(tr.mode); return false; });
       assert.deepEqual(t.m.slice(3), ['ground'], `${name} ${kind}: stood still on the top (${t.m.join('>')})`);
-      assert.ok(Math.abs(f.pos.z - z1) < 0.15 && f.pos.y > 11.9, `${name} ${kind}: where the pull-up left him (z ${z1.toFixed(2)} -> ${f.pos.z.toFixed(2)}, y ${f.pos.y.toFixed(2)})`);
+      // (he walks out of the pull-up: the stick let go, his last step carries him on - never back)
+      assert.ok(f.pos.z - z1 > -0.02 && f.pos.z - z1 < 0.1 * tr.H && f.pos.y > 11.9, `${name} ${kind}: where the pull-up left him (z ${z1.toFixed(2)} -> ${f.pos.z.toFixed(2)}, y ${f.pos.y.toFixed(2)})`);
     }
   }
 });
@@ -409,7 +410,7 @@ test('a rock hump is climbed over its ledge to its crest and pulled up onto it, 
     });
     assert.deepEqual(t.m, ['climbOn', 'climb', 'mantle', 'ground'], `${kind}: ${t.m.join('>')} (held ${tr.dbg.held} at y ${f.pos.y.toFixed(2)})`);
     assert.ok(drop < 0.05, `${kind}: set down ${drop.toFixed(2)} m while climbing up`);
-    assert.ok(f.pos.y > 5.5 && f.pos.z > z4, `${kind}: on its crest (z ${f.pos.z.toFixed(2)}, y ${f.pos.y.toFixed(2)})`);
+    assert.ok(f.pos.y > 5.8 - 0.3 * 0.3 * tr.H && f.pos.z > z4, `${kind}: on its crest (z ${f.pos.z.toFixed(2)}, y ${f.pos.y.toFixed(2)})`);
     // and stays there, standing on it
     run(tr, world, 1, 0, 0, {}, () => { t.see(tr.mode); return false; });
     assert.deepEqual(t.m.slice(3), ['ground'], `${kind}: ${t.m.join('>')}`);
@@ -556,3 +557,24 @@ function wedge2(hx, z0, z1, h0, h1) {
   const t = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
   return [{ material: 'stone', position: Float32Array.from(p.flat()), index: Uint32Array.from(t.flat()) }];
 }
+
+test('where the rock steps back over a shelf the climb takes him there over some frames: never put there in one', () => {
+  // from z = 4: 3 m at 72 degrees, a shelf 1.2 m deep (too shallow to stand on), 9 m more at 72 degrees to the top
+  const fn = (x, z) => (z <= 4 ? 0 : z <= 5 ? 3 * (z - 4) : z <= 6.2 ? 3 + 0.4 * (z - 5) : Math.min(12.5, 3.48 + 3 * (z - 6.2)));
+  for (const kind of FIGHTERS) {
+    // Arrange
+    const g = groundOf(fn, { mat: rock });
+    const { f, tr, world } = bench(kind, g, { x: 0, z: 4 - CONFIG[kind].radius - 0.3, facing: 0 });
+    run(tr, world, 0.2);
+    // Act
+    let last = f.pos.z, most = 0, was = tr.mode;
+    run(tr, world, 30, 1, 0, { climb: true }, () => {
+      if (tr.mode === 'climb' && was === 'climb') most = Math.max(most, Math.abs(f.pos.z - last));
+      last = f.pos.z; was = tr.mode;
+      return tr.mode === 'ground' && f.pos.y > 10;
+    });
+    // Assert
+    assert.ok(f.pos.y > 12, `${kind}: up on its top (y ${f.pos.y.toFixed(2)}, held ${tr.dbg.held})`);
+    assert.ok(most <= CONFIG.traversal.climb.follow * tr.H * DT + 1e-6, `${kind}: moved ${most.toFixed(2)} m in one frame`);
+  }
+});

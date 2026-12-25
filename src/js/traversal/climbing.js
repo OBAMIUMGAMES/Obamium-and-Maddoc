@@ -153,7 +153,7 @@ export function topOk(tr, L, s) {
   return false;
 }
 /** How far past the clip's own end the pull-up may set him down (x his height). */
-const END_BY = [0, -0.08, 0.09, 0.18];
+const END_BY = [0, -0.08, 0.09, -0.17, 0.18, -0.27];
 /** Whether he can stand where the pull-up ends, `end` m out from the edge (negative: in on the top). */
 function endOk(tr, L, s, end, rise) {
   const g = tr.g, C = tr.cfg.climb;
@@ -172,7 +172,8 @@ function endOk(tr, L, s, end, rise) {
   // ground he would have stood on (to `slide.exit`) - off a rock's sloping top onto the slab he came up, and down it
   // back over the brink (kini_c02, Toaku, 0.27.0)
   if (rise) {
-    if (!(feet > -Infinity)) return false;
+    // ... nor over a hollow: his feet are set down no farther than this (layLedge's `oy`)
+    if (!(feet - L.y > -0.9 && feet - L.y < 1.2)) return false;
     const sl = g.slopeUnder(_q.x, _q.z, feet, _sl);
     if (Math.hypot(sl.x, sl.z) > tr.cfg.slide.enter) return false;
   }
@@ -540,7 +541,7 @@ function stepPull(tr, dt, ctl, world) {
   if (tr.ct >= m.duration - 1e-4 || (tr.ct >= E.go && (moving || tr.jumpBuf > 0))) {
     tr.ledge = null;
     tr.endPlaced();
-    tr.toGround(moving ? tr.prof.walk[1] * 0.5 : 0);
+    tr.toGround(moving ? tr.prof.walk[1] * 0.9 : 0);
   }
 }
 
@@ -972,10 +973,14 @@ function stepSurface(tr, dt, ctl, world) {
       }
     }
   }
-  if (sf.round && !tr.dbg.held && Math.abs(tr.side) > 0) { sf.round = 0; sf.tried = 0; }
+  // (clear of it once he has gone on up for a moment - not at the first frame the lip lets him rise a hair along it)
+  sf.free = tr.dbg.held ? 0 : (sf.free || 0) + dt;
+  if (sf.round && sf.free > 0.2 && Math.abs(tr.side) > 0) { sf.round = 0; sf.tried = 0; }
   // the foot: the ground again
   const gy = g.height(pl.x, pl.z, y + 0.3);
-  f.pos.set(pl.x, Math.max(y, gy), pl.z);
+  // (where the rock steps back or out he is taken there, not put there)
+  const mx = pl.x - f.pos.x, mz = pl.z - f.pos.z, far = Math.hypot(mx, mz), most = C.follow * tr.H * dt, k = far > most ? most / far : 1;
+  f.pos.set(f.pos.x + mx * k, Math.max(y, gy), f.pos.z + mz * k);
   tr.settle();
   f.facing = facing;
   squareSegment(pl.cx, pl.cz, facing, half, half, face);

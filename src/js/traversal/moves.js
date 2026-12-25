@@ -189,7 +189,8 @@ function begin(tr, world) {
     Vt.end = E.land;
   }
   const clipRun = Math.max(1, speedAt(m, (t0 + E.push) / 2) * s);
-  Vt.rate = clamp(Vt.speed / clipRun, tr.cfg.vault.rate[0], tr.cfg.vault.rate[1]);
+  const rate = tr.prof.vaultRate || tr.cfg.vault.rate;
+  Vt.rate = clamp(Vt.speed / clipRun, rate[0], rate[1]);
   Vt.phase = 'clip'; Vt.hit = false; Vt.touched = false;
   Vt.floor = y0;
   tr.placed = P;
@@ -245,7 +246,7 @@ function stepVault(tr, dt, ctl, world) {
   }
   if (Vt.kind === 'mantle') {
     if (!Vt.touched && tr.ct >= up) { Vt.touched = true; world.audio.step(0.5); }
-    if (tr.ct >= Vt.end - 1e-4 || (tr.ct >= E.go && ctl.mag >= tr.cfg.stick.dead)) { tr.vault = null; tr.endPlaced(); tr.toGround(ctl.mag >= tr.cfg.stick.dead ? tr.prof.walk[1] * 0.6 : 0); }
+    if (tr.ct >= Vt.end - 1e-4 || (tr.ct >= E.go && ctl.mag >= tr.cfg.stick.dead)) { tr.vault = null; tr.endPlaced(); tr.toGround(ctl.mag >= tr.cfg.stick.dead ? tr.prof.walk[1] * 0.9 : 0); }
     return;
   }
   if (tr.ct < Vt.end - 1e-4) return;

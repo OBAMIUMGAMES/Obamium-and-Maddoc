@@ -37,7 +37,7 @@ class Perform(Score):
     """take: the recording; a, b: the stretch of it, in its seconds."""
 
     def __init__(self, rig, take, a, b, speed=None, rate=1.0, h=0.0, d=0.0, kind='rock', rough=0.0, seed=1.0, w=1.1, over=True, name='', far=1.0, edit=None,
-                 ledge=None, fly=None, rolls=(), lift=0.0, off=0.06, fast=(0.80, 1.28), upright=None, arms=None, on=None, carry=1.0, late=1.0):
+                 ledge=None, fly=None, rolls=(), lift=0.0, off=0.06, fast=(0.80, 1.28), upright=None, arms=None, on=None, carry=1.0, late=1.0, air=None):
         super().__init__(rig, 1.0, name)
         s = STYLE[rig.name]
         self.take, self.b = take, dict(BUILD[rig.name], **(arms or {}))
@@ -49,7 +49,8 @@ class Perform(Score):
         self.props = dict(rough=rough, seed=seed); self.far = far
         if h: self.box(0, d if over else max(d, 2.6), 0, h, w=w, kind=kind, over=over)
         self.speed = (speed if speed is not None else s['v'] / rig.tall)
-        self.edit = edit; self.late = late; self.ledge, self.fly_, self.rolls, self.lift_, self.off, self.fast = ledge, fly, rolls, lift, off, fast
+        self.edit = edit; self.late = late; self.air_s = air                 # (air: the seconds he is to be off the ground, however far down it is)
+        self.ledge, self.fly_, self.rolls, self.lift_, self.off, self.fast = ledge, fly, rolls, lift, off, fast
         self.on, self.carry = on, carry                                     # (on: he springs off the rock's own top, stepping up onto it in those seconds; carry: how fast he flies)
         if ledge: self.box(-3.5, 0, 0, ledge, w=1.6, kind=kind, over=False)
         self.align()
@@ -139,15 +140,21 @@ class Perform(Score):
         k0 = self.k; v = max(0.15, (zz[a] - zz[max(0, a - 6)]) / (tc[a] - tc[max(0, a - 6)]) / k0); T0 = (tc[b] - tc[a]) * k0
         ya, yb = y[a] - own + H, y[b]
         vy = (y[min(b, a + 3)] - y[max(0, a - 3)]) / (6 / t.fps * k0) * 0.8 + self.lift_
-        T = (vy + math.sqrt(max(0.01, vy * vy + 2 * g * (ya - yb)))) / g
-        i = np.arange(a, b + 1); f = (tc[i] - tc[a]) / (tc[b] - tc[a]); s = f ** self.late * T        # (late: he goes up before he goes over)
+        if self.air_s:                                                      # (a flip shown off: high and easy, the pull a little less than a jump's)
+            T = self.air_s; g *= 0.62; vy = (g * T * T / 2 - (ya - yb)) / T
+        else: T = (vy + math.sqrt(max(0.01, vy * vy + 2 * g * (ya - yb)))) / g
+        i = np.arange(a, b + 1); f = (tc[i] - tc[a]) / (tc[b] - tc[a]); q = f ** self.late                 # (late: he goes up before he goes over)
+        if self.air_s:                                                      # (the turn spread over the whole flight: no whip in the middle of it)
+            G = self.Gc[a:b + 1, AT['pelvis']]; w = np.linalg.norm(Rot.from_matrix(np.einsum('tji,tjk->tik', G[:-1], G[1:])).as_rotvec(), axis=1)
+            w = gaussian_filter1d(w / max(1e-6, w.mean()), 3, mode='nearest'); w = np.clip(w, 0.45, 3.0) ** 0.75; q = np.concatenate([[0], np.cumsum(w)]) / w.sum()
+        s = q * T
         line = y[a] + (y[b] - y[a]) * f; hump = y[i] - line; most = max(1e-3, hump.max()); arc = 4 * f * (1 - f) * most
         new = ya + vy * s - g * s * s / 2 + (hump - arc) * 0.6
         # (his way on through the air: as fast as he left)
         vb = (zz[b] - zz[a]) / T0; v = (0.5 * v + 0.5 * vb) * self.carry
         z2 = zz.copy(); z2[i] = zz[a] + v * s; z2[b + 1:] = zz[b + 1:] - zz[b] + z2[b]
         y = y.copy(); y[:a] += (H - own) * (np.array([ease(self.on[0], self.on[1], q) for q in tc[:a]]) if self.on else 1); y[i] = new
-        r_ = np.ones(len(ix)); r_[a:b] = T / T0 * np.diff(f ** self.late) * (b - a); r_ = bump(r_, 3)
+        r_ = np.ones(len(ix)); r_[a:b] = T / T0 * np.diff(q) * (b - a); r_ = bump(r_, 3)
         self.tau = np.concatenate([[0], np.cumsum((r_[1:] + r_[:-1]) / 2 / t.fps * k0)])
         self.mid = np.stack([self.mid[:, 0], y, z2], 1); self.air = (a, b)
         if self.ledge: self.gy[:a + 1] = H; self.gy[a + 1:b] = np.where(z2[a + 1:b] < 0.25, H, 0)

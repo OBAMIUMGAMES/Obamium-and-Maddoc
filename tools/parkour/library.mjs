@@ -4,6 +4,11 @@
  * of the ones they replace.
  *   node tools/parkour/library.mjs <dir> [toaku tahu dreadnought tonua]
  * Order: tools/traversal/bake.mjs first (it writes the whole file), then this.
+ * Three captured moves of the pack, as bake.mjs laid them on the fighter (--pack=<dir> takes them from other libraries), carry
+ * the climbing. "Climbing Up Wall" (TR_ClimbUp) is PK_Climb: it starts at the right hand's new hold, what holds keeps its
+ * place on the wall, and PK_ClimbOn ends in its first frame. "Braced Hang To Crouch" (TR_Mantle) is how he comes over every
+ * edge, from the pull (PK_Ledge) or from his hands on it (PK_Mantle); getting up out of its crouch is made here. "Falling To
+ * Landing" (TR_Land) is PK_Land; the big one has its arms in the air and comes down on his knee.
  *
  * Each clip keeps the body's own motion about a ROOT the controller moves: the root's travel (metadata `rootCurve`: rig
  * units, clip seconds, z = 0 the obstacle's near face or the wall, y = 0 the ground he comes from; `yaw` where he turns
@@ -19,9 +24,11 @@ import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { LimbIk } from '../../src/js/traversal/limbIk.js';
 
-const [dir, ...who] = process.argv.slice(2);
+const [dir, ...who] = process.argv.slice(2).filter((v) => !v.startsWith('--')), packDir = (process.argv.find((v) => v.startsWith('--pack=')) || '').slice(7);
 const FPS = 20;
 /** What the parkour clips replace. */
+/** How fast each comes over an edge (1: as captured). */
+const PACE = { tonua: 1.18, toaku: 0.95, tahu: 0.9, dreadnought: 0.68 };
 const GONE = ['TR_Vault', 'TR_Land', 'TR_LandHard', 'TR_LandRoll', 'TR_HangJump', 'TR_Mantle', 'TR_Drop', 'TR_ClimbUp', 'TR_ClimbDown', 'TR_ClimbIdle', 'TR_SlideIn', 'TR_Slide', 'TR_SlideOut', 'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL'];
 const r3 = (v) => Math.round(v * 1e3) / 1e3, r4 = (v) => Math.round(v * 1e4) / 1e4;
 const clamp01 = (v) => Math.max(0, Math.min(1, v)), ss = (a, b, t) => { const k = clamp01((t - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -31,15 +38,14 @@ const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)|headfront|_End$/;
 const CUT = {
   PK_Hurdle: vault, PK_Speed: vault, PK_Step: vault, PK_Long: vault, PK_Longer: vault,
   PK_Dash: (c, m, big) => { const e = { push: m('last push'), hip: m('on the hip'), up: m('foot under him') }; e.land = e.hip; return { e, a: e.push - (big ? 0.8 : 0.6), b: e.up + (big ? 1.0 : 0.65), y: 'over' }; },
-  PK_Mantle: (c, m, big) => { const e = { push: m('last push'), hands: m('hands on'), foot: m('foot on') }; e.go = e.foot + (big ? 0.75 : 0.45); return { e, a: e.push - 0.5, b: e.foot + (big ? 1.45 : 1.0), y: 'onto', top: e.foot }; },
-  PK_ClimbOn: (c, m, big) => { const L = cycle(c), e = { push: m('last step'), wall: m('foot on the wall') }; return { e, a: e.push - (big ? 0.7 : 0.5), b: L.a, y: 'up' }; },
-  PK_Climb: (c) => { const L = cycle(c); return { e: {}, a: L.a, b: L.a + L.T, y: 'up', loop: L }; },
-  PK_Ledge: (c, m, big) => { const e = { jump: m('jump'), catch: m('catch'), pull: m('pull'), press: m('press'), foot: m('foot up') }; e.go = e.foot + (big ? 0.7 : 0.4); return { e, a: m('gather') - 0.1, b: e.foot + (big ? 1.5 : 1.0), y: 'onto', top: e.foot }; },
+  PK_Mantle: (c, m, big, pace) => { const e = { push: m('last push'), hands: m('hands on'), foot: m('foot on') }, over = { join: e.hands + 0.04, blend: 0.2, from: 0.21, rate: pace * 1.3 }; return { e, a: e.push - 0.5, b: over.join + 1.51 / over.rate + 0.25, y: 'onto', over }; },
+  PK_ClimbOn: (c, m, big) => { const e = { push: m('last step'), wall: m('foot on the wall') }; return { e, a: e.push - (big ? 0.7 : 0.5), b: c.contacts.find((k) => k.limb === 'hR').t0 + (big ? 0.24 : 0.14), y: 'up' }; },
+  PK_Ledge: (c, m, big, pace) => { const e = { jump: m('jump'), catch: m('catch'), pull: m('pull'), press: m('press'), foot: m('foot up') }, over = { join: e.pull + 0.1, blend: 0.28, from: 0.1, rate: pace }; return { e, a: m('gather') - 0.1, b: over.join + 1.62 / pace + 0.3, y: 'onto', over }; },
   PK_Down: (c, m, big) => { const e = { turn: m('turns'), hands: m('hands on the edge'), hang: m('hangs'), release: m('lets go'), land: m('lands') }; e.recovered = e.land + (big ? 0.9 : 0.5); return { e, a: e.turn - 0.35, b: e.land + (big ? 1.1 : 0.7), y: 'down', turn: [e.turn - 0.05, e.hands, 0, 1] }; },
   PK_Slide: (c, m, big) => { const e = { hip: m('on the hip'), up: m('foot under him') }; return { e, a: e.hip - (big ? 0.7 : 0.5), b: e.up + (big ? 1.0 : 0.65), y: 'flat' }; },
   PK_Dive: (c, m, big) => { const e = air(m, big ? 'throws himself out' : 'off the edge', big); return { e, a: e.takeoff - 0.2, b: e.up + (big ? 0.95 : 0.4), y: 'air' }; },
   PK_WallDive: (c, m, big) => { const e = air(m, 'throws himself out', big); e.wall = m('foot on the wall'); return { e, a: e.wall, b: e.up + (big ? 0.95 : 0.4), y: 'air', turn: [e.wall, e.takeoff + 0.05, 1, 0] }; },
-  PK_Land: (c, m, big) => { const e = air(m, 'off the edge', big); return { e, a: Math.max(e.takeoff, e.land - 0.7), b: big ? e.up + 1.0 : e.land + 1.0, y: 'air' }; },
+  PK_Land: (c, m, big) => { const e = air(m, 'off the edge', big); if (!big) { e.up = e.land + 0.45; e.recovered = e.land + 0.62; } return { e, a: Math.max(e.takeoff, e.land - 0.7), b: big ? e.up + 1.0 : e.land + 0.82, y: 'air', fall: true }; },
   PK_Roll: (c, m, big) => { const e = air(m, 'off the edge', big); return { e, a: Math.max(e.takeoff, e.land - 0.6), b: e.up + (big ? 0.95 : 0.4), y: 'air' }; },
 };
 function vault(c, m, big) { const e = { push: m('last push'), land: m('land and run') }; return { e, a: e.push - (big ? 0.85 : 0.65), b: e.land + (big ? 0.6 : 0.42), y: 'over' }; }
@@ -49,12 +55,6 @@ function air(m, off, big) {
   if (big) { e.knee = m('knee and fist'); e.up = m('pushes up'); e.recovered = e.up + 0.85; } else { e.up = m('up and running') ?? e.land + 0.45; e.recovered = m('up and running') ?? e.land + 0.85; }
   return e;
 }
-/** The climb's cycle: from the second hold of the right hand to its third. */
-function cycle(c) {
-  const h = c.contacts.filter((k) => k.limb === 'hR' && k.at[1] < c.boxes[0].y[1] - 0.05), a = h[1], b = h[2];
-  return { a: a.t0, T: b.t0 - a.t0, gain: b.at[1] - a.at[1] };
-}
-
 const gauss = (v, sigma) => {                                             // (its ends carried on as they go)
   const n = v.length, w = Math.ceil(sigma * 3), out = new Float64Array(n);
   const at = (i) => (i < 0 ? v[0] + (v[0] - v[Math.min(n - 1, -i)]) : i >= n ? v[n - 1] + (v[n - 1] - v[Math.max(0, 2 * (n - 1) - i)]) : v[i]);
@@ -86,10 +86,166 @@ async function build(id) {
   const doc = existsSync(file) ? await io.read(file) : new Document();
   const root = doc.getRoot(), buffer = root.listBuffers()[0] || doc.createBuffer(), scene = root.listScenes()[0] || doc.createScene('traversal');
   const meta = root.getExtras().traversal || { version: 1, id, legScale: r4(J.stand / 0.53), height: r4(src), clips: {} };
+  const keep = J.bones.map((n, k) => [n, k]).filter(([n]) => !FINGER.test(n));
+  const pack = (packDir ? await io.read(`${packDir}/${id}.glb`) : doc).getRoot(), climb = climbing(), over = captured('TR_Mantle'), falls = captured('TR_Land');
   for (const a of root.listAnimations()) if (/^PK_/.test(a.getName()) || GONE.includes(a.getName())) { delete meta.clips[a.getName()]; for (const c of a.listChannels()) c.dispose(); for (const q of a.listSamplers()) q.dispose(); a.dispose(); }
   const nodes = new Map(root.listNodes().map((n) => [short(n.getName()), n]));
   const node = (k) => { if (!nodes.has(k)) { const n = doc.createNode(rest.get(k).getName()); scene.addChild(n); nodes.set(k, n); } return nodes.get(k); };
-  const keep = J.bones.map((n, k) => [n, k]).filter(([n]) => !FINGER.test(n));
+
+  /** A clip of the pack: { M, T, at(t) } - his pose (rotations by bone, the hips in the clip's frame, its root's travel in them) at t. */
+  function captured(name) {
+    const X = pack.getExtras().traversal.clips, M = X[name], anim = pack.listAnimations().find((a) => a.getName() === name);
+    if (!anim) throw new Error(`${id}: no ${name} (run tools/traversal/bake.mjs first, or --pack=<dir>)`);
+    const tr = new Map(), R = M.rootCurve, T = M.duration;
+    for (const c of anim.listChannels()) tr.set(short(c.getTargetNode().getName()) + (c.getTargetPath() === 'rotation' ? '' : '.at'), c.getSampler());
+    const val = (k, t, out) => {
+      const s = tr.get(k), I = s.getInput(), O = s.getOutput(), N = I.getCount(); let i = 0; while (i < N - 2 && I.getElement(i + 1, [])[0] <= t) i++;
+      const t0 = I.getElement(i, [])[0], j = Math.min(N - 1, i + 1), t1 = I.getElement(j, [])[0], u = t1 > t0 ? clamp01((t - t0) / (t1 - t0)) : 0, A = O.getElement(i, []), B = O.getElement(j, []);
+      return O.getElementSize() === 4 ? out.fromArray(A).normalize().slerp(new THREE.Quaternion().fromArray(B).normalize(), u) : out.fromArray(A).lerp(new THREE.Vector3().fromArray(B), u);
+    };
+    const at = (t) => {
+      const q = new Map(), hip = val('Hips.at', t, new THREE.Vector3());
+      for (const [k] of keep) if (rest.has(k)) q.set(k, tr.has(k) ? val(k, t, new THREE.Quaternion()) : new THREE.Quaternion().fromArray(rest.get(k).getRotation()));
+      if (R) { let i = 0; while (i < R.t.length - 2 && R.t[i + 1] < t) i++; const u = clamp01((t - R.t[i]) / (R.t[i + 1] - R.t[i])), c = (j) => R.p[i * 3 + j] + (R.p[i * 3 + 3 + j] - R.p[i * 3 + j]) * u; hip.y += c(1); hip.z += c(2); }
+      return { q, hip };
+    };
+    return { M, T, at };
+  }
+  const bodyOf = () => { const top = new THREE.Object3D(), bones = {}; for (const [k, nd] of rest) { const o = bones[k] = new THREE.Object3D(); o.position.fromArray(nd.getTranslation()); o.quaternion.fromArray(nd.getRotation()); } for (const [k, p] of up) (p ? bones[p] : top).add(bones[k]); return { bones, ik: new LimbIk({ bones }) }; };
+
+  let body0 = null;
+  // (each knee over its own hip and the feet apart: the one who was filmed swings a knee out and brings his feet together on
+  // one line, which on their long legs reads as a leg folded across; the elbows a little nearer his sides)
+  const V3 = () => new THREE.Vector3(), basis = (d, n) => { const y = V3().crossVectors(n, d).normalize(); return new THREE.Matrix4().makeBasis(d, y, V3().crossVectors(d, y)); };
+  const bend = (bones, p, [A, B, E], side, wide, out, to, elbow) => {
+    const a = bones[A].getWorldPosition(V3()), b = bones[B].getWorldPosition(V3()), e = bones[E].getWorldPosition(V3()), l1 = a.distanceTo(b), l2 = b.distanceTo(e);
+    const e1 = to ? to(a, e.clone(), l1 + l2) : e.clone(); if (wide) { const x = side * e.x / src, m = wide, q = 0.05; e1.x = side * src * (x > m + q ? x : x < m - q ? m : m + (x - m + q) ** 2 / (4 * q)); }
+    const w = e1.clone().sub(a), D = Math.min(w.length(), (l1 + l2) * 0.999), u = w.normalize(); e1.copy(a).addScaledVector(u, D);
+    const pole = b.clone().sub(a).addScaledVector(e.clone().sub(a).normalize(), -b.clone().sub(a).dot(e.clone().sub(a).normalize())), len = pole.length(); if (len < 1e-3) return;
+    if (elbow) pole.copy(elbow); else pole.x = pole.x * out + side * 0.06 * len; pole.addScaledVector(u, -pole.dot(u)).normalize();
+    const c = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), k = a.clone().addScaledVector(u, l1 * c).addScaledVector(pole, l1 * Math.sqrt(Math.max(0, 1 - c * c)));
+    const n0 = V3().crossVectors(b.clone().sub(a), e.clone().sub(b)).normalize(), n1 = V3().crossVectors(k.clone().sub(a), e1.clone().sub(k)).normalize(); if (!(n0.lengthSq() > 0.5) || !(n1.lengthSq() > 0.5)) return;
+    const W = [A, B, E].map((x) => bones[x].getWorldQuaternion(new THREE.Quaternion()));
+    const turn = (d0, d1) => new THREE.Quaternion().setFromRotationMatrix(basis(d1.normalize(), n1).multiply(basis(d0.normalize(), n0).transpose()));
+    const q1 = turn(b.clone().sub(a), k.clone().sub(a)).multiply(W[0]), q2 = turn(e.clone().sub(b), e1.clone().sub(k)).multiply(W[1]), up0 = bones[A].parent.getWorldQuaternion(new THREE.Quaternion());
+    p.q.set(A, up0.invert().multiply(q1)); p.q.set(B, q1.clone().invert().multiply(q2)); p.q.set(E, q2.clone().invert().multiply(W[2]));
+  };
+  /** Neither elbow nor hand above its shoulder: that arm brought down and opened out to its own side. */
+  const low = (q, hip) => {
+    const { bones, ik } = body0 ||= bodyOf(), p = { q, hip }; for (const [k, r] of q) bones[k].quaternion.copy(r); bones.Hips.position.copy(hip); ik.refresh();
+    const at = (k) => bones[k].getWorldPosition(V3()), across = at('LeftArm').sub(at('RightArm')).setY(0).normalize(), on = V3().set(-across.z, 0, across.x);
+    for (const [sd, n] of [['Left', 1], ['Right', -1]]) {
+      const a = at(`${sd}Arm`), b = at(`${sd}ForeArm`), e = at(`${sd}Hand`), l1 = a.distanceTo(b), L = l1 + b.distanceTo(e);
+      const w = Math.max(ss(-0.45, 0.2, (b.y - a.y) / l1), ss(-0.35, 0.25, (e.y - a.y) / L)); if (w <= 0) continue;
+      const d = e.clone().sub(a), D = d.length(), to = V3().copy(across).multiplyScalar(n * 0.8).addScaledVector(on, 0.32).setY(-0.5).normalize();
+      const out = d.normalize().lerp(to, w).normalize(), r = D + (0.8 * L - D) * w;
+      bend(bones, p, [`${sd}Arm`, `${sd}ForeArm`, `${sd}Hand`], n, 0, 0.8, (o) => o.clone().addScaledVector(out, r), b.clone().sub(a).normalize().lerp(V3().copy(on).multiplyScalar(-1).setY(-0.5), w));
+    }
+  };
+  /** In the air: squarely over his feet instead of twisted, a knee over each hip, the elbows bent and his hands out before him. */
+  const falling = (p, w) => {
+    if (w <= 0) return; const { bones, ik } = body0 ||= bodyOf(), put = () => { for (const [k, q] of p.q) bones[k].quaternion.copy(q); bones.Hips.position.copy(p.hip); ik.refresh(); };
+    const f = V3().set(0, 0, 1).applyQuaternion(p.q.get('Hips')), y = Math.atan2(f.x, f.z); p.q.get('Hips').premultiply(qa.setFromAxisAngle(va.set(0, 1, 0), -0.75 * y * w)); put();
+    const was = new Map([...p.q].map(([k, q]) => [k, q.clone()]));
+    for (const [sd, n] of [['Left', 1], ['Right', -1]]) {
+      bend(bones, p, [`${sd}UpLeg`, `${sd}Leg`, `${sd}Foot`], n, 0.07, 0.3);
+      bend(bones, p, [`${sd}Arm`, `${sd}ForeArm`, `${sd}Hand`], n, 0, 0.8, (a, e, l) => e.sub(a).normalize().lerp(V3().set(n * 0.8, -0.16, 0.5).normalize(), 0.85).normalize().multiplyScalar(l * 0.78).add(a), V3().set(n * 0.35, -1, -0.45));
+    }
+    if (w < 1) for (const [k, q] of was) p.q.set(k, q.slerp(p.q.get(k), w));
+  };
+
+  /**
+   * Over an edge the captured way: from `join` (clip time) he is in "Braced Hang To Crouch" at `from`, played at `rate`; out of its
+   * crouch he gets up a foot at a time, going on. Fills the frames of F (hx, hy, hz in shares of his height, rot); h: the edge.
+   */
+  function overEdge(F, t, { join, blend, from, rate, h, stand: Z }) {
+    const M = over.M, SHIFT = 0.22, C = 0.95, Dr = 0.72 / rate, tc = join + (C - from) / rate, { bones, ik } = bodyOf();
+    // (his chest and his eyes up, more than the one who was filmed: the way he is going, not the floor)
+    const lookUp = (p, w) => {
+      for (const [k, deg] of rest.has('Spine1') ? [['Spine1', 9], ['Spine2', 7], ['Neck', 8], ['Head', 12]] : [['Spine', 42], ['Head', 6]]) {      // (a trunk in one piece: all of it there)
+        if (!p.q.has(k)) continue; const chain = new THREE.Quaternion(), way = []; for (let b = up.get(k); b; b = up.get(b)) way.unshift(b); for (const b of way) chain.multiply(p.q.get(b) || qa.identity());
+        const inv = chain.clone().invert(); p.q.get(k).premultiply(chain).premultiply(qa.setFromAxisAngle(va.set(1, 0, 0), -deg * w * Math.PI / 180)).premultiply(inv);
+      }
+    };
+    const put = (p) => { for (const [k, q] of p.q) bones[k].quaternion.copy(q); bones.Hips.position.copy(p.hip); ik.refresh(); };
+    const square = (p) => { put(p); for (const [sd, n] of [['Left', 1], ['Right', -1]]) { bend(bones, p, [`${sd}UpLeg`, `${sd}Leg`, `${sd}Foot`], n, 0.075, 0.25); bend(bones, p, [`${sd}Arm`, `${sd}ForeArm`, `${sd}Hand`], n, 0, 0.6); } return p; };
+    const cap = (u) => { const p = square(over.at(Math.min(C, u))); p.hip.set(p.hip.x, (p.hip.y - M.ledge) + h * src, p.hip.z - M.wall + SHIFT * src * ss(0.62, 0.95, u)); lookUp(p, ss(0.35, 0.8, u)); return p; };
+    const feet = (o) => { for (const k of ['fL', 'fR']) o[k] = { p: ik.limbs[k].end.clone(), q: bones[k === 'fL' ? 'LeftFoot' : 'RightFoot'].getWorldQuaternion(new THREE.Quaternion()) }; };
+    const A = {}, B = {}, cr = cap(C); put(cr); feet(A);
+    // stood up: a step on with each foot, the body over them
+    const st = { q: Z.q, hip: Z.hip.clone() }; put(st); feet(B);
+    const dz = A.fR.p.z + 0.15 * src - B.fR.p.z; st.hip.z += dz; st.hip.y = h * src + stand * src * 0.985; for (const k of ['fL', 'fR']) { B[k].p.z += dz; B[k].p.y = h * src + ankle * src; A[k].p.y = Math.max(A[k].p.y, h * src + ankle * src); }
+    const step = { fR: [0.0, 0.46], fL: [0.36, 0.86] };
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] < join - blend) continue;
+      const u = from + (t[i] - join) * rate; let P;
+      if (u <= C) P = cap(Math.max(0, u));
+      else {
+        const k = clamp01((t[i] - tc) / Dr), legs = ss(0, 0.85, k), back = ss(0.1, 1, k); P = { q: new Map(), hip: cr.hip.clone().lerp(st.hip, legs) };
+        P.hip.z = cr.hip.z + (st.hip.z - cr.hip.z) * (0.55 * k + 0.45 * ss(0, 1, k));
+        for (const [nm] of keep) if (cr.q.has(nm)) P.q.set(nm, cr.q.get(nm).clone().slerp(st.q.get(nm) || cr.q.get(nm), /Head|Neck/.test(nm) ? ss(0, 0.6, k) : /Leg|Foot|Toe|Hips/.test(nm) ? legs : back));
+        put(P);
+        for (const f of ['fL', 'fR']) {
+          const w = ss(step[f][0], step[f][1], k), g = A[f].p.clone().lerp(B[f].p, w), nm = f === 'fL' ? 'LeftFoot' : 'RightFoot'; g.y += 0.05 * src * Math.sin(Math.PI * w);
+          ik.solve(f, g.x, g.y, g.z); ik.refresh();
+          bones[nm].quaternion.copy(bones[nm].parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(A[f].q.clone().slerp(B[f].q, w)));
+          for (const b of f === 'fL' ? ['LeftUpLeg', 'LeftLeg', 'LeftFoot'] : ['RightUpLeg', 'RightLeg', 'RightFoot']) P.q.set(b, bones[b].quaternion.clone());
+        }
+      }
+      mix(F, i, P, ss(join - blend, join, t[i]));
+    }
+    const foot = join + (0.94 - from) / rate, T0 = (f, a) => tc + step[f][a] * Dr, at = (p) => [p.x / src, h, p.z / src + 0.075];
+    return {
+      press: join + (0.45 - from) / rate, foot, up: tc + 0.18 / rate, end: tc + Dr,
+      contacts: [['hL', join, join + (0.60 - from) / rate, 0.15, h, 0.03], ['hR', join, join + (0.56 - from) / rate, -0.15, h, 0.03],
+        ...['fL', 'fR'].flatMap((f) => [[f, foot + (f === 'fL' ? 0.03 : 0), T0(f, 0), ...at(A[f].p)], [f, T0(f, 1), 99, ...at(B[f].p)]])],
+    };
+  }
+  /** Frame i of F turned into pose P (rig units) by w. */
+  function mix(F, i, P, w) {
+    F.hx[i] += (P.hip.x / src - F.hx[i]) * w; F.hy[i] += (P.hip.y / src - F.hy[i]) * w; F.hz[i] += (P.hip.z / src - F.hz[i]) * w;
+    for (const [nm] of keep) if (P.q.has(nm)) { const q = P.q.get(nm).clone(), p = F.rot[i].get(nm); if (q.dot(p) < 0) q.set(-q.x, -q.y, -q.z, -q.w); p.slerp(q, w); }
+  }
+
+  /** The climb's cycle: { n, T, gain, out, rot: [Map], hip: [Vector3], contacts } in rig units, the hips counted from the root. */
+  function climbing() {
+    const { M, T, at } = captured('TR_ClimbUp'), n = Math.round(T * FPS) + 1, pose = (t) => at(((t % T) + T) % T);
+    const v = M.speed, gain = v * T, own = M.wall - M.rootAt[2], N = 120, dt = T / N, LIMB = { hL: 'LeftHand', hR: 'RightHand', fL: 'LeftFoot', fR: 'RightFoot' };
+    // when each hand and foot holds: all but still on the wall, the longest such while in the cycle
+    const holds = {};
+    for (const [k, bn] of Object.entries(LIMB)) {
+      const P = Array.from({ length: N }, (_, i) => { const p = pose(i * dt); return end(p.q, p.hip, bn); });
+      const still = P.map((p, i) => { const a = P[(i + 1) % N], b = P[(i + N - 1) % N]; return Math.abs((a.y - b.y) / (2 * dt) + v) < 1.15 * v && Math.hypot(a.x - b.x, a.z - b.z) / (2 * dt) < 1.9 * v; });
+      let best = [0, 0]; for (let i = 0; i < N; i++) { if (still[(i + N - 1) % N]) continue; let j = 0, gap = 0; for (let q = 0; q < N && gap < 5; q++) { if (still[(i + q) % N]) { j = q + 1; gap = 0; } else gap++; } if (still[i] && j > best[1]) best = [i, j]; }
+      const [i0, len] = best, at = new THREE.Vector3(); for (let q = 0; q < len; q++) { const p = P[(i0 + q) % N]; at.x += p.x / len; at.y += (p.y + v * (i0 + q) * dt) / len; at.z += p.z / len; }
+      if (k[0] === 'f') { const sd = k === 'fL' ? 1 : -1; at.x = sd * Math.max(sd * at.x, 0.075 * src); }     // (his feet apart on the wall, not on one line)
+      holds[k] = { t0: i0 * dt, t1: (i0 + len - 1) * dt, at };
+    }
+    // (the heavy one's shoulders are as wide as the rock lets him near: held off it by more of his arms' length)
+    const out = big ? Math.max(own, 0.269 * src) : own, off = out - own;
+    const wall = { h: (holds.hL.at.z + holds.hR.at.z) / 2 + off, f: (holds.fL.at.z + holds.fR.at.z) / 2 + off }, start = holds.hR.t0;
+    const top = new THREE.Object3D(), bones = {};
+    for (const [k, nd] of rest) { const o = bones[k] = new THREE.Object3D(); o.position.fromArray(nd.getTranslation()); }
+    for (const [k, p] of up) (p ? bones[p] : top).add(bones[k]);
+    const ik = new LimbIk({ bones }), rot = [], hip = [], SOFT = 0.12;
+    for (let i = 0; i < n; i++) {
+      const t = start + i * T / (n - 1), p = pose(t); for (const [k, q] of p.q) bones[k].quaternion.copy(q); bones.Hips.position.copy(p.hip); ik.refresh();
+      for (const [k, H] of Object.entries(holds)) {
+        let w = 0, y = 0; for (const c of [-1, 0, 1, 2]) { const a = H.t0 + c * T, b = H.t1 + c * T, u = Math.min(ss(a - SOFT, a + 0.02, t), 1 - ss(b - 0.02, b + SOFT, t)); if (u > w) { w = u; y = H.at.y + c * gain - v * t; } }
+        if (!w) continue; const e = ik.limbs[k].end; ik.solve(k, e.x + (H.at.x - e.x) * w, e.y + (y - e.y) * w, e.z + (wall[k[0]] - e.z) * w * 0.8);
+      }
+      rot.push(new Map(keep.filter(([k]) => bones[k]).map(([k]) => [k, bones[k].quaternion.clone()]))); hip.push(p.hip);
+    }
+    for (const [k] of keep) rot[n - 1].set(k, rot[0].get(k).clone());
+    hip[n - 1].copy(hip[0]);
+    const contacts = [];
+    for (const [k, H] of Object.entries(holds)) for (const c of [-1, 0, 1]) {
+      const a = H.t0 + c * T - start, b = H.t1 + c * T - start; if (b < 0.02 || a > T - 0.02) continue;
+      contacts.push([k, r3(Math.max(0, a)), r3(Math.min(T, b)), r4(H.at.x), r4(H.at.y + c * gain - v * start), 0]);
+    }
+    console.log(`${id}: climbs ${r3(gain / src)} H in ${T} s; ${contacts.map((c) => c.slice(0, 3).join(' ')).join(', ')}`);
+    return { n, T, gain, out, rot, hip, contacts };
+  }
 
   /**
    * Hanging still and along the ledge, out of the pull-up's own hang (between the catch and the pull), so that nothing
@@ -141,39 +297,66 @@ async function build(id) {
     }
   }
 
+  // stood at ease (as PK_Ledge was made to end): his pose, and how high his ankles are then
+  const last = (() => {
+    const c = J.clips.find((k) => k.name === 'PK_Ledge');
+    for (let g = c.at + c.n - 1; ; g--) {                                    // (the last moment both his feet are flat)
+      const q = new Map(); for (const [nm, bi] of keep) q.set(nm, bone(g, bi, new THREE.Quaternion()));
+      const hip = new THREE.Vector3().fromArray(P, g * 3).multiplyScalar(src), l = end(q, hip, 'LeftFoot').y / src, r = end(q, hip, 'RightFoot').y / src, y = Math.min(l, r);
+      if (Math.abs(l - r) < 0.004 || g < c.at + c.n * 0.7) return { q, hip, h: c.boxes[0].y[1], y };
+    }
+  })();
+  const standing = last, ankle = last.y - last.h;
+
   for (const [name, fn] of Object.entries(CUT)) {
     const c = J.clips.find((k) => k.name === (name === 'PK_ClimbOn' ? 'PK_Climb' : name));
     if (!c) throw new Error(`${id}: no ${name}`);
     const m = (w) => { const k = c.marks.find((x) => x[1] === w || (w === 'last step' && x[1] === 'last push')); return k ? k[0] : undefined; };
-    const S = fn(c, m, big), T = (c.n - 1) / 30, a = Math.max(0, S.a), b = Math.min(T, S.b);
+    const S = fn(c, m, big, PACE[id]), T = (c.n - 1) / 30, a = Math.max(0, S.a), b = S.over || S.fall ? S.b : Math.min(T, S.b);
     const n = Math.max(2, Math.round((b - a) * FPS) + 1), dt = (b - a) / (n - 1), box = c.boxes[0], h = box ? box.y[1] : 0;
     // the frames at the clip's rate
     const hx = [], hy = [], hz = [], rot = [];
     for (let i = 0; i < n; i++) {
-      const u = (a + i * dt) * 30, f = Math.min(c.n - 2, Math.floor(u)), k = u - f, g = c.at + f, A = (j) => P[g * 3 + j] + (P[(g + 1) * 3 + j] - P[g * 3 + j]) * k;
+      const u = Math.min(c.n - 1, (a + i * dt) * 30), f = Math.min(c.n - 2, Math.floor(u)), k = u - f, g = c.at + f, A = (j) => P[g * 3 + j] + (P[(g + 1) * 3 + j] - P[g * 3 + j]) * k;
       hx.push(A(0)); hy.push(A(1)); hz.push(A(2));
       const q = new Map(); for (const [nm, bi] of keep) q.set(nm, bone(g, bi, new THREE.Quaternion()).slerp(bone(g + 1, bi, qa), k)); rot.push(q);
     }
-    if (S.loop) {                                                          // (its end made its start, one cycle higher)
-      const err = hy[n - 1] - hy[0] - S.loop.gain, ex = hx[n - 1] - hx[0], ez = hz[n - 1] - hz[0];
-      for (let i = 0; i < n; i++) { const k = i / (n - 1); hy[i] -= err * k; hx[i] -= ex * k; hz[i] -= ez * k; }
-      const d = new Map(); for (const [nm] of keep) d.set(nm, rot[0].get(nm).clone().multiply(rot[n - 1].get(nm).clone().invert()));
-      const one = new THREE.Quaternion();
-      for (let i = 0; i < n; i++) for (const [nm] of keep) { const q = d.get(nm).clone(); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); rot[i].get(nm).premultiply(one.identity().slerp(q, i / (n - 1))); }
+    // over the edge, and down out of the air, the captured way
+    const F = { hx, hy, hz, rot }, tt = hx.map((_, i) => a + i * dt); let marks = c.contacts.map((k) => [k.limb, k.t0, k.t1, ...k.at]);
+    if (S.over) {
+      const O = overEdge(F, tt, { ...S.over, h, stand: standing }); S.e.press = S.e.press && O.press; S.e.foot = S.top = O.foot; S.e.go = O.up;
+      marks = [...marks.filter((k) => k[1] < S.over.join - 0.02 && k[2] < S.over.join + (k[0][0] === 'h' ? 0 : 0.1)), ...O.contacts];
     }
+    if (S.fall !== undefined) for (let i = 0; i < n; i++) {
+      const u = tt[i] - S.e.land + falls.M.events.land, P = falls.at(Math.max(0, Math.min(falls.T, u))), w = big ? 1 - ss(S.e.land - 0.16, S.e.land + 0.05, tt[i]) : 1; if (w <= 0) continue;
+      const hold = Math.max(0, -u); for (const [nm, s] of [['LeftArm', 1], ['RightArm', -1]]) if (P.q.has(nm)) P.q.get(nm).premultiply(qa.setFromAxisAngle(va.set(0, 0, 1), s * 0.10 * Math.sin(hold * 9)));   // (longer in the air: his arms keep his balance)
+      if (big) {                                                           // (his own hips and legs, only a little of the curl of a man half his weight)
+        P.hip.set(hx[i] * src, hy[i] * src, hz[i] * src);
+        for (const [nm, q] of P.q) { const own = rot[i].get(nm); if (own && !/Arm|Hand|Shoulder/.test(nm)) q.slerp(own, /Spine|Neck|Head/.test(nm) ? 0.75 : 1); }
+      } else if (u < 0) P.hip.y += -u * 1.7 * src;
+      falling(P, 1 - ss(-0.20, 0.0, tt[i] - S.e.land));
+      mix(F, i, P, w);
+    }
+    if (S.fall && !big) marks = [['fL', S.e.land, 99, 0.09, 0, 0.13], ['fR', S.e.land + 0.05, 99, -0.03, 0, -0.1]];
+    // (the heavy one's free arm, out for his balance: no higher than his shoulder, or its forearm hooks over his head)
+    if (big && S.y === 'over') for (let i = 0; i < n; i++) low(rot[i], V3().set(hx[i], hy[i], hz[i]).multiplyScalar(src));
     // the root
     const e = {}; for (const [k, v] of Object.entries(S.e)) if (v !== undefined) e[k] = r3(Math.max(0, Math.min(b, v) - a));
     const at = (i) => a + i * dt, touch = (t) => { const i = Math.max(0, Math.min(n - 1, Math.round((t - a) / dt))); return hy[i]; };
     let rz = Array.from(gauss(hz, 0.10 / dt)), ry;
-    if (S.loop) { rz = rz.map(() => hz.reduce((x, y) => x + y) / n); ry = hy.map((_, i) => hy[0] - stand + S.loop.gain * i / (n - 1)); }
-    else if (S.y === 'flat') ry = hy.map(() => 0);
+    if (S.y === 'flat') ry = hy.map(() => 0);
     else if (S.y === 'over') ry = Array.from(gauss(hy.map((y) => Math.max(0, y - stand)), 0.05 / dt)).map((y) => Math.max(0, y));
     else if (S.y === 'up') {
       ry = Array.from(gauss(hy.map((y) => Math.max(0, y - stand)), 0.05 / dt));
-      const L = cycle(c), w = L.a - 0.35, hyL = hy[n - 1], v = L.gain / L.T;                      // (into the cycle's even climb)
-      ry = ry.map((y, i) => { const k = ss(w, L.a, at(i)); return Math.max(0, y * (1 - k) + (hyL - stand - v * (L.a - at(i))) * k); });
-      const zL = P[(c.at + Math.round(L.a * 30)) * 3 + 2]; let mz = 0, q = 0; for (let t = L.a; t <= L.a + L.T; t += 1 / 30) { mz += P[(c.at + Math.round(t * 30)) * 3 + 2]; q++; } mz /= q; void zL;
-      rz = rz.map((z, i) => { const k = ss(w, L.a, at(i)); return z * (1 - k) + mz * k; });
+      // into the cycle: its root's even climb, the right hand on the hold it has just taken, and his body turning into the cycle's
+      const w = S.e.wall - 0.04, R = end(rot[n - 1], va.set(hx[n - 1], hy[n - 1], hz[n - 1]).multiplyScalar(src).clone(), 'RightHand').y / src, F = climb.rot[0], H0 = climb.hip[0].clone().divideScalar(src);
+      const y1 = R - end(F, climb.hip[0].clone(), 'RightHand').y / src, v = climb.gain / climb.T / src, z1 = -climb.out / src;
+      for (let i = 0; i < n; i++) {
+        const k = ss(w, b, at(i)), g = y1 - v * (b - at(i)); if (k <= 0) continue;
+        ry[i] = Math.max(0, ry[i] * (1 - k) + g * k); rz[i] = rz[i] * (1 - k) + z1 * k;
+        hx[i] = hx[i] * (1 - k) + H0.x * k; hy[i] = hy[i] * (1 - k) + (g + H0.y) * k; hz[i] = hz[i] * (1 - k) + (z1 + H0.z) * k;
+        for (const [nm] of keep) if (F.has(nm)) { const q = F.get(nm).clone(), p = rot[i].get(nm); if (q.dot(p) < 0) q.set(-q.x, -q.y, -q.z, -q.w); p.slerp(q, k); }
+      }
     } else if (S.y === 'onto') ry = Array.from(gauss(hy.map((y, i) => { const k = ss(S.top - 0.1, S.top + 0.35, at(i)), v = Math.min(h, Math.max(0, y - stand)); return v + (h - v) * k; }), 0.04 / dt));
     else if (S.y === 'down') ry = Array.from(gauss(hy.map((y, i) => { const v = Math.min(h, y - stand), k = ss(S.e.hands - 0.1, S.e.hands + 0.25, at(i)), q = ss(S.e.release, S.e.land, at(i)); return Math.max(0, h + (v - h) * k) * (1 - q) + Math.max(0, v) * q * (at(i) < S.e.land ? 1 : 0); }), 0.03 / dt));
     else {                                                                 // (in the air: the hips' height eased to what it is as he touches down)
@@ -205,15 +388,21 @@ async function build(id) {
       for (let i = 0; i < n; i++) { const q = rot[i].get(nm); if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); v.set([q.x, q.y, q.z, q.w], i * 4); prev = q; }
       put(nm, 'rotation', v, 'VEC4');
     }
-    const M = { mode: S.loop ? 'loop' : 'once', duration: r4(b - a), events: e, rootCurve: { t: hy.map((_, i) => r3(i * dt)), p: hy.flatMap((_, i) => [0, r4(ry[i] * src), r4(rz[i] * src)]) } };
-    M.contacts = c.contacts.filter((k) => k.t1 > a + 0.01 && k.t0 < b - 0.01).map((k) => [k.limb, r3(Math.max(0, k.t0 - a)), r3(Math.min(b, k.t1) - a), ...k.at.map((v) => r4(v * src))]);
+    const M = { mode: 'once', duration: r4(b - a), events: e, rootCurve: { t: hy.map((_, i) => r3(i * dt)), p: hy.flatMap((_, i) => [0, r4(ry[i] * src), r4(rz[i] * src)]) } };
+    M.contacts = marks.filter((k) => k[2] > a + 0.01 && k[1] < b - 0.01).map((k) => [k[0], r3(Math.max(0, k[1] - a)), r3(Math.min(b, k[2]) - a), ...k.slice(3).map((v) => r4(v * src))]);
     if (yaw) M.yaw = yaw.map(r3);
     if (box) M.box = [r4(box.z[0] * src), r4(box.z[1] * src), r4(h * src)];
-    if (/over|onto|up|flat/.test(S.y) && !S.loop) M.steps = steps;
-    if (S.loop) M.gain = r4(S.loop.gain * src);
+    if (/over|onto|up|flat/.test(S.y) ) M.steps = steps;
     if (/up|onto|down/.test(S.y)) { M.ledge = r4(h * src); M.wall = 0; }                // (where the edge and the wall stand in the clip)
     meta.clips[name] = M;
     if (name === 'PK_Ledge') hanging(M, rot, hip, hy.map((_, i) => [ry[i] * src, rz[i] * src]), dt);
+  }
+  {                                                                        // the cycle itself
+    const { n, T } = climb, anim = doc.createAnimation('PK_Climb'), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);
+    const put = (k, path, arr, type) => { const s = doc.createAnimationSampler().setInput(times).setOutput(doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer)).setInterpolation('LINEAR'); anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node(k)).setTargetPath(path).setSampler(s)); };
+    put('Hips', 'translation', new Float32Array(climb.hip.flatMap((p) => p.toArray())), 'VEC3');
+    for (const [nm] of keep) if (climb.rot[0].has(nm)) { let prev = null; put(nm, 'rotation', new Float32Array(climb.rot.flatMap((m) => { const q = m.get(nm).clone(); if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); prev = q; return q.toArray(); })), 'VEC4'); }
+    meta.clips.PK_Climb = { mode: 'loop', src: 'Climbing Up Wall', duration: r4(T), events: {}, rootCurve: { t: [0, r4(T)], p: [0, 0, r4(-climb.out), 0, r4(climb.gain), r4(-climb.out)] }, contacts: climb.contacts, gain: r4(climb.gain), ledge: 0, wall: 0 };
   }
   root.setExtras({ ...root.getExtras(), traversal: meta });
   for (const n of [...nodes.values()]) if (!n.getParentNode() && !scene.listChildren().includes(n)) scene.addChild(n);

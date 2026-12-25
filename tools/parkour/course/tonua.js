@@ -6,11 +6,11 @@ import { CONFIG } from '../../../src/js/config.js';
 import { ClipFighter } from '../../../src/js/clipFighter.js';
 
 const T = CONFIG.traversal.characters;
-T.tonua = { ...T.toaku, walk: [0.8, 2], run: 4.6, sprint: 7.6, accel: 14, decel: 18, turn: 14, turnSprint: 6, runClipSpeed: 4.6, jump: 'clip', jumpVel: 7.6, jumpStart: 0.14,
-  airAccel: 5, climb: 1.9, shimmy: 0.6, vaultMax: 0.75, vaultDepth: 2.9, landRecovery: 0.7 };
+T.tonua = { ...T.toaku, walk: [0.8, 2], run: 4.6, sprint: 7.6, accel: 14, decel: 18, turn: 14, turnSprint: 6, runClipSpeed: 3, jump: 'clip', jumpVel: 7.6, jumpStart: 0.14,
+  airAccel: 5, climb: 1.9, shimmy: 0.6, vaultMax: 0.75, vaultRate: [0.8, 1.08], vaultDepth: 2.9, landRecovery: 0.7 };
 /** A light body: quick off the ground, long jumps for his size. */
 const NONE = { poses: {}, loops: {}, breathLoops: {}, bonePoses: {}, recentre: {}, rootMotion: [], rootMotionCentred: [], groundAnchor: [], weapons: undefined, material: undefined };
-export const tonuaConfig = { ...CONFIG.toaku, ...NONE, id: 'tonua', height: 1.74, radius: 0.42, sourceHeight: 1.74 * 7 / 4,
+export const tonuaConfig = { ...CONFIG.toaku, ...NONE, id: 'tonua', height: 1.74, radius: 0.42, sourceHeight: 1.75,
   clips: { Stand: 'Stand', Run: 'Run' }, gaits: ['Run'], idle: { clip: 'Stand', from: 0, to: 2, speed: 1 } };
 export class DemoTonua extends ClipFighter {
   constructor(cfg, inst) { super(cfg, inst, 'tonua', ['Idle', 'Run']); }

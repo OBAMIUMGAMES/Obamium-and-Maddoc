@@ -58,6 +58,15 @@ Measured after: never further from the socket than the model itself has it (0.05
 
     node tools/characters/horns.mjs <dreadnought.glb> <out.glb>
 
+### Dreadnought's shoulders and back: `seams.mjs`
+
+His skin is cut into rigid parts, one bone each, so his back opened when he leaned and his arms came loose at the shoulder
+when he lifted them. `seams.mjs` lets the parts that meet along the spine and the shoulders share their seam, and puts a
+short ribbed sleeve in each shoulder where the model has nothing (180 triangles a side, hidden while the arm hangs). Hands,
+knees, head and horns stay rigid. Run it once, after `horns.mjs`:
+
+    node tools/characters/seams.mjs <dreadnought.glb> <out.glb>
+
 ### Toaku's fingers: `fingers.mjs`
 
 `rig_toaku.py` leaves both hands whole on the wrist bone. `fingers.mjs` puts the finger bones into his three fingers and

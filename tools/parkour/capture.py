@@ -78,7 +78,7 @@ class Take:
         else:
             self.G, self.P = _clip(f'{HOME}/pk/{name}.glb')
             t = f'{HOME}/pk/{name}_terrain.glb'
-            self.place(_terrain(t) if os.path.exists(t) else None)
+            self.place(_terrain(t) if os.path.exists(t) else None); self.knees()
         self.feet = {q: self.stands(w) for q, w in (('L', 'left_foot'), ('R', 'right_foot'))}
         self.ankle = float(np.percentile(self.P[:, [11, 14], 1], 8))
         self.hands = {'L': self.touch('left_hand'), 'R': self.touch('right_hand')} if self.h else {'L': [], 'R': []}
@@ -136,6 +136,29 @@ class Take:
             x = np.median(self.P[max(0, k - 20):k + 20, 0, 0]); t = t[abs(t[:, 0] - x) < 0.5] if (abs(t[:, 0] - x) < 0.5).any() else t
             self.P[..., 2] -= t[:, 2].min(); self.d = float(np.ptp(t[:, 2])); self.k = k
             self.P[..., 0] -= x
+
+    def knees(self):
+        """These recordings know where a leg is, not how it is turned about itself, and have no ankle at all. A knee is a hinge: the way it
+        bends says where the shin and the foot face (nearly straight, the leg faces as his hips do). A foot under weight lies flat as
+        far as an ankle lets it, a free one hangs a little."""
+        from scipy.ndimage import gaussian_filter1d as even
+        n1 = lambda v: v / np.maximum(1e-9, np.linalg.norm(v, axis=-1, keepdims=True))                    # noqa: E731
+        ease = lambda a, b, v: (lambda k: k * k * (3 - 2 * k))(np.clip((v - a) / (b - a), 0, 1))          # noqa: E731
+        side = self.G[:, 0, :, 0]
+        for q in ('left_', 'right_'):
+            T, S, F = AT[q + 'thigh'], AT[q + 'shin'], AT[q + 'foot']
+            u, v = n1(self.P[:, S] - self.P[:, T]), n1(self.P[:, F] - self.P[:, S]); c = np.cross(u, v); s = np.linalg.norm(c, axis=1)
+            c = np.where(((c * side).sum(1) < -0.2 * s)[:, None], 0, c)                                    # (no knee bends the other way)
+            w = ease(0.12, 0.55, s)[:, None]; m = n1(u + v); own = n1(side - m * (side * m).sum(1, keepdims=True))
+            h = n1(even(n1(c) * w + own * (1 - w), 2.5, axis=0))
+            def frame(d):
+                y = -d; x = n1(h - y * (h * y).sum(1, keepdims=True)); return np.stack([x, y, np.cross(x, y)], 2)
+            K = frame(v); self.G[:, T], self.G[:, S] = frame(u), K
+            # the ankle: how far the shin leans over the way the foot points
+            lean = np.degrees(np.arctan2(-K[:, 1, 2], K[:, 1, 1])); y = self.P[:, F, 1]; z = self.P[:, F, 2]
+            on = (self.h > 0) & (z > -0.15) & (z < self.d + 0.15) & (y > self.h - 0.08); near = 1 - ease(0.13, 0.26, y - np.where(on, self.h, 0))
+            a = -np.clip(lean, -14, 24) * near + 14 * (1 - near); a = even(a, 2.0)
+            self.G[:, F] = K @ Rot.from_euler('x', a[:, None], degrees=True).as_matrix().reshape(-1, 3, 3)
 
     def runs(self, on, least=3):
         out, a = [], None

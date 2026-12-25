@@ -126,6 +126,7 @@ export class Traverser {
     this.ct = 0;
     this.speed = 0;
     this.stride = 0;
+    this.push = 0;          // how hard he is picking up speed (0..1): his lean into it
     this.sprint = false;
     this.stickOff = 0;
     this.jumpBuf = 0; this.climbBuf = 0; this.vaultBuf = 0; this.coyote = 0;
@@ -687,9 +688,11 @@ function stepGround(tr, dt, ctl, world) {
     if (tr.vaultBuf > 0 && startVault(tr, world)) return;
     if (tr.jumpBuf > 0) { tr.startJump(world); return; }
   }
-  const wish = tr.wishSpeed(ctl);
+  const wish = tr.wishSpeed(ctl), v0 = tr.speed;
   if (ctl.mag >= C.stick.dead) tr.turn(ctl.wishYaw, dt);
   tr.speed = approach(tr.speed, wish, (wish > tr.speed ? P.accel : P.decel) * dt);
+  // (his weight goes ahead of him as he picks up speed)
+  if (dt > 0) tr.push += ((tr.speed > v0 ? (tr.speed - v0) / dt / P.accel : 0) - tr.push) * Math.min(1, dt * 7);
   f.vel.x = Math.sin(f.facing) * tr.speed;
   f.vel.z = Math.cos(f.facing) * tr.speed;
   const px = f.pos.x, pz = f.pos.z;
@@ -732,7 +735,7 @@ function poseGround(tr, T, A) {
   A[tr.walkClip].timeScale = clamp(v / tr.walkSpeed, 0.25, 1.6);
   A.Run.timeScale = Math.max(P.runMinRate, (v / P.runClipSpeed) * P.runOverspeed);
   if (A.TR_Sprint) A.TR_Sprint.timeScale = clamp(v / M.sprint, 0.5, 1.5);
-  f.pitch = 0.07 * move * run * spr;
+  f.pitch = 0.07 * move * run * spr + tr.cfg.lean * tr.push;
   let rate = 10;
   // a running leap's own landing: its run-out laid over the stride
   const Lp = tr.C.TR_Leap;

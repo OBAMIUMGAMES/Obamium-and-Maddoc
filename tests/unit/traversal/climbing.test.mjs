@@ -169,9 +169,9 @@ test('JUMP on a wall or a ledge dives off it, away from it, headlong into the ro
     assert.ok(rolled, `${kind}: down in the roll`);
     assert.ok(f.pos.z > z0 + 3 && f.pos.y === 10, `${kind}: ${(f.pos.z - z0).toFixed(1)} m out from it`);
     assert.ok(Math.abs(Math.sin(f.facing)) < 0.1 && Math.cos(f.facing) > 0.9, `${kind}: facing the way he went`);
-    // a wall 3 m behind him
+    // a wall 2 m behind him
     const b = course(16);
-    b.g.addObstacle({ shape: 'box', x: 0, z: 7.5 + CONFIG[kind].radius, hx: 6, hz: 1, yaw: 0, y0: 9, y1: 30, top: 30 });
+    b.g.addObstacle({ shape: 'box', x: 0, z: 6.5 + CONFIG[kind].radius, hx: 6, hz: 1, yaw: 0, y0: 9, y1: 30, top: 30 });
     const w = bench(kind, b.g, { x: 0, z: 2.5 + CONFIG[kind].radius + 0.4, facing: NORTH }, { routes: b.routes });
     run(w.tr, w.world, 0.2);
     run(w.tr, w.world, 4, 1, NORTH, { climb: true }, () => w.tr.mode === 'climb' && !w.tr.on && w.f.pos.y > 12);
