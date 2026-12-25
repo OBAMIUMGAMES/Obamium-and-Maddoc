@@ -1,0 +1,48 @@
+:root{color-scheme:dark;--deep:#15302f;--mid:#1f4543;--line:#3b6461;--ink:#f3f7f4;--soft:#b9d0cb;--hot:#ff7a59;--hotink:#2a0c03}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:290px minmax(0,1fr);background:var(--deep);color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;overflow:hidden}
+aside{display:flex;flex-direction:column;gap:14px;padding:20px 16px;overflow-y:auto}
+h1{font:700 34px/1.05 "Saira Condensed",Saira,system-ui,sans-serif;margin:0}
+main{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%}
+button{font:inherit;color:var(--ink);background:var(--mid);border:0;border-radius:6px;min-height:44px;padding:6px 12px;cursor:pointer;text-align:start}
+button:hover{background:var(--line)}
+button[aria-pressed=true]{background:var(--hot);color:var(--hotink);font-weight:600}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#who{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#who button small{display:block;font-size:13px;line-height:1.2;opacity:.85}
+#who button:last-child{grid-column:1/-1}
+#moves{display:grid;gap:4px}
+#moves button{background:none;min-height:40px;padding:4px 12px}
+#moves button:hover{background:var(--mid)}
+#moves button[aria-pressed=true]{background:var(--hot)}
+#stage{position:relative;overflow:hidden;background:#b8cfd2}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;left:0;top:0;background:#15302fe0;padding:2px 9px;border-radius:5px;font-size:14px;white-space:nowrap;will-change:transform}
+#wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:#b8cfd2;color:#15302f;font-weight:600}
+#wait p{margin:0}progress{width:220px;accent-color:#d6492a}
+#wait[hidden]{display:none}
+#cams{position:absolute;z-index:2;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#cams button{background:#15302fd9;padding:6px 11px}#cams button[aria-pressed=true]{background:var(--hot)}
+#deck{padding:12px 20px 16px;display:grid;gap:10px}
+#variants,#speeds{display:flex;gap:6px;flex-wrap:wrap}
+#line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center}
+#play{height:48px;display:grid;place-items:center;padding:0;background:var(--ink)}#play svg{width:22px;height:22px;fill:#15302f}
+#track{position:relative;height:44px}
+#scrub{position:absolute;inset:0;width:100%;margin:0;height:44px;background:none;accent-color:var(--hot);cursor:pointer}
+#ticks i{position:absolute;top:2px;width:2px;height:10px;background:var(--soft)}
+#note{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(0,2.4fr) minmax(170px,1fr);gap:20px;min-height:72px}
+#note p{margin:0}#phase{font:700 24px/1.1 "Saira Condensed",Saira,sans-serif;color:var(--hot)}#phase::first-letter{text-transform:uppercase}
+#how{max-width:75ch}#size{color:var(--soft);font-size:15px}
+@media(max-width:860px){
+ body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ aside{padding:10px 12px 8px;gap:8px;overflow:visible}h1{display:none}
+ #who,#moves,#variants{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ #who button,#moves button,#variants button{flex:none;min-height:44px}#moves button{background:var(--mid)}
+ #who button small{display:none}
+ main{height:auto}#deck{padding:8px 12px 12px;gap:8px}
+ #line{gap:8px}#speeds{flex-wrap:nowrap;gap:4px}#speeds button{padding:6px 8px}
+ #note{grid-template-columns:minmax(0,1fr);gap:3px;min-height:128px;font-size:15px;line-height:1.35}#phase{font-size:20px}
+ #tags span{font-size:13px;padding:1px 6px}#cams{left:12px}#cams button{font-size:14px;padding:4px 9px}
+}
