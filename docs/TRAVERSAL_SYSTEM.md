@@ -66,7 +66,9 @@ Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md
    |---|---|---|
    | hurdle | `PK_Hurdle` | low and thin: no hand |
    | speed | `PK_Speed` | a fence, a low wall: one hand (Dreadnought steps over instead) |
-   | step | `PK_Step` | low and a stride deep |
+   | step | `PK_Step` | low and a stride deep; a low natural rock (to half his height, `vault.rock`): a foot on its crown in stride |
+   | up | `PK_Step` | a low rock or block too deep to pass (`vault.up`): a running step up onto it, on from there |
+   | scale | `PK_Step` | a taller rock whose side slopes (`vault.scale`): one foot on its side, the next on its crown. Tonua's own rule: he vaults rocks |
    | long, longer | `PK_Long`, `PK_Longer` | wide: both hands, legs through |
    | dash into a slide | `PK_Dash` | the same at a sprint, with room beyond |
    | mantle | `PK_Mantle` | to his chest, or too deep to pass |
@@ -85,7 +87,21 @@ Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md
    never put there in one frame. A pull-up ends shorter or farther in (`END_BY`) where its own end is a hollow or a wall.
    Held under a lip that is no place to stand, he goes along it until he has risen clear of it for a moment (`wayRound`).
 
-**The course** (`tools/parkour/course/`): 28 lanes of fences, walls, blocks, boulders, logs, cliffs, ledges, drops and a
+7. **All of a hand, all of a foot** (`parkour.js` `Limbs.clear`, 0.62.2). The points of each drawn hand and foot that stand out
+   farthest are measured once per fighter; whichever is in the stone brings the hand or foot back out of it, up or toward
+   him. On a pull-up a foot comes back out of the face, never up through it. `climbOff`: m a body with thick hands keeps
+   farther off a face (Tonua).
+8. **Off a rock's back** (`traverser.js` `overCrown`, `hopDown`; `hop`): a stride and a hop to the ground, no slide.
+
+**A nearby platform** (0.62.2; `climbing.js` `airAim`, `edgeGrabPlan`; `aim` in the config). In the air with the stick
+held toward a ledge, he looks along his flight for the first top that his feet or his hands can still make. If a little more
+speed is all it takes he gets it (`push`: at most 1.6x his own, never over his sprint). Within reach he catches the edge by
+himself where his feet fall short, on rocks, decks and walls whether registered or not; a CLIMB pressed on the way is kept
+(`keep`). Let go of the stick and he just falls. A JUMP at a run that a platform ahead is in reach of is a jump, not a dive.
+How far each gets, over a gap in shares of his height, platforms level: walking off 1.0 (Dreadnought 0.6), running off 1.4
+(1.0), a running jump 2.2 (1.8).
+
+**The course** (`tools/parkour/course/`): 31 lanes of fences, walls, blocks, boulders, logs, cliffs, ledges, drops and a
 beam, on the game's own controller. `build.mjs <out> [tonua dir]` makes a page to watch or play; `shots.cjs` films every
 lane (`--sides`: from the front, both sides, the back and above, with the obstacle drawn thin; look at a changed clip this way); `tests/unit/traversal/course.test.mjs` runs them all for every fighter and fails on a jolt or a stop. Tonua runs it
 too (`tonua_base.mjs`), though he is not a playable fighter.
@@ -412,7 +428,7 @@ counts.
 | **JUMP** | Always. While hanging it lets go (drop). While sliding it jumps out of the slide. |
 | **SPRINT** | It toggles. It is lit while on, and dimmed in modes where it cannot be switched (hanging, climbing, swimming). |
 | **CLIMB**, on the ground | One of these:<br>• a registered face is within 1.1 m in front, faced within 1.0 rad, and its ledge is above him;<br>• a registered ledge is within Jump To Hang reach (0.72–1.3× his catch height);<br>• a ledge's top under his feet can be lowered onto;<br>• a registered ladder's foot or top is within 1.4 m, faced within 1.1 rad (at the foot: in front of it, or under a leaning ladder up to its wall). |
-| **CLIMB**, in the air | A registered ledge is within the grab window, and he is not still rising faster than 3 m/s. |
+| **CLIMB**, in the air | A ledge or a platform's edge is within the grab window, and he is not still rising faster than 3 m/s; or he is flying for one his hands will make (caught without the button too, see [Parkour](#parkour-one-clip-any-obstacle)). |
 | **CLIMB**, hanging | There is room to pull up: 0.85 H of headroom and 1 m of standable ground beyond the ledge, no obstacle within 0.5× his radius there, and nothing within his full radius where the pull-up leaves him. |
 | **CLIMB**, swimming | A way out is within 1.4 m ahead and within 0.5 H over the surface: a pad, a bank, a registered ledge, with the hanging row's room on top. Straight ahead first; if that place is blocked, the nearest place 0.5× or 1× his radius to either side along the edge. |
 | **VAULT** | All of these:<br>• something higher than a step is within 2.6 m ahead (further the faster he runs), a little to either side at most;<br>• he can pass it (`vaultMax` H high, `vaultDepth` deep) or stand on it (`mantleMax` H);<br>• there is room over it, and safe ground beyond;<br>• he faces it within 0.7 rad;<br>• no enemy is within 6 m.<br>Which move: the table under [Parkour](#parkour-one-clip-any-obstacle). At a run with nothing ahead: the ground slide. A press a little early is kept for 0.3 s. |

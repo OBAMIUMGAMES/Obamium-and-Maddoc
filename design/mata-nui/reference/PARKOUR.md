@@ -66,6 +66,10 @@ Heights and depths in shares of the fighter's height; first line that fits wins.
 | up to 1.65 (Dreadnought 1.35) | any | jump, ledge catch, pull-up |
 | higher | any | wall climb, ending in the ledge catch as soon as the edge is in reach |
 
+Rocks (0.62.2) are stepped over and up, not vaulted or pulled up on: a rough, sloping side gives a foot a hold and the hands
+none. To half his height and 1.15 deep: a running step over. Too deep: a step up. To 0.98 with a sloping side: a foot on the side,
+the next on the crown. Upright: the mantle. Tonua keeps his vaults over rocks.
+
 ## Falling (0.62.1)
 
 The falls taken from the animation pack read as frozen and twisted, and swapped pose twice on the way down. The new ones are

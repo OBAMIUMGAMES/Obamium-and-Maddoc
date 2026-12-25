@@ -65,7 +65,10 @@ export const LANES = [
   { id: 'fall', title: 'Off a 45 m cliff: a long fall', from: 45, put: [{ box: [12, 45, 12], at: -9 }], start: -4, run: [go(0.45, (s) => s.been('air') && s.f.onGround), go(0, grounded, { time: 4 }), go(0, null, { time: 1.6 })] },
   { id: 'dive', title: 'Dive off a 5 m ledge', from: 5, put: [{ box: [12, 5, 14], at: -11 }], start: -8, run: [go(1, (s) => s.at > s.edge(3) - 0.9, { sprint: true }), go(1, (s) => s.been('air') && grounded(s), { press: 'jump' }), go(1, null, { time: 0.8 })] },
   { id: 'walldive', title: 'Dive off a wall', put: [{ box: [12, 12, 6], at: 9 }], run: [go(1, (s) => s.tr.avail.climb), go(1, (s) => s.tr.mode === 'climb' && !s.tr.on && s.f.pos.y > 1.1 * s.H, { press: 'climb', time: 8 }), go(0, null, { time: 0.4 }), go(0, (s) => s.been('air') && grounded(s), { press: 'jump' }), go(0, null, { time: 1 })] },
-  { id: 'aircatch', title: 'A ledge caught out of a fall', from: 9, put: [{ box: [12, 9, 8], at: -5 }, { box: [12, 5, 6], at: 7.5 }], start: -3, run: [go(1, (s) => s.f.pos.z < -4.0), go(1, (s) => s.tr.avail.climb, { time: 3 }), go(1, (s) => grounded(s) && s.f.pos.y > 2.2 && s.f.pos.z < -7, { press: 'climb', time: 6 }), go(0, null, { time: 0.8 })] },
+  { id: 'aircatch', title: 'A ledge caught out of a fall', from: 9, put: [{ box: [12, 9, 8], at: -5 }, { box: [12, 5, 6], at: 7.5 }], start: -3, near: 3, run: [go(1, (s) => s.been('air') && grounded(s), { time: 6 }), go(1, null, { time: 0.4 }), go(0, null, { time: 0.6 })] },
+  { id: 'platforms', title: 'Jump to nearby platforms, each higher', from: 4, put: [{ box: [12, 4, 8], at: -5 }, { box: [12, 5.8, 8], at: 8.5 }, { box: [12, 7.6, 8], at: 22 }, { box: [12, 4, 8], at: 34.5 }], start: -3, near: 3,
+    run: [go(1, (s) => s.brink()), go(1, (s) => !s.brink() && grounded(s) && s.up(1), { press: 'jump', time: 5 }), go(1, (s) => s.brink()), go(1, (s) => !s.brink() && grounded(s) && s.up(2), { press: 'jump', time: 5 }), go(1, (s) => s.brink()), go(1, (s) => s.tr.mode === 'air'), go(1, grounded, { time: 5 }), go(1, null, { time: 0.4 }), go(0, null, { time: 0.6 })] },
+  { id: 'platwalk', title: 'Walk off toward a nearby platform', from: 4, put: [{ box: [12, 4, 8], at: -5 }, { box: [12, 4, 8], at: 5.2 }], start: -3, near: 3, run: [go(0.45, (s) => s.been('air') && grounded(s), { time: 8 }), go(1, null, { time: 0.4 }), go(0, null, { time: 0.6 })] },
   { id: 'slide', title: 'Ground slide', put: [], run: [go(1, past(10), { sprint: true }), go(1, (s) => s.been('slide') && grounded(s), { press: 'vault' }), go(1, null, { time: 0.6 })] },
   { id: 'under', title: 'Slide under a beam', put: [{ beam: [9, 0.52, 1.4], at: 14 }], run: [go(1, (s) => s.at > 14 - 3.2 - s.f.radius, { sprint: true }), go(1, (s) => s.been('slide') && grounded(s), { press: 'vault' }), go(1, null, { time: 0.6 })] },
 ];
@@ -84,7 +87,8 @@ export function buildCourse(kits, H = 3.6, only = null) {
   const ground = new Ground(world, CONFIG.matanui.ground), drawn = [], out = [];
   lanes.forEach((l, i) => {
     const x0 = i * LANE;
-    for (const p of l.put) {
+    for (let p of l.put) {
+      if (l.near && p.at > l.near && k < 1) p = { ...p, at: l.near + (p.at - l.near) * k };   // (a gap is his size too)
       if (p.beam) {
         const [w, at, d] = p.beam, y0 = at * H, h = 1.2, z = -p.at - d / 2;
         ground.addObstacle({ shape: 'box', x: x0, z, hx: w / 2, hz: d / 2, yaw: 0, y0, f0: -1, y1: y0 + h, top: y0 + h });
@@ -110,7 +114,11 @@ export function buildCourse(kits, H = 3.6, only = null) {
 export class Runner {
   constructor(lane, f, tr) {
     this.lane = lane; this.f = f; this.tr = tr; this.i = 0; this.t = 0; this.done = false; this.trail = []; this.pressed = false;
-    this.s = { f, tr, H: f.height, at: 0, been: (m) => this.trail.includes(m), edge: (z) => z + (lane.start || 0) * -1 };
+    this.s = { f, tr, H: f.height, at: 0, been: (m) => this.trail.includes(m), edge: (z) => z + (lane.start || 0) * -1,
+      /** the ground ends within a step ahead of him */
+      brink: () => grounded(this.s) && tr.g.height(f.pos.x, f.pos.z - f.radius * 0.9, f.pos.y + 0.3) < f.pos.y - 0.5,
+      /** he stands `n` platforms higher than he began */
+      up: (n) => f.pos.y > lane.y + (n - 0.5) * (f.height < 2.2 ? 0.9 : 1.8) };
   }
   /** @returns {{moveY:number, sprint?:boolean, climb?:boolean, vault?:boolean, jump?:boolean}|null} null: the run is over */
   step(dt) {

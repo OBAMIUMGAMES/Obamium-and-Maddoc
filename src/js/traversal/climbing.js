@@ -79,14 +79,73 @@ export function startClimb(tr, world) {
   return true;
 }
 
+/**
+ * THE LEDGE HE IS FLYING FOR: the first top ahead with a side to hold that his feet or his hands can still make from
+ * where he is and as fast as he falls - with a little more speed than he has, if that is all it takes. Walked, run or
+ * jumped off one platform to the next, small and heavy bodies alike.
+ * @returns {{v:number, u:number, top:number, feet:boolean}|null} `v` m/s he needs, `u` m to its edge, `feet`: he comes down on it
+ */
+export function airAim(tr, ctl) {
+  const f = tr.f;
+  if (!(ctl.mag >= tr.cfg.stick.dead) || Math.abs(angleDelta(f.facing, ctl.wishYaw)) > tr.cfg.aim.cone) return null;
+  return ledgeFor(tr, f.vel.y, f.vel.x * Math.sin(f.facing) + f.vel.z * Math.cos(f.facing), tr.airTop);
+}
+/** The same for a flight that starts here at `vy` m/s up and `hs` m/s ahead (`own` m/s his own speed: what `push` is of). */
+export function ledgeFor(tr, vy, hs, own) {
+  const A = tr.cfg.aim, f = tr.f, g = tr.g, p = f.pos, H = tr.H, G = tr.world.cfg.arena.gravity;
+  if (!tr.M.hang || !tr.has.has('PK_Ledge')) return null;
+  const fx = Math.sin(f.facing), fz = Math.cos(f.facing), step = 0.12 * H;
+  const apex = p.y + (vy > 0 ? (vy * vy) / (2 * G) : 0), hands = 0.8 * tr.M.reach, most = Math.min(tr.prof.sprint, Math.max(A.push * own, tr.prof.run));
+  // s from now until his feet are at height y on the way down (0: under it already)
+  const down = (y) => { const d = vy * vy + 2 * G * (p.y - y); return d > 0 ? Math.max(0, (vy + Math.sqrt(d)) / G) : 0; };
+  let last = g.height(p.x, p.z, p.y + 0.1);
+  for (let u = step; u <= Math.min(A.look * H, A.most); u += step) {
+    const h = g.height(p.x + fx * u, p.z + fz * u, apex + hands + 0.3);
+    if (h - last >= A.rise * H && h <= apex + hands) {
+      const d = Math.max(0, u - step / 2 - tr.R), tf = down(h), th = down(h - hands), on = d + tr.R * 1.4;
+      if (h <= apex && on / Math.max(tf, 1e-3) <= Math.min(most, 1.12 * Math.max(hs, tr.prof.walk[1]))) return { v: on / tf, u: d, top: h, feet: true };
+      const v = d / Math.max(th, 1e-3);
+      return v <= most ? { v, u: d, top: h, feet: false } : null;
+    }
+    last = h;
+  }
+  return null;
+}
+
 /** A ledge the hands could catch in the air now (CLIMB while jumping or falling past it): from his chest to his reach. */
 export function airGrabPlan(tr) {
   const R = tr.routes;
   if (!tr.M.hang || !tr.has.has('PK_Ledge')) return null;
   const f = tr.f, p = f.pos, C = tr.cfg.climb, M = tr.M;
   if (f.vel.y > C.grabRise) return null;
-  const lg = R ? R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + 0.3, C.face, tr.grip - C.grabWindow, M.reach + C.grabWindow, C.shimmyEnd, M.reach) : null;
-  return lg || surfaceGrabPlan(tr);
+  const lg = R ? R.ledgeAhead(p.x, p.z, p.y, f.facing, tr.R, C.reach + 0.3, C.face, tr.aim ? tr.cfg.aim.low * tr.H : tr.grip - C.grabWindow, M.reach + C.grabWindow, C.shimmyEnd, M.reach) : null;
+  return lg || surfaceGrabPlan(tr) || (tr.aim && !tr.aim.feet ? edgeGrabPlan(tr) : null);
+}
+
+/**
+ * The edge of a platform nobody registered as a ledge - a deck, a floor, a wall's top - that he is flying for, in his
+ * hands' reach now: where it begins, along its side as it stands, if he can stand on it.
+ */
+function edgeGrabPlan(tr) {
+  const f = tr.f, g = tr.g, p = f.pos, C = tr.cfg.climb, top = tr.aim.top, over = top - p.y;
+  if (over < tr.cfg.aim.low * tr.H || over > tr.M.reach + C.grabWindow) return null;
+  const far = tr.R + C.reach + 0.3, on = (x, z) => Math.abs(g.height(x, z, top + 0.3) - top) < 0.25;
+  // where the top begins, ahead of (x, z)
+  const edge = (x, z, dx, dz) => {
+    let a = -0.2, b = -1;
+    for (let u = 0; u <= far + 0.6; u += 0.2) { if (on(x + dx * u, z + dz * u)) { b = u; break; } a = u; }
+    if (b < 0) return NaN;
+    for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (on(x + dx * m, z + dz * m)) b = m; else a = m; }
+    return b;
+  };
+  const fx = Math.sin(f.facing), fz = Math.cos(f.facing), w = 0.25 * tr.H, l = edge(p.x + fz * w, p.z - fx * w, fx, fz), r = edge(p.x - fz * w, p.z + fx * w, fx, fz);
+  if (!(l === l && r === r)) return null;
+  const turn = -Math.atan2(l - r, 2 * w), yaw = f.facing + turn;
+  if (Math.abs(turn) > C.face) return null;
+  const u = edge(p.x, p.z, Math.sin(yaw), Math.cos(yaw));
+  if (!(u <= far)) return null;
+  const L = lipLedge(p.x + Math.sin(yaw) * u, p.z + Math.cos(yaw) * u, yaw, top, w, w);
+  return topOk(tr, L, w) ? { ledge: L, s: w, d: u } : null;
 }
 
 /** CLIMB in the air: catch the ledge, the body eased in under it (no snap); or a natural surface's face, held where he is. */
@@ -451,9 +510,9 @@ function layLedge(tr, L, s, t0, pitch = 0) {
   // (up a leaning face the edge is still well ahead of his feet: he comes up to it over as much of the clip as that takes)
   else {
     pointOn(L, s, -rootAt(m, t0, _b).z * sc, _q);
-    const need = Math.max(C.grabBlend + 0.08, Math.hypot(f.pos.x - _q.x, f.pos.z - _q.z) / C.pullIn), w = Math.min(need, Math.max(E.go - 0.3 - t0, C.grabBlend + 0.08));
+    const need = Math.max(C.grabBlend + 0.08, Math.hypot(f.pos.x - _q.x, f.pos.z - _q.z) / C.pullIn), w = Math.min(need, Math.max(E.go - 0.3 - t0, C.grabBlend + 0.08), E.go - 0.04 - t0);   // (caught late, his feet nearly up: on the top before he walks on)
     P.key(t0 + w, 0, 0, 0);
-    P.slow = Math.max(0.45, w / need); P.slowTo = t0 + w;                     // (... and slower where there is not enough of it)
+    P.slow = Math.max(0.35, w / need); P.slowTo = t0 + w;                     // (... and slower where there is not enough of it)
   }
   // where he ends: clear of what stands there (endRoom), his feet on a natural top's own ground
   if (ground) P.key(Math.max(E.foot, t0 + 0.4), 0, dh, 0);
@@ -473,6 +532,7 @@ function layLedge(tr, L, s, t0, pitch = 0) {
   P.key(E.go, sx, oy(go), sz); P.key(m.duration, sx, oy(-end), sz);
   P.floor = ground ? f.pos.y : -Infinity;
   P.pitch = pitch;
+  P.face = true;                                                            // (a foot in it comes back out of it, not up through it)
   // his hands on the edge, his feet on the top beyond it
   P.plant(g, 0.2 * tr.H, (c) => (c[4] > m.ledge - 0.05 && c[2] > t0 ? { x: c[3] * sc, y: L.y - P.y, z: Math.max(0.03, c[5] * sc) } : null), t0);
   tr.placed = P; tr.ct = P.t = t0;
@@ -489,7 +549,7 @@ export function startPull(tr, L, s, world, pitch = 0, t0 = -1) {
   if (t0 < 0) {
     const y = m.ledge - (L.y - f.pos.y) / tr.s;                                // (his root's height in the clip's frame)
     t0 = E.catch;
-    if (y > rootAt(m, E.pull, _a).y) for (t0 = E.pull; t0 < E.foot && rootAt(m, t0, _a).y < y; t0 += 0.02);
+    if (y > rootAt(m, E.pull, _a).y) for (t0 = E.pull; t0 < Math.min(E.foot, E.go - 0.16) && rootAt(m, t0, _a).y < y; t0 += 0.02);
   }
   tr.ledge = L; tr.hs = s;
   f.vel.set(0, 0, 0);
@@ -753,7 +813,7 @@ function surfaceGrabPlan(tr) {
   if (!rd) return null;
   const hTop = rd.top - p.y;
   if (!rd.tall && hTop < M.reach + C.grabWindow) {
-    if (hTop < 0.35 * tr.H) return null;                                     // its top is under his chest: no hold there
+    if (hTop < (tr.aim ? tr.cfg.aim.low : 0.35) * tr.H) return null;         // its top is under his chest: no hold there (unless he flew for it)
     if (rd.uTop - surfaceUAt(rd, rd.top - up + 0.3) > S.plumb * M.hang.out) return null;
     const L = lipOf(tr, p.x, p.z, f.facing, rd);
     if (!topOk(tr, L, L.sAt)) return null;
@@ -775,7 +835,7 @@ function placeOnSurface(tr, x, z, facing, y, dt, out, init = false) {
   const g = tr.g, sf = tr.surf, S = tr.cfg.climb.surface, up = tr.grip, P = _pl;
   const fx = Math.sin(facing), fz = Math.cos(facing), b = sf.beta, cb = Math.cos(b), sb = Math.sin(b);
   const vM = y + 0.5 * up * cb - out * sb, eM = 0.5 * up * sb + out * cb;
-  const uM = surfaceNear(g, x, z, fx, fz, vM, eM, eM + 3);
+  const uM = surfaceNear(g, x, z, fx, fz, vM, eM, eM + (init ? tr.R + tr.cfg.climb.reach + tr.cfg.climb.runUpMax + 0.5 : 3));   // (as far ahead as CLIMB is lit, run at)
   if (!held(uM)) return null;
   const vH = y + up * cb - out * sb, eH = up * sb + out * cb;
   const uH = surfaceNear(g, x, z, fx, fz, vH, eH, eH + 2.5);

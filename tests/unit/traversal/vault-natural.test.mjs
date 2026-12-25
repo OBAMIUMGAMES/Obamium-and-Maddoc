@@ -76,7 +76,7 @@ test('a shelf that does not fall back is pulled up onto, a rock too tall for him
     const shelf = groundOf(() => 10);
     shelf.addMound({ x: 0, z: -7, yaw: 0, s: 1, y: 10, g: moundGrid(box(4, 5, 1.4)) });   // a rock shelf 10 m deep
     const p = vaultProbe(shelf, AT, NORTH, R, H, P, V);
-    assert.ok(p.ok && p.kind === 'mantle' && Math.abs(p.land.y - 11.4) < 0.01, `${kind}: ${p.kind || p.reason}`);
+    assert.ok(p.ok && p.kind === (1.4 <= V.up[1] * H ? 'up' : 'mantle') && Math.abs(p.land.y - 11.4) < 0.01, `${kind}: ${p.kind || p.reason}`);
     assert.equal(vaultProbe(logCourse(P.mantleMax * H + 0.3), AT, NORTH, R, H, P, V).reason, 'tall', kind);
     const g = groundOf(() => 10);
     g.addMound({ x: 0, z: -2.3, yaw: 0, s: 1, y: 10, g: moundGrid(box(0.15, 0.3, 0.5 * H)) });     // (one to his thigh: a hand on it)

@@ -50,7 +50,7 @@ function approachClear(tr, p) {
 
 
 /** Each kind's clip. */
-const CLIP = { hurdle: 'PK_Hurdle', speed: 'PK_Speed', step: 'PK_Step', long: 'PK_Long', longer: 'PK_Longer', dash: 'PK_Dash', mantle: 'PK_Mantle', over: 'PK_Mantle' };
+const CLIP = { hurdle: 'PK_Hurdle', speed: 'PK_Speed', step: 'PK_Step', up: 'PK_Step', scale: 'PK_Step', long: 'PK_Long', longer: 'PK_Longer', dash: 'PK_Dash', mantle: 'PK_Mantle', over: 'PK_Mantle' };
 
 /**
  * What VAULT would go over or onto where he stands: the probe's answer when it is a move of his, else null. The probe
@@ -89,7 +89,7 @@ export function startVault(tr, world) {
   // pressed early, at a run: the vault he is running to, not a slide that ends before it
   if (!p && slideReady(tr) && !(tr.dbg.vault && tr.dbg.vault.near)) { const had = tr.dbg.vault; p = vaultPlan(tr, world, true); if (!p) tr.dbg.vault = had; }
   // (at a run, under what he would have to climb over: a beam, a branch)
-  if (p && (p.kind === 'over' || p.kind === 'mantle') && slideReady(tr) && slidesUnder(tr, p.near)) { tr.vaultBuf = 0; tr.dbg.plan = 'under'; startSlide(tr, world, true); return true; }
+  if (p && (p.kind === 'over' || p.kind === 'mantle' || p.kind === 'up' || p.kind === 'scale') && slideReady(tr) && slidesUnder(tr, p.near)) { tr.vaultBuf = 0; tr.dbg.plan = 'under'; startSlide(tr, world, true); return true; }
   if (!p) {
     tr.dbg.plan = `vault refused: ${tr.dbg.vault ? tr.dbg.vault.reason : 'nothing ahead'}`;
     // (something in the way that he cannot vault: he does not slide into it)
@@ -114,9 +114,9 @@ function startOver(tr, p, world) {
   // (nearer than the clip's own run-in: at once, from where he is in it)
   if (p.near <= -rootAt(m, 0, _a).z * s) begin(tr, world);
 }
-/** CLIMB before something no higher than his chest: up onto what the probe found (`p.kind` mantle), as VAULT would. */
+/** CLIMB before something no higher than his chest: up onto what the probe found (`p.kind` mantle, or up), as VAULT would. */
 export function mantleOnto(tr, p, world) {
-  tr.dbg.plan = 'mantle';
+  tr.dbg.plan = p.kind;
   tr.vaultBuf = 0;
   startOver(tr, p, world);
 }
@@ -129,34 +129,56 @@ function slideRoom(tr, p) {
 /** The clip laid over the obstacle, from where he is now. */
 function begin(tr, world) {
   const f = tr.f, Vt = tr.vault, p = Vt.p, m = tr.C[Vt.clip], E = m.events, s = tr.s, H = tr.H, g = tr.g;
-  const near = (Vt.lx - f.pos.x) * Vt.fx + (Vt.lz - f.pos.z) * Vt.fz, h = p.top - f.pos.y, onto = Vt.kind === 'mantle', over = Vt.kind === 'over';
+  const near = (Vt.lx - f.pos.x) * Vt.fx + (Vt.lz - f.pos.z) * Vt.fz, h = p.top - f.pos.y, onto = Vt.kind === 'mantle', over = Vt.kind === 'over', scale = Vt.kind === 'scale', up = scale || Vt.kind === 'up';
   const P = new Placed(Vt.clip, m, s, { x: Vt.lx, y: f.pos.y, z: Vt.lz, facing: Vt.facing });
   // the box of the clip and the thing itself: near face to near face, its depth to the real one (the edge of a rounded
   // rock counts from where a hand would find it)
   const lip = Math.min(p.edge - p.near, 0.5 * H), dc = m.box[1] * s, hc = m.box[2] * s;
   const depth = p.far - p.near, D = onto || !(depth === depth) ? dc : over ? depth : depth - lip;
-  const before = E.push + (E.hands || E.land ? 0.1 : 0);
-  const t0 = inStep(tr.f.inst, m, timeAtZ(m, -near / s, 0, before), 0.12, 0, before);
+  const before = scale ? E.push - 0.15 : E.push + (E.hands || E.land ? 0.1 : 0), F = scale ? footOn(tr, Vt, m, lip, h) : null;
+  const t0 = inStep(tr.f.inst, m, timeAtZ(m, -(near + (F ? F.dz : 0)) / s, 0, before), 0.12, 0, before);
   P.turn = angleDelta(f.facing, Vt.facing); P.turn0 = t0; P.turn1 = t0 + 0.3;
   P.t0 = t0; P.t = t0;
   P.keyAt(t0, f.pos.x, f.pos.y, f.pos.z);
-  if (t0 < E.push - 0.12) P.key(E.push, 0, 0, 0);
+  if (!scale && t0 < E.push - 0.12) P.key(E.push, 0, 0, 0);
   // hands and feet on it
-  const y0 = f.pos.y, top = [];
-  if (onto || over) {
+  const y0 = f.pos.y, top = [], round = p.edge - p.near > tr.cfg.vault.round * H;
+  if (up) {
+    // (the foot he goes up on: a stride past the edge, not past the middle)
+    // (nor so near the first step up a rock's side that he would have to come back for it)
+    const c0 = m.contacts.find((c) => c[4] > 0.05), on = F ? c0[5] * s + F.dz - 0.75 * (rootAt(m, c0[1], _a).z - rootAt(m, F.c[2], _b).z) * s : 0;
+    const at = Math.min(Math.max(on, Math.min(lip + 0.12 * H, depth === depth ? depth / 2 : Infinity)), depth === depth ? Math.max(depth / 2, depth - 0.2 * H) : Infinity);
+    P.plant(g, 0.22 * H, (c) => (c[4] > 0.05 ? { x: c[3] * s, y: h, z: at + (c[5] - c0[5]) * s } : F && c === F.c ? { x: c[3] * s, y: F.y, z: F.z } : null), t0);
+  } else if (onto || over) {
     const mid = D * 0.5;
     P.plant(g, 0.22 * H, (c) => (c[4] > 0.05 ? { x: c[3] * s, y: h, z: over ? clamp(c[5] * s, 0.03 * H, mid + 0.05 * H) : lip + c[5] * s } : null), t0);
   } else {
     const rim = Math.min(0.05 * H, D / 2);
     P.plant(g, 0.22 * H, (c) => {
       if (c[4] < 0.05) return null;                                          // (the ground's: his run's own steps)
-      return { x: c[3] * s, y: h, z: lip + clamp((c[5] * s / dc) * D, Math.min(rim, c[5] * s), D - rim) };
+      // (on a rock, on its crown)
+      return { x: c[3] * s, y: h, z: lip + clamp((c[5] * s / dc + (round && Vt.kind === 'step' ? 0.18 : 0)) * D, Math.min(rim, c[5] * s), D - rim) };
     }, t0);
   }
   for (const c of P.plants) top.push(c);
-  if (onto || over) {
+  if (up) {
+    // off the foot on it and on over the top at a run: his own from there
+    const c0 = m.contacts.find((c) => c[4] > 0.05), c = P.plants.find((q) => q.y > 0.05), z = c ? (c.X.x - P.x) * P.fx + (c.X.z - P.z) * P.fz - c0[5] * s : lip, y = (c ? c.X.y - y0 : h) - hc;
+    Vt.end = c0[1] + (c0[2] - c0[1]) * 0.7;
+    if (F) {
+      // up the rock's side: his weight comes over the foot on it and is driven up from there
+      if (t0 < F.c[1] - 0.2) P.key(F.c[1] - 0.14, 0, 0, F.dz);
+      P.key(F.c[1] + 0.02, 0, F.y * 0.6, F.dz); P.key(F.c[2], 0, F.y * 1.15, F.dz);
+    }
+    P.key(Math.max(t0 + 0.05, c0[1] + 0.02), 0, y, z);
+    const r = rootAt(m, Vt.end, _b), u = r.z * s + z;
+    P.key(Vt.end, 0, Math.max(g.height(Vt.lx + Vt.fx * u, Vt.lz + Vt.fz * u, p.top + 0.3), y0 + 0.5 * h) - y0 - r.y * s, z);
+  } else if (onto || over) {
+    Vt.lip = lip; P.face = true;
     const end = m.duration, zEnd = rootAt(m, end, _b).z * s, stop = over ? D * 0.5 : Math.min(lip + zEnd, depth === depth && depth < 1e6 ? Math.max((lip + depth) / 2, depth - tr.R) : Infinity);
-    P.key(E.hands, 0, h - hc, over ? 0 : lip);
+    // (at a rock's sloping side he leans back from it, his feet on the slope, his hands on its crown)
+    P.key(E.hands, 0, h - hc, over ? 0 : lip * (1 - SLOPE));
+    if (!over && lip > 0.02) { P.key((E.hands + E.foot) / 2, 0, h - hc, lip * (1 - SLOPE)); P.brace = [E.hands - 0.12, E.foot - 0.3]; }
     P.key(E.foot, 0, h - hc, Math.min(over ? 0 : lip, stop - rootAt(m, E.foot, _b).z * s));
     if (over) P.key(E.go, 0, h - hc, stop - rootAt(m, E.go, _b).z * s);
     else {
@@ -193,10 +215,43 @@ function begin(tr, world) {
   Vt.rate = clamp(Vt.speed / clipRun, rate[0], rate[1]);
   Vt.phase = 'clip'; Vt.hit = false; Vt.touched = false;
   Vt.floor = y0;
+  Vt.t0 = t0;
+  Vt.rise = (onto || scale) && lip > 0.02 ? riseOver(tr, Vt, P, lip) : null;
   tr.placed = P;
   tr.ct = t0;
   if (t0 > E.push - 0.05) world.audio.jump();
 }
+
+/** The first of the two steps up a rock: the clip's push-off foot, put on the rock's side instead of the ground before it. */
+function footOn(tr, Vt, m, lip, h) {
+  const g = tr.g, c = m.contacts.find((q) => q[0][0] === 'f' && q[4] < 0.05 && Math.abs(q[1] - m.events.push) < 0.06), want = 0.42 * h;
+  if (!c) return null;
+  let z = 0, y = 0;
+  for (; z < lip; z += 0.02 * tr.H) { y = g.height(Vt.lx + Vt.fx * z, Vt.lz + Vt.fz * z, Vt.p.top) - tr.f.pos.y; if (y >= want) break; }
+  return { c, z, y: Math.min(y, 0.6 * h), dz: z - c[5] * tr.s };
+}
+
+/**
+ * Up the SLOPING SIDE of a rock: how much higher than the clip has him his body must be at every 1/60 s of it for his legs
+ * to be on the slope and not in it - found beforehand, so he rises along it smoothly instead of being pushed out of it.
+ */
+function riseOver(tr, Vt, P, lip) {
+  const g = tr.g, H = tr.H, n = Math.max(2, Math.ceil((Vt.end - Vt.t0) * 60) + 1), need = new Float32Array(n), out = new Float32Array(n), W = 16;
+  for (let i = 0; i < n; i++) {
+    P.body(Vt.t0 + i / 60, _a);
+    const y = Math.max(_a.y, Vt.floor), u = (_a.x - Vt.lx) * Vt.fx + (_a.z - Vt.lz) * Vt.fz, k = clamp((lip - u) / (0.2 * H), 0, 1);
+    // (over its edge his body is still low while his foot takes the top)
+    if (k <= 0) continue;
+    for (const d of FEET) need[i] = Math.max(need[i], (Math.min(Vt.p.top, g.height(_a.x + Vt.fx * d * H, _a.z + Vt.fz * d * H, Vt.p.top)) - y) * k);
+  }
+  for (let i = 0; i < n; i++) for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) out[i] = Math.max(out[i], need[j] * (0.5 + 0.5 * Math.cos(Math.PI * (i - j) / W)));
+  for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++, c++) v += out[j]; need[i] = v / c; }
+  return need;
+}
+/** How much of the way from a rock's foot to its edge he stays back while he pulls himself up (share). */
+const SLOPE = 0.6;
+/** Where his feet are as he goes up a face, ahead of his middle (H). */
+const FEET = [0, 0.07, 0.14];
 
 function stepVault(tr, dt, ctl, world) {
   const Vt = tr.vault, f = tr.f;
@@ -222,9 +277,10 @@ function stepVault(tr, dt, ctl, world) {
   const k = own > 1e-4 && real > 1e-4 ? clamp(Math.sqrt(own / real), 0.7, 1.25) : 1;
   tr.ct = P.t = Math.min(Vt.end, prev + dt * Vt.rate * k);
   P.body(tr.ct, _a);
-  let y = _a.y;
   const up = E.foot ?? E.land;
-  if (tr.ct < (E.foot ?? E.land)) y = Math.max(y, Math.min(Vt.floor, Vt.y0));
+  let y = _a.y;
+  if (tr.ct < up) y = Math.max(y, Math.min(Vt.floor, Vt.y0));
+  if (Vt.rise) { const i = clamp((tr.ct - Vt.t0) * 60, 0, Vt.rise.length - 1), n = Math.floor(i); y += lerp(Vt.rise[n], Vt.rise[Math.min(n + 1, Vt.rise.length - 1)], i - n); }
   if (dt > 0) f.vel.set((_a.x - f.pos.x) / dt, (y - f.pos.y) / dt, (_a.z - f.pos.z) / dt);
   f.pos.set(_a.x, y, _a.z);
   f.facing = P.yaw(tr.ct);
@@ -250,6 +306,13 @@ function stepVault(tr, dt, ctl, world) {
     return;
   }
   if (tr.ct < Vt.end - 1e-4) return;
+  if (Vt.kind === 'up' || Vt.kind === 'scale') {
+    const on = ctl.mag >= tr.cfg.stick.dead;
+    world.audio.step(0.5);
+    tr.vault = null; tr.endPlaced(); tr.toGround(on ? Math.min(Vt.speed, tr.prof.run) * 0.85 : tr.prof.walk[0]);
+    if (on) tr.inStride();
+    return;
+  }
   // down beyond it, into the run (or the slide), his speed kept
   world.audio.land();
   world.fx.dust(f.pos, 6, 2.2 * tr.H / 3.6, tr.H / 3.6);

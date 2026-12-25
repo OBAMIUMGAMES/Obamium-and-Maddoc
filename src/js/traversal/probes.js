@@ -172,6 +172,8 @@ export function profileAhead(ground, pos, dx, dz, radius, reach, deep, step) {
  * from that, for this fighter, WHICH MOVE (`kind`):
  *   hurdle   low and thin: run over it, no hand                    speed    a fence, a low wall: one hand, legs past it
  *   step     low and a stride deep: a foot (and a hand) on it       long     wide: both hands, legs through; `longer` the widest
+ *   up       too deep to pass, low: a running step up onto it       (a rock he can put a foot on: `step`, however wide its crown)
+ *   scale    a rock up to his chest whose side leans back: up it in two steps, a foot on its side and one on its crown
  *   mantle   up to his chest, or too deep to pass: up onto it       over     as high but thin: up, and down the far side
  * He need not stand dead ahead of it: straight on first, then a little to either side (V.fan), and the way he would go
  * is turned square to its side as far as V.face (`turn`).
@@ -244,19 +246,25 @@ function lineProbe(ground, pos, facing, swing, radius, H, prof, V, speed, onto) 
       res.ok = true;
       res.fall = Math.max(0, pos.y - ly);
       res.land = { x: lx, y: ly, z: lz };
-      res.kind = k > prof.vaultMax ? 'over' : k <= O.hurdle[0] && D <= O.hurdle[1] ? 'hurdle' : D <= O.speed ? 'speed' : D <= O.step && k <= O.stepMax ? 'step' : D <= O.long ? 'long' : 'longer';
+      const rock = !c.solid && prof.rock !== false && c.edge - near > V.round * H && k <= V.rock[0] && D <= V.rock[1];
+      res.kind = k > prof.vaultMax ? 'over' : k <= O.hurdle[0] && D <= O.hurdle[1] ? 'hurdle' : D <= O.speed ? 'speed' : rock || (D <= O.step && k <= O.stepMax) ? 'step' : D <= O.long ? 'long' : 'longer';
       return res;
     }
     if (why === 'danger') return no('danger');
   }
   // --- up onto it: a top he can stand on behind its edge
-  const u = Math.max(c.edge, near) + radius + 0.3, sx = pos.x + dx * u, sz = pos.z + dz * u;
-  if (Number.isFinite(far) && far - c.edge < radius * 1.4) return no(k > prof.vaultMax ? 'tall' : 'no landing');
-  const sy = Math.max(ground.height(sx, sz, top + 0.3), c.solid ? ground.height(sx, sz, top + 0.05) : -Infinity);
-  if (sy < pos.y + 0.6 * h || sy > top + 0.5 || !ground.standable(sx, sz, radius * 0.5, sy + 0.3, ground.c.maxClimb)) return no(k > prof.vaultMax ? 'tall' : 'deep');
-  if (fluidHere(ground, sx, sz, sy).kind) return no('danger');
-  res.ok = true; res.kind = 'mantle'; res.land = { x: sx, y: sy, z: sz };
-  return res;
+  const e = Math.max(c.edge, near), rock = !c.solid && c.edge - near > V.round * H, no2 = k > prof.vaultMax ? 'tall' : Number.isFinite(far) && far - c.edge < radius * 1.4 ? 'no landing' : 'deep';
+  if (Number.isFinite(far) && far - c.edge < radius * (rock ? 0.7 : 1.4)) return no(no2);
+  // (a rock's top is uneven: a step past its edge, else at its highest, else just over the edge)
+  let why = no2;
+  for (const u of rock ? [e + radius + 0.3, c.uTop, e + 0.5 * radius] : [e + radius + 0.3]) {
+    const sx = pos.x + dx * u, sz = pos.z + dz * u, sy = Math.max(ground.height(sx, sz, top + 0.3), c.solid ? ground.height(sx, sz, top + 0.05) : -Infinity);
+    if (sy < pos.y + 0.6 * h || sy > top + 0.5 || !ground.standable(sx, sz, radius * 0.5, sy + 0.3, ground.c.maxClimb)) continue;
+    if (fluidHere(ground, sx, sz, sy).kind) { why = 'danger'; continue; }
+    res.ok = true; res.kind = k <= V.up[rock || speed >= prof.walk[1] ? 0 : 1] ? 'up' : rock && k <= V.scale[0] && c.edge - near >= V.scale[1] * H ? 'scale' : 'mantle'; res.land = { x: sx, y: sy, z: sz };
+    return res;
+  }
+  return no(why);
 }
 const clampStep = (H) => Math.max(0.06, Math.min(0.14, H * 0.035));
 

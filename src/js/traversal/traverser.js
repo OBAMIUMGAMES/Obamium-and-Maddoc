@@ -37,7 +37,7 @@ import { fluidHere, isWater, rollClear } from './probes.js';
 import { angleDelta } from './routes.js';
 import { FLUID } from '../world/worldData.js';
 import { clamp, clamp01, lerp, smooth, approach, BRACED, HANDS_BUSY, HELD, SPRINTABLE, OWNED_ELSEWHERE } from './kit.js';
-import { CLIMB_MODES, planClimb, startClimb, airGrabPlan, startAirGrab, topOk } from './climbing.js';
+import { CLIMB_MODES, planClimb, startClimb, airGrabPlan, startAirGrab, airAim, ledgeFor, topOk } from './climbing.js';
 import { MOVE_MODES, vaultPlan, slideReady, startVault, slideWanted, startSlide } from './moves.js';
 import { WATER_MODES, startSwim, swimExitPlan, divePlan, startDive, airDive, splash } from './swimming.js';
 
@@ -73,7 +73,7 @@ export class Traverser {
     this.s = f.inst.scale;
     /** Each clip's metadata (rig units), and the measures that place the body against real geometry (metres). */
     this.C = lib.meta.clips;
-    this.M = clipMeasures(lib.meta, this.s);
+    this.M = clipMeasures(lib.meta, this.s, this.prof.climbOff);
     this.H = f.height;
     /** How high over his feet his hands work on a face he climbs (m). */
     this.grip = this.prof.grip * f.height;
@@ -277,7 +277,7 @@ export class Traverser {
       a.climb = !!planClimb(this);
       a.vault = !!vaultPlan(this, world) || slideReady(this);
     } else if (this.mode === 'slide' && f.onGround) a.climb = !!planClimb(this);
-    else if (this.mode === 'air') a.climb = !!airGrabPlan(this);
+    else if (this.mode === 'air') a.climb = !!(this.aim && !this.aim.feet) || !!airGrabPlan(this);
     else if (this.mode === 'hang') a.climb = topOk(this, this.ledge, this.hs);
     else if (this.mode === 'swim') a.climb = !!swimExitPlan(this);
   }
@@ -358,6 +358,10 @@ export class Traverser {
     const f = this.f;
     this.go('air');
     this.airKind = kind;
+    /** Off a rock's back (hopDown): his feet are kept out of it. */
+    this.hop = false;
+    /** The ledge he is flying for (climbing.js airAim), looked for again every so often; s a CLIMB pressed on the way is kept. */
+    this.aim = null; this.aimT = 0; this.climbKept = 0;
     this.airT = 0; this.descT = 0;
     this.apexY = f.pos.y;
     this.fallW = 0; this.skyW = 0;
@@ -712,7 +716,7 @@ function stepGround(tr, dt, ctl, world) {
     return;
   }
   if (tr.deepWater()) { startSwim(tr, world, 0, false); return; }
-  if (slideWanted(tr)) { startSlide(tr, world); return; }
+  if (slideWanted(tr) && !(ctl.mag >= C.stick.dead && overCrown(tr))) { if (!(ctl.mag >= C.stick.dead && hopDown(tr, world))) startSlide(tr, world); return; }
   // the automatic dive: running toward deep water off an edge
   if ((tr.diveT -= dt) <= 0 && tr.speed >= C.water.dive.speed) {
     tr.diveT = C.water.dive.check;
@@ -787,6 +791,42 @@ function poseSquat(tr, T, A) {
   return 20;
 }
 
+/** Going up over a rock's crown: steep under him, but no more than a step ahead it is ground he can stand on, no lower. */
+function overCrown(tr) {
+  const f = tr.f, g = tr.g, fx = Math.sin(f.facing), fz = Math.cos(f.facing), y = f.pos.y, d = 0.06 * tr.H;
+  for (let u = 0.15 * tr.H; u <= 0.46 * tr.H; u += 0.1 * tr.H) {
+    const a = g.height(f.pos.x + fx * u, f.pos.z + fz * u, y + 0.3), b = g.height(f.pos.x + fx * (u + d), f.pos.z + fz * (u + d), y + 0.3);
+    if (a >= y && a < y + tr.cfg.slide.enter * u && Math.abs(b - a) < tr.cfg.slide.exit * d) return true;
+  }
+  return false;
+}
+
+/**
+ * RUNNING OFF A ROCK'S BACK: ground too steep to stand on under him, but only a little of it - it levels out no lower than
+ * `drop` H and no farther than `look` H ahead: a stride off it and down into the run, where a hillside is slid down.
+ */
+function hopDown(tr, world) {
+  const D = tr.cfg.hop, f = tr.f, g = tr.g, fx = Math.sin(f.facing), fz = Math.cos(f.facing), y = f.pos.y, step = 0.08 * tr.H;
+  if (!tr.has.has('TR_Leap') || tr.speed < tr.prof.walk[0]) return false;
+  let h = y, flat = 0;
+  for (let u = step; u <= D.look * tr.H; u += step) {
+    const n = g.height(f.pos.x + fx * u, f.pos.z + fz * u, y);
+    if (!(n > y - D.drop * tr.H) || n > y + 0.3) return false;
+    flat = Math.abs(h - n) < step * tr.cfg.slide.exit ? flat + 1 : 0; h = n;
+    if (flat >= 3 && n < y - D.least * tr.H) {
+      if (fluidHere(g, f.pos.x + fx * u, f.pos.z + fz * u, n + 0.05, _fl).kind) return false;
+      // (fast enough to be past the steep of it when he comes down)
+      const vy = D.up * Math.sqrt(tr.H / 3.6), G = world.cfg.arena.gravity, T = (vy + Math.sqrt(vy * vy + 2 * G * (y - n))) / G;
+      tr.speed = clamp((u - step) / T, Math.max(tr.speed, tr.prof.walk[1]), Math.max(tr.speed, tr.prof.run));
+      tr.dbg.plan = 'hop down';
+      tr.launch('leap', vy, world);
+      tr.hop = true;
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * THE DIVE OFF AN EDGE: JUMP at a run toward one with a drop under it - more than a hop, not more than a roll takes - and
  * open ground to come down on: headlong off it (PK_Dive), into the roll.
@@ -808,6 +848,9 @@ function edgeDive(tr, world) {
     if (py <= ly) break;
   }
   if (ly > lo || ly < y - D.drop[1] * tr.H || fluidHere(g, x, z, ly + 0.05, _fl).kind || !tr.rollClear(x, ly, z)) return false;
+  // (a platform ahead he can jump to, and the dive would fall short of it or only just make it: he jumps)
+  const L = ledgeFor(tr, P.jumpVel, tr.speed, tr.speed);
+  if (L && Math.hypot(x - f.pos.x, z - f.pos.z) < L.u + 4 * tr.R) return false;
   tr.speed = v;
   tr.dbg.plan = 'dive off';
   tr.fly = { clip: 'PK_Dive', from: m.events.takeoff, to: m.events.land, own: true, out: f.facing };
@@ -839,8 +882,16 @@ function stepAir(tr, dt, ctl, world) {
     tr.fly = null;
     tr.airKind = 'own'; tr.apexY = f.pos.y; tr.airTop = Math.hypot(f.vel.x, f.vel.z); tr.fallW = 0; tr.skyW = 0; tr.pre = null; tr.descT = 0;
   }
+  // the ledge he is flying for: a little faster if that is what it takes; caught by itself where his feet fall short
+  if ((tr.aimT -= dt) <= 0) { tr.aimT = C.aim.every; tr.aim = tr.fly && tr.fly.clip === 'PK_Dive' ? null : airAim(tr, ctl); }
+  const aim = tr.aim;
+  if (tr.climbBuf > 0) tr.climbKept = C.aim.keep; else tr.climbKept -= dt;
   // CLIMB in the air: a ledge the hands can reach
-  if (tr.climbBuf > 0 && startAirGrab(tr, world)) return;
+  if ((tr.climbBuf > 0 || tr.climbKept > 0 || (aim && !aim.feet)) && startAirGrab(tr, world)) return;
+  if (aim && aim.v > tr.airTop) {
+    const fx = Math.sin(f.facing), fz = Math.cos(f.facing), v = f.vel.x * fx + f.vel.z * fz, up = Math.min(aim.v * 1.03 - v, C.aim.accel * dt);
+    if (up > 0) { f.vel.x += fx * up; f.vel.z += fz * up; tr.airTop = Math.max(tr.airTop, v + up); }
+  }
   // the momentum is kept; the stick bends it
   if (ctl.mag >= C.stick.dead) {
     const want = Math.max(tr.airTop, P.run * 0.5 * ctl.mag);

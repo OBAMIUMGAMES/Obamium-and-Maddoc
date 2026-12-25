@@ -1508,7 +1508,12 @@ export const CONFIG = {
     // top can be stood on. Never toward an enemy within `enemy` m. `rate`: the least and the most the clips play at (his
     // speed over theirs). A press counts `buffer` s
     vault: { probe: 2.6, ahead: 0.35, early: 0.8, fan: [0, 0.2, -0.2, 0.4, -0.4], steep: 0.8, side: 0.5, sideMax: 0.5, narrow: 0.45, clear: 0.75, face: 0.7, askew: 0.45,
-      thin: 0.3, land: 0.45, fall: 3, enemy: 6, rate: [0.8, 1.35], buffer: 0.3 },
+      // A ROCK (nothing built: its near side comes up over more than `round` H) no higher than `rock[0]` H and no deeper than
+      // `rock[1]` H is run over, a foot on its crown. Up onto something no higher than `up[0]` H - an upright side from a
+      // standstill: `up[1]` - a running step up (kind `up`);
+      // up a rock no higher than `scale[0]` H whose side leans back at least `scale[1]` H to its crown: two steps, a foot on its side
+      // and one on its crown (kind `scale`)
+      thin: 0.3, land: 0.45, fall: 3, round: 0.035, rock: [0.5, 1.15], up: [0.55, 0.35], scale: [0.98, 0.1], enemy: 6, rate: [0.8, 1.35], buffer: 0.3 },
     // SLIDING. By itself: open ground steeper than `enter` (rise over run) cannot be stood on - he rides it down, gravity's
     // pull along it (`accel` x g x the slope's sine) against `drag`, up to `maxSpeed`, until it is gentler than `exit`. By
     // VAULT, running at `from` x his run or more with nothing ahead to vault: a ground slide at the speed he has (x
@@ -1516,6 +1521,14 @@ export const CONFIG = {
     // under, once he is out from under it (never slower than `creep` m/s there; he is `body` H tall meanwhile). The stick
     // steers `steer` of the speed across; ground that drops away: a fall; JUMP jumps out of it
     slide: { enter: 1.2, exit: 0.8, accel: 0.8, drag: 0.6, maxSpeed: 15, steer: 0.35, minTime: 0.35, from: 0.6, push: 1.05, friction: 10, up: 1, creep: 2.4, body: 0.4 },
+    // RUNNING OFF A ROCK (steep under him, but level again within `look` H and no more than `drop` H down, at least `least` H): a
+    // stride off it, `up` m/s up (x the square root of his height over 3.6 m), instead of a slide
+    hop: { look: 1.7, drop: 1.3, least: 0.1, up: 2.2 },
+    // FOR THE LEDGE. In the air with the stick held toward a ledge he can still make (looked for `look` H, at most `most` m, ahead
+    // every `every` s, within `cone` rad of the way he flies; at least `rise` H of a side to hold): up to `push` x his speed (never
+    // over his sprint) so that his hands get there, or his feet; within reach he catches it by himself where his feet will not
+    // make the top - from `low` H over his feet. CLIMB pressed on the way is kept for it (`keep` s)
+    aim: { look: 3.6, most: 9, every: 0.05, cone: 0.7, rise: 0.3, push: 1.6, accel: 16, low: 0.06, keep: 0.8 },
     // THE WALL DIVE. JUMP at a run (`run` x his run) off an edge between `drop` H of drop, landing on open ground: headlong off
     // it, `up` x his jump, landing in the roll. JUMP on a wall or a ledge (the stick not down): off it the same way, at
     // `out` m/s (x the square root of his height over 3.6 m), `rise` m/s up. Never toward something in the way

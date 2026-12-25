@@ -71,7 +71,9 @@ export class LimbIk {
     _u.subVectors(_b, _a).divideScalar(la); _v.subVectors(_c, _b).divideScalar(lb);
     _n.crossVectors(_u, _v);
     const sin = _n.length();
-    if (sin > 0.08) { _n.divideScalar(sin); L.axis.copy(_n).applyQuaternion(_q1.copy(_uw).invert()); L.has = true; } else if (L.has) _n.copy(L.axis).applyQuaternion(_uw);
+    // (a knee or an elbow the clip has a little past straight still bends its own way)
+    if (L.has && sin > 0.08 && sin < 0.5 && _n.dot(_d.copy(L.axis).applyQuaternion(_uw)) < 0) _n.copy(_d);
+    else if (sin > 0.08) { _n.divideScalar(sin); L.axis.copy(_n).applyQuaternion(_q1.copy(_uw).invert()); L.has = true; } else if (L.has) _n.copy(L.axis).applyQuaternion(_uw);
     else {
       // never bent yet: a knee's shin goes back, an elbow's forearm forward (his own left is the axis)
       rotationOf(this.hips.parent.matrixWorld, _q1);

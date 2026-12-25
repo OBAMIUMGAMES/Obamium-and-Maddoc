@@ -123,8 +123,9 @@ export function timeAtTravel(m, dz, t0 = 0, t1 = m.duration) {
  * it that place the body against real geometry (src/js/traversal/traverser.js).
  * @param {object} meta the library's metadata
  * @param {number} scale the fighter's (inst.scale)
+ * @param {number} off m his body keeps farther off a face he climbs than the clip has it (big hands: their thickness)
  */
-export function clipMeasures(meta, scale) {
+export function clipMeasures(meta, scale, off = 0) {
   const C = meta.clips, M = {};
   const at = (name) => (C[name] && C[name].rootAt) || [0, 0, 0];
   const hangOff = (name) => C[name] ? { up: (C[name].ledge - at(name)[1]) * scale, out: (C[name].wall - at(name)[2]) * scale } : null;
@@ -134,7 +135,8 @@ export function clipMeasures(meta, scale) {
   M.shimmyL = hangOff('TR_ShimmyL');
   // climbing: the wall this far in front of the position in the climbing cycle, and the cycle's own speed
   const cl = C.PK_Climb, r = { x: 0, y: 0, z: 0 };
-  M.climbOut = cl ? -rootAt(cl, 0, r).z * scale : 0;
+  M.climbClip = cl ? -rootAt(cl, 0, r).z * scale : 0;
+  M.climbOut = M.climbClip + off;
   M.climbIdle = M.climbOut;
   M.climb = cl ? (cl.gain / cl.duration) * scale : 1;
   // ground speeds at rate 1, m/s
