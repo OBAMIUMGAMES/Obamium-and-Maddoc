@@ -566,75 +566,51 @@
    },
    {
     "game_model": "palm_a",
-    "source": "flora_kit.build_palm (painted fronds)",
+    "source": "stylized_flora.build_shore_palm (painted fronds)",
     "class": "tree",
     "tris_by_level": [
-     573,
-     162,
-     52,
-     4
-    ],
-    "licence": "project-original (procedural) with CC0 MegaKit bark"
-   },
-   {
-    "game_model": "palm_b",
-    "source": "flora_kit.build_palm (painted fronds)",
-    "class": "tree",
-    "tris_by_level": [
-     573,
-     162,
-     52,
-     4
-    ],
-    "licence": "project-original (procedural) with CC0 MegaKit bark"
-   },
-   {
-    "game_model": "log_a",
-    "source": "flora_kit.build_log (MegaKit dead-tree bark)",
-    "class": "log",
-    "tris_by_level": [
-     904,
-     278,
-     76,
-     24
-    ],
-    "licence": "project-original (procedural) with CC0 MegaKit bark"
-   },
-   {
-    "game_model": "log_b",
-    "source": "flora_kit.build_log (MegaKit dead-tree bark)",
-    "class": "log",
-    "tris_by_level": [
-     904,
-     278,
-     76,
-     24
-    ],
-    "licence": "project-original (procedural) with CC0 MegaKit bark"
-   },
-   {
-    "game_model": "palm_a",
-    "source": "stylized_flora.py palm (project's own: trunk, fronds and their painted picture)",
-    "class": "tree",
-    "tris_by_level": [
-     1203,
+     1270,
      366,
      64,
      4
     ],
-    "licence": "project-original (procedural)"
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
    },
    {
     "game_model": "palm_b",
-    "source": "stylized_flora.py palm (project's own: trunk, fronds and their painted picture)",
+    "source": "stylized_flora.build_shore_palm (painted fronds)",
     "class": "tree",
     "tris_by_level": [
-     1155,
+     1215,
      334,
      64,
      4
     ],
-    "licence": "project-original (procedural)"
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "palm_c",
+    "source": "stylized_flora.build_shore_palm (painted fronds)",
+    "class": "tree",
+    "tris_by_level": [
+     1510,
+     478,
+     64,
+     4
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
+   },
+   {
+    "game_model": "palm_d",
+    "source": "stylized_flora.build_shore_palm (painted fronds)",
+    "class": "tree",
+    "tris_by_level": [
+     1936,
+     620,
+     104,
+     4
+    ],
+    "licence": "project-original (procedural) with CC0 MegaKit bark"
    }
   ],
   "textures": [

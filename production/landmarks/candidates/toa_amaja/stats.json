@@ -1,0 +1,29 @@
+{
+ "toa_amaja LOD0": {
+  "amaja_pave": 29595,
+  "amaja_sand": 4880,
+  "amaja_white": 4956,
+  "amaja_black": 4245
+ },
+ "toa_amaja LOD1": {
+  "amaja_pave": 8075,
+  "amaja_sand": 840,
+  "amaja_white": 1486,
+  "amaja_black": 1271
+ },
+ "toa_amaja LOD2": {
+  "amaja_pave": 4779,
+  "amaja_sand": 120,
+  "amaja_white": 446,
+  "amaja_black": 381
+ },
+ "toa_bridge LOD0": {
+  "amaja_pave": 29678
+ },
+ "toa_bridge LOD1": {
+  "amaja_pave": 6496
+ },
+ "toa_bridge LOD2": {
+  "amaja_pave": 5032
+ }
+}

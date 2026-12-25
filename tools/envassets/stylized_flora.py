@@ -15,7 +15,7 @@ renderer (src/js/world/props.js `card` and `scanbark`) take it unchanged.
 A tree's or bush's lod1/lod2 keep fewer, larger leaf clusters; its lod3 is the impostor flora_kit draws (crossed
 quads with pictures of its own lod0). Fallen logs are flora_kit's own builder, drawn with the pack's bark and a
 painted moss. The palms (0.60.0; the owner: "normal trees shouldn't be on the beaches, there should be palm trees") are
-ours too, the pack holding none: painted fronds in the pack's manner, its warm brown bark for the ringed trunk. Sources: tools/envassets/cache/megakit (the MegaKit's glTF folder; git-ignored,
+ours too, the pack holding none, in four kinds (PALMS): painted fronds in the pack's manner, its warm brown bark for the ringed trunk. Sources: tools/envassets/cache/megakit (the MegaKit's glTF folder; git-ignored,
 never committed: the runtime kit holds only the processed meshes and downscaled pictures).
 
     python3 tools/envassets/stylized_flora.py all      # atlas -> bark -> dec -> models -> impostors -> previews -> report
@@ -150,7 +150,7 @@ CLASS = {'tree': 'tree', 'giant': 'giant', 'bush': 'bush', 'fern': 'fern', 'plan
 IMPOSTORS = {k: v for k, v in fk.IMPOSTORS.items() if k in SPECS}
 IMPOSTORS.update({'burnt_a': (2, (96, 128)), 'burnt_b': (2, (96, 128)), 'longbush_a': (2, (64, 96))})
 IMPOSTORS.update({k: (3, (128, 128)) for k in SPECS if k.startswith('giant_lk_')})
-IMPOSTORS.update({'palm_a': (2, (112, 128)), 'palm_b': (2, (112, 128))})
+IMPOSTORS.update({k: (2, (112, 128)) for k in ('palm_a', 'palm_b', 'palm_c', 'palm_d')})
 fk.IMPOSTORS = IMPOSTORS
 
 
@@ -741,59 +741,94 @@ def build_mk(model, rng):
     return levels, meta
 
 
+# The four beach palms (0.61.0, the owner: "palm trees trunks are a bit thin ... a bit thicker", "4 varieties to break up
+# the repetition"). Per trunk: its height, how far its crown stands out from its foot, which way (from the palm's own),
+# how low it bows (the share of its height at which it turns up), its radius, its crown's size and count of fronds.
+#   a  the tall one, leaving the sand at a slant        b  the low one, bowed out along the ground before it turns up
+#   c  the stout upright one, its old fronds hanging brown under a full crown        d  the twin: two from one root
+PALMS = {
+    'palm_a': dict(seed=21, trunks=[dict(H=10.6, lean=3.3, turn=0.0, bow=0.42, R=0.285, size=1.0, n=15)]),
+    'palm_b': dict(seed=22, trunks=[dict(H=7.2, lean=3.7, turn=0.0, bow=0.20, R=0.270, size=0.88, n=13)]),
+    'palm_c': dict(seed=23, trunks=[dict(H=9.0, lean=0.7, turn=0.0, bow=0.50, R=0.345, size=0.98, n=18)], old=7),
+    'palm_d': dict(seed=24, trunks=[dict(H=8.6, lean=2.5, turn=0.0, bow=0.40, R=0.250, size=0.84, n=12),
+                                    dict(H=6.0, lean=2.1, turn=2.5, bow=0.34, R=0.225, size=0.74, n=11)]),
+}
+OLD_FROND = np.array([0.62, 0.46, 0.26])
+
+
+def palm_lean(model):
+    """Which way a palm's (first) trunk leans, as the scatter turns it: atan2(x, z)."""
+    az = np.random.default_rng(PALMS[model]['seed']).uniform(0, 2 * np.pi)
+    return math.atan2(math.cos(az), math.sin(az))
+
+
 def build_shore_palm(model, rng):
-    """A beach palm: a slim ringed trunk that leaves the sand at a slant and bends up to the light, a swollen foot, a
-    crown of folded fronds in three whorls (the young ones up, the old ones hanging), nuts under it."""
-    H, lean, n0, seed = {'palm_a': (10.6, 3.3, 15, 21), 'palm_b': (7.6, 2.1, 13, 22)}[model]
-    r = np.random.default_rng(seed)
-    az0 = r.uniform(0, 2 * np.pi)
+    """A beach palm (PALMS): a ringed trunk with a swollen foot, a crown of folded fronds in three whorls (the young ones
+    up, the old ones hanging), nuts under it."""
+    P = PALMS[model]
+    az0 = np.random.default_rng(P['seed']).uniform(0, 2 * np.pi)
+    levels = [fk.Level() for _ in range(3)]
+    crowns = []
+    for ti, T in enumerate(P['trunks']):
+        crowns.append(palm_trunk(levels, T, az0 + T['turn'], P['seed'] + 5 + ti, P.get('old', 0), len(P['trunks']) > 1))
+    C = np.mean([c for c, _, _ in crowns], 0)
+    radii = np.max([np.abs(c - C) + r for c, r, _ in crowns], 0)
+    return levels, dict(C=C, radii=radii, trunk=crowns[0][2], trunk_r=max(T['R'] for T in P['trunks']) * (1.45 if len(crowns) > 1 else 1.15))
+
+
+def palm_trunk(levels, T, az0, seed, old, twin):
+    """One trunk and its crown, into the palm's three levels: (the crown's middle, its radii, the trunk's line)."""
+    H, lean, size, R0, n0 = T['H'], T['lean'], T['size'], T['R'], T['n']
     ld = np.array([math.cos(az0), 0, math.sin(az0)])
     t = np.linspace(0, 1, 37)
-    P0, P1, P2 = np.zeros(3), ld * lean * 0.78 + UP * H * 0.42, ld * lean + UP * H       # (out first, then up)
+    P0, P1, P2 = ld * (0.22 if twin else 0.0), ld * lean * 0.78 + UP * H * T['bow'], ld * lean + UP * H     # (out first, then up)
     spine = (1 - t)[:, None] ** 2 * P0 + 2 * ((1 - t) * t)[:, None] * P1 + (t ** 2)[:, None] * P2
     spine[0, 1] -= 0.35
     top = spine[-1]
-    size = H / 10.6 * (1.0 if model == 'palm_a' else 1.18)
     C = top + UP * 0.1
     radii = np.array([3.5, 2.1, 3.5]) * size
     light = fk.crown_lighting(C - UP * radii[0] * 0.75, np.full(3, radii[0]))
-    R0 = 0.185 * size
-    girth = lambda q: R0 * (1.0 + 0.75 * smoothstep(0.10, 0.0, q) + 0.12 * smoothstep(0.93, 1.0, q)) * (1 - 0.26 * q)
+    girth = lambda q: R0 * (1.0 + 0.60 * np.clip(1 - q / 0.20, 0, 1) ** 2.2 + 0.10 * smoothstep(0.93, 1.0, q)) * (1 - 0.30 * q)
+    head = float(girth(1.0))
     tints = GREEN['palm']
-    levels = []
-    for li, (nfr, segs, sides, nring, folded) in enumerate([(n0, 6, 9, 17, True), (n0 - 3, 4, 6, 6, True), (9, 2, 4, 3, False)]):
-        L = fk.Level()
+    counts = [(n0, 6, 9 if twin else 10, 13 if twin else 17, True), (n0 - 3, 4, 6, 6, True), (6 if twin else 9, 2, 4, 3, False)]
+    for li, (nfr, segs, sides, nring, folded) in enumerate(counts):
+        L = levels[li]
         # the trunk: at the near level each ring a cup standing in the one below it (its lip proud, its foot drawn in)
-        q = np.linspace(0, 1, nring + 1)
+        q = np.linspace(0, 1, nring + 1) ** (1.35 if li < 2 else 1.0)      # (its rings closer at the foot, where it flares)
         if li == 0:
             q = np.sort(np.r_[q, q[1:-1] + 0.006])
         sp = np.stack([np.interp(q, t, spine[:, k]) for k in range(3)], 1)
         rad = girth(q)
         if li == 0:
-            rad[1:-1:2] *= 1.10
-            rad[2:-1:2] *= 0.93
+            rad[1:-1:2] *= 1.07
+            rad[2:-1:2] *= 0.95
         ys, dark = sp[:, 1], np.ones(len(q))
         if li == 0:
-            dark[2:-1:2] = 0.62
-        col = lambda P, ys=ys, dark=dark: np.clip((0.66 + 0.34 * smoothstep(0.0, 1.6, P[:, 1]))[:, None] * np.interp(P[:, 1], ys, dark)[:, None]
+            dark[2:-1:2] = 0.70
+        col = lambda P, ys=ys, dark=dark: np.clip((0.78 + 0.22 * smoothstep(0.0, 1.2, P[:, 1]))[:, None] * np.interp(P[:, 1], ys, dark)[:, None]
                                                  * (1 - 0.30 * smoothstep(H * 0.86, H, P[:, 1]))[:, None] * np.array([[0.90, 1.0, 0.98]]), 0, 1)
-        fk.tube(L, sp, rad, sides, 0, col, u_repeat=2.0, v_len=1.7, cap_end=True)
-        r2 = np.random.default_rng(seed + 5)
-        for k in range(nfr):
-            ring = k % 3
-            az = az0 + 2 * np.pi * (k * 0.381966 if nfr > 9 else k / nfr) + r2.uniform(-0.12, 0.12)
-            elev = [0.95, 0.42, -0.02][ring] + r2.uniform(-0.12, 0.12)
-            length = [3.3, 3.9, 3.6][ring] * size * r2.uniform(0.93, 1.08)
-            width = 1.45 * size * r2.uniform(0.92, 1.08) * (1.25 if li == 2 else 1.08 if li else 1.0)
+        fk.tube(L, sp, rad, sides, 0, col, u_repeat=3.0, v_len=1.7, cap_end=True)
+        r2 = np.random.default_rng(seed)
+        hang = 0 if li == 2 else old if li == 0 else max(old - 3, 0)
+        for k in range(nfr + hang):
+            dead = k >= nfr                                         # (its old fronds, brown, hanging against the trunk)
+            ring = 2 if dead else k % 3
+            az = az0 + 2 * np.pi * ((k - nfr + 0.3) / max(hang, 1) if dead else k * 0.381966 if nfr > 9 else k / nfr) + r2.uniform(-0.12, 0.12)
+            elev = (-0.55 if dead else [0.95, 0.42, -0.02][ring]) + r2.uniform(-0.12, 0.12)
+            length = (2.3 if dead else [3.3, 3.9, 3.6][ring]) * size * r2.uniform(0.93, 1.08)
+            width = (0.95 if dead else 1.45) * size * r2.uniform(0.92, 1.08) * (1.25 if li == 2 else 1.08 if li else 1.0)
             d = np.array([math.cos(az) * math.cos(elev), math.sin(elev), math.sin(az) * math.cos(elev)])
+            out = np.array([math.cos(az), 0, math.sin(az)])
             u = np.linspace(0, 1, segs + 1)
-            droop = [0.62, 0.66, 0.74][ring] + 0.12 * r2.random()
-            pts = top[None] + UP * 0.05 + d[None] * length * u[:, None] - UP[None] * droop * length * u[:, None] ** 2.1
+            droop = (0.42 if dead else [0.62, 0.66, 0.74][ring]) + 0.12 * r2.random()
+            foot = top + UP * (-0.12 if dead else 0.05) + out * head * (0.8 if dead else 0.35)
+            pts = foot[None] + d[None] * length * u[:, None] - UP[None] * droop * length * u[:, None] ** 2.1
             side = unit(np.cross(unit(np.gradient(pts, axis=0)), UP))
             w = width * np.clip(np.sin(np.pi * np.clip(u * 0.8 + 0.16, 0, 1)) ** 0.6, 0.30, 1)
-            wind = np.clip(0.05 + 0.95 * u ** 1.3, 0, 1)
-            tint = np.asarray(tints[k % 3]) * r2.uniform(0.95, 1.05) * [1.06, 1.0, 0.90][ring]
-            colour = lambda P, tint=tint, az=az: np.clip((0.62 + 0.38 * smoothstep(0.1, 0.75, np.linalg.norm(np.asarray(P) - top, axis=1) / (3.4 * size)))[:, None] * tint[None], 0, 1)
+            wind = np.clip(0.05 + 0.95 * u ** 1.3, 0, 1) * (0.4 if dead else 1.0)
+            tint = (OLD_FROND if dead else np.asarray(tints[k % 3]) * [1.06, 1.0, 0.90][ring]) * r2.uniform(0.95, 1.05)
+            colour = lambda P, tint=tint: np.clip((0.62 + 0.38 * smoothstep(0.1, 0.75, np.linalg.norm(np.asarray(P) - top, axis=1) / (3.4 * size)))[:, None] * tint[None], 0, 1)
             name = f'palm_frond_{1 + k % 2}'
             if folded:
                 v = 0.55 - 0.30 * u                                 # (a deep V at its base, opening toward its end)
@@ -804,16 +839,15 @@ def build_shore_palm(model, rng):
         if li < 2:
             for k in range(5 if li == 0 else 3):                    # its nuts, close under the crown
                 a = az0 + 1.0 + 2 * np.pi * k / 5
-                c = top + np.array([math.cos(a), 0, math.sin(a)]) * 0.27 * size - UP * (0.24 + 0.10 * (k % 2)) * size
+                c = top + np.array([math.cos(a), 0, math.sin(a)]) * (head + 0.11 * size) - UP * (0.24 + 0.10 * (k % 2)) * size
                 s0 = 0.155 * size
                 fk.tube(L, c + UP * np.array([[-1.0], [-0.45], [0.45], [1.0]]) * s0 * 1.12, s0 * np.array([0.35, 0.95, 0.95, 0.35]), 6 if li == 0 else 4, 0,
                         lambda P: np.tile([[0.62, 0.60, 0.42]], (len(P), 1)), cap_end=True, cap_start=True)
-        levels.append(L)
-    return levels, dict(C=C, radii=radii, trunk=spine, trunk_r=R0 * 1.15)
+    return C, radii, spine
 
 
 fk.MODELS = {**{m: (build_mk, CLASS[sp['cls']], m in IMPOSTORS) for m, sp in SPECS.items()},
-             'palm_a': (build_shore_palm, 'tree', True), 'palm_b': (build_shore_palm, 'tree', True),
+             **{m: (build_shore_palm, 'tree', True) for m in PALMS},
              'log_a': (fk.build_log, 'log', False), 'log_b': (fk.build_log, 'log', False)}
 
 
@@ -924,7 +958,7 @@ def stage_report(args):
                   'height, crown radius, trunk radius (a collider; 0 for plants), foot radius, triangles per level, cards per level, the atlas sprites it '
                   'uses and its crown colour from above (sRGB). Sizes in metres at scale 1.')
     d['sources'] = {m: f"megakit:{sp['src'].replace('low:', '')}" + (' (its lowest boughs set again down to the ground)' if sp['src'].startswith('low:') else '') for m, sp in SPECS.items()}
-    d['sources'].update({k: 'stylized_flora.build_shore_palm (painted fronds; MegaKit bark)' for k in ('palm_a', 'palm_b')})
+    d['sources'].update({k: 'stylized_flora.build_shore_palm (painted fronds; MegaKit bark)' for k in PALMS})
     d['sources'].update({'log_a': 'flora_kit.build_log (MegaKit dead-tree bark)', 'log_b': 'flora_kit.build_log (MegaKit dead-tree bark)'})
     # a leafless tree (quiver_a/b: MegaKit's dead trees) has no crown to colour the far ground with: no key, not null
     for m in d['models'].values():

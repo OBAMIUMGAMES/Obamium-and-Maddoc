@@ -16,27 +16,11 @@
    ],
    "shadow": 2,
    "tris": [
-    40748,
-    18117,
-    6420
+    26710,
+    11099,
+    3910
    ],
    "materials": {
-    "terrace": {
-     "colour": "toa_head_terrace_c",
-     "normal": "toa_head_terrace_n",
-     "size": 2048,
-     "roughness": 0.843,
-     "metalness": 0.028,
-     "gpuBytes": 2796288
-    },
-    "viaduct": {
-     "colour": "toa_head_viaduct_c",
-     "normal": "toa_head_viaduct_n",
-     "size": 1024,
-     "roughness": 0.856,
-     "metalness": 0.011,
-     "gpuBytes": 699136
-    },
     "toa_head": {
      "colour": "toa_head_toa_head_c",
      "normal": "toa_head_toa_head_n",
@@ -49,7 +33,199 @@
      "ground": "jungle_floor"
     }
    },
-   "gpuBytes": 6291712
+   "gpuBytes": 2796288
+  },
+  {
+   "id": "toa_amaja",
+   "name": "STONE TOA HEAD",
+   "at": [
+    -325.6,
+    69.9,
+    530.5
+   ],
+   "yaw": 3.141592653589793,
+   "lod": [
+    70,
+    230
+   ],
+   "shadow": 1,
+   "clear": [
+    {
+     "x": [
+      -17,
+      17
+     ],
+     "y": [
+      -39,
+      0
+     ],
+     "plane": [
+      0.13,
+      0.13
+     ],
+     "tol": 0.15
+    },
+    {
+     "x": [
+      -12,
+      12
+     ],
+     "y": [
+      -44,
+      -38
+     ],
+     "plane": [
+      -7.37,
+      -7.37
+     ],
+     "tol": 0.15
+    }
+   ],
+   "tris": [
+    43676,
+    11672,
+    5726
+   ],
+   "materials": {
+    "amaja_pave": {
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_face",
+     "tones": 2.4,
+     "tri": 3.4,
+     "bump": 1.1,
+     "tint": [
+      0.6,
+      0.565,
+      0.47
+     ],
+     "moss": [
+      0.15,
+      0.27,
+      0.05
+     ],
+     "damp": true
+    },
+    "amaja_sand": {
+     "colour": "mason_po_sand_c",
+     "normal": "mason_po_sand_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_sand",
+     "tones": 2.4,
+     "tri": 3,
+     "bump": 0.5,
+     "tint": [
+      0.85,
+      1.03,
+      2
+     ]
+    },
+    "amaja_white": {
+     "colour": "mason_po_slab_c",
+     "normal": "mason_po_slab_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_slab",
+     "tones": 2.4,
+     "tri": 2,
+     "bump": 0.5,
+     "tint": [
+      1,
+      1.42,
+      2.8
+     ]
+    },
+    "amaja_black": {
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_face",
+     "tones": 2.4,
+     "tri": 1.7,
+     "bump": 1.3,
+     "tint": [
+      0.085,
+      0.085,
+      0.1
+     ]
+    }
+   },
+   "gpuBytes": 0
+  },
+  {
+   "id": "toa_bridge",
+   "name": "STONE TOA HEAD",
+   "at": [
+    -325.6,
+    69.9,
+    440.5
+   ],
+   "yaw": 3.141592653589793,
+   "lod": [
+    70,
+    230
+   ],
+   "shadow": 1,
+   "clear": [
+    {
+     "x": [
+      -5.1,
+      5.1
+     ],
+     "y": [
+      -46.4,
+      47
+     ],
+     "plane": [
+      -7.37,
+      -7.37
+     ],
+     "tol": 0.15
+    }
+   ],
+   "tris": [
+    29678,
+    6496,
+    5032
+   ],
+   "materials": {
+    "amaja_pave": {
+     "colour": "mason_po_face_c",
+     "normal": "mason_po_face_n",
+     "size": 1024,
+     "roughness": 0.88,
+     "metalness": 0,
+     "gpuBytes": 699136,
+     "shared": "mason_po_face",
+     "tones": 2.4,
+     "tri": 3.4,
+     "bump": 1.1,
+     "tint": [
+      0.6,
+      0.565,
+      0.47
+     ],
+     "moss": [
+      0.15,
+      0.27,
+      0.05
+     ],
+     "damp": true
+    }
+   },
+   "gpuBytes": 0
   },
   {
    "id": "great_telescope",

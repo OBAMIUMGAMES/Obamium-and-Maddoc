@@ -51,7 +51,7 @@ const ORDINARY = /^(isle_tree|rain|giant|spruce|fir)_/, GREEN = /^(isle_tree|rai
 const share = (r, x, z) => sampleRegion(R.indexOf(r), x, z) / 255;
 const RULES = [
   ['an ordinary tree on a beach', (n, x, z) => ORDINARY.test(n) && !/^giant_lk/.test(n) && near(x, z, 6, SAND)],
-  ['a palm away from any beach', (n, x, z) => /^palm_/.test(n) && !near(x, z, 24, SAND)],
+  ['a palm away from any beach', (n, x, z) => /^palm_/.test(n) && !near(x, z, 45, SAND)],
   ['something green on snow or ice', (n, x, z) => GREEN.test(n) && ring(x, z, 1, SNOW) > 5],
   ['a snowy spruce off the snow', (n, x, z) => /^spruce_/.test(n) && !near(x, z, 6, SNOW)],
   ['a fir in the snow', (n, x, z) => /^fir_/.test(n) && ring(x, z, 2, SNOW) > 6],

@@ -30,6 +30,31 @@ kit from four sides; `pack.py` writes `assets/world/kits/cliffs.glb`.
 `basalt_a/b/c` (12 m wide, 10 high, stood at half to twice that; 2,400 / 860 / 290 triangles) are the low walls of the same basalt
 round the Lake of Fire: columns that break off in groups, a crest of worn heads that sinks into the ground, no cushion; `basalt_top` (1,100 triangles) is those heads alone, laid from the city's rim to the foot of its wall.
 
+## One face, from the crest to the foot (0.61.0)
+
+The owner, of a gorge in Le-Wahi: "any cliff that is steep and high should have a dedicated cliff piece that goes from the
+start of the cliff to the bottom (like the basalt cliffs you did in Ta-Koro, but for all the biomes) ... the various cliff
+pieces look like they're clipping through the slope". The tiers of low walls with turf ledges, bands and brows are gone from the
+open island (`wall_low`, `wall_brow`, `headland` and `cove` left the kit); a cliff is one row of walls as high as it is.
+
+- The kit has three more stones besides the basalt, each as `high_<stone>_a/b/c` (26 x 50 m; 5,200 / 1,870 / 620 triangles)
+  and `low_<stone>_a/b/c` (12 x 10 m; 1,900 / 680 / 230), stood at 0.4 to 2.15 times that: `sand` (Po-Wahi: upright piers and
+  alcoves of a sandstone wall, no belt across its middle), `split` (Ko- and Onu-Wahi: slabs and long joints), `green` (Le- and
+  Ga-Wahi: broken wet rock, no cushions of turf standing out of it). Ta-Wahi has the basalt.
+- `01b_cliffs.py slopes`: every slope that falls 7.5 m or more at 37 degrees or steeper over 20 m of length, wherever it is; each
+  cell is traced down to its foot and up to its crest, and one line runs half way up. `one_cut`: the ground before that line
+  goes down to the foot and behind it up to the crest, so the rock stands in the open and no slope runs through it. `faced`: the
+  walls along it, each from under its foot to its crest. Several times over: what the first cut leaves steep gets its own wall,
+  then up to a gorge's very bank.
+- `cornered`: where a row ends, or a high wall stands beside a low one, another wall stands along the open side, square to it,
+  back into the hill: a module's cut side is never seen.
+- `eased`: steep ground no wall holds comes to rest at 37 degrees: a hillside, not a stretched face.
+- `keep_out`: 10 m round what a village has built, 6 m round what a landmark stands on, the ways, and the Mangai's and Ihu's
+  flanks (the owner: no cliffs there). Not whole squares or circles round them: those left the gorge by the Toa head's bridge bare.
+- `06_scatter.py scree`: broken rock in a strip along every wall's foot, the wider the higher the wall.
+
+What follows is how the walls stood until 0.60.0; steps 1 to 4 now hold for the Lake of Fire and the stacks off Ga-Koro only.
+
 ## Where they stand
 
 `tools/matanui/01b_cliffs.py`, after the terrain and before its surface:

@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { moundHeight } from '../../../src/js/world/ground.js';
 import { parseLandmark, drawnParts, landmarkMound, toGame, toLocal, landmarkLevel, clearClip, rampWay, planeWay, floorWay } from '../../../src/js/world/landmarksData.js';
 
 const ROOT = new URL('../../../assets/world/landmarks/', import.meta.url);
@@ -101,15 +102,15 @@ test('every landmark in landmarks.json is in the files it names, at three levels
 });
 
 test('the head ground: a grid from the crown of the massif down to the piers of the viaduct', () => {
-  const L = LIST.find((l) => l.id === 'toa_head');
-  const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`${L.id}.glb`, ROOT)))), 0.4);
+  const mound = (id) => landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`${id}.glb`, ROOT)))), 0.4);
+  const g = mound('toa_head'), bridge = mound('toa_bridge');       // (the terrace and the bridge are their own pieces: amaja.py)
   assert.ok(g && g.nx > 10 && g.nz > 10);
   assert.ok(g.cell <= 0.4 + 1e-9);
   let holes = 0;
   for (const y of g.h) if (y !== y) holes++;
   assert.ok(holes < g.h.length, 'a grid with nothing in it');
   assert.ok(g.top > 15, `the massif rises ${g.top.toFixed(1)} m over the site's origin`);
-  assert.ok(g.base < -10, `the viaduct's piers reach ${g.base.toFixed(1)} m into the gorge`);
+  assert.ok(bridge.base < -10, `the viaduct's piers reach ${bridge.base.toFixed(1)} m into the gorge`);
 });
 
 test('clearClip: inside a way with headroom a surface higher than `head` over its floor is a roof, lower ones ground', () => {
@@ -292,4 +293,24 @@ test('two fields of one floor, cut along a line: no point between them is withou
   assert.equal(holes(62), 0);
   // (away from the cut the floor ends where it is drawn)
   assert.ok(Number.isNaN(moundHeight(mound(cut[0], 62), 46.2, 20)) && Number.isNaN(moundHeight(mound(cut[0], 62), 50, 9.7)));
+});
+
+// (0.61.0: each piece is walked on by its own grid of heights; at the line where the head's landing and its bridge meet
+// there was a crack 0.15 m wide between the two grids, and a body crossing the bridge fell 2.3 m into it)
+test("the Toa head's landing and its bridge are one floor: no crack where the two pieces meet", () => {
+  // Arrange
+  const { landmarks } = JSON.parse(readFileSync(new URL('landmarks.json', ROOT), 'utf8'));
+  const [landing, bridge] = ['toa_amaja', 'toa_bridge'].map((id) => {
+    const L = landmarks.find((l) => l.id === id);
+    return { L, g: landmarkMound(parseLandmark(new Uint8Array(readFileSync(new URL(`${id}.glb`, ROOT)))), 0.4, L.clear) };
+  });
+  const top = (x, z) => Math.max(...[landing, bridge].map(({ L, g }) => {
+    const dx = x - L.at[0], dz = z - L.at[2], c = Math.cos(L.yaw), s = Math.sin(L.yaw), h = moundHeight(g, dx * c - dz * s, dx * s + dz * c);
+    return h === h ? L.at[1] + h : -Infinity;
+  }));
+  const floor = landing.L.at[1] - 7.37, low = [];
+  // Act: every 5 cm along the way, over the joint, across the bridge's breadth
+  for (let x = -330; x <= -321; x += 0.5) for (let z = 484; z <= 489; z += 0.05) if (top(x, z) < floor - 0.1) low.push([x, +z.toFixed(2), +top(x, z).toFixed(2)]);
+  // Assert
+  assert.deepEqual(low.slice(0, 5), []);
 });

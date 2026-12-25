@@ -407,6 +407,232 @@ def basalt_top(rng):
     return bm, None
 
 
+# ------------------------------------------------------------------------------------------------ one face from the crest to the foot
+# (0.61.0, the owner: "any cliff that is steep and high should have a dedicated cliff piece that goes from the start of the
+# cliff to the bottom, like the basalt cliffs you did in Ta-Koro but for all the biomes"). Three stones besides the basalt,
+# each in two sizes: high_ (GREAT, 26 x 50 m) and low_ (LOW, 12 x 10 m), three kinds of each.
+def surface(bm, f, w, h, crest, deep, step):
+    """A closed body whose front is y = f(x, z): from 2 m under the foot to the crest, its top falling back into the hill."""
+    nx, nz = int(round((w + 1.2) / step)), int(round((h + 2) / step))
+    grid = []
+    for i in range(nx + 1):
+        x = -w / 2 - 0.6 + (w + 1.2) * i / nx
+        c = crest(x)
+        grid.append([bm.verts.new((x, f(x, -2 + (c + 2) * k / nz), -2 + (c + 2) * k / nz)) for k in range(nz + 1)])
+        y = f(x, c)
+        grid[-1] += [bm.verts.new((x, y - (y + deep) * t, c - q * h)) for t, q in ((0.3, 0.004), (0.62, 0.03), (1.0, 0.16))] + [bm.verts.new((x, -deep, -2.0))]
+    m = len(grid[0])
+    fs = [bm.faces.new((grid[i][k], grid[i][(k + 1) % m], grid[i + 1][(k + 1) % m], grid[i + 1][k])) for i in range(nx) for k in range(m)]
+    for i in (0, nx):                                                    # (its two ends: a fan each, they stand in the neighbours)
+        c = bm.verts.new((grid[i][0].co.x, -deep * 0.6, h * 0.4))
+        fs += [bm.faces.new((grid[i][k], grid[i][(k + 1) % m], c)) for k in range(m)]
+    bmesh.ops.recalc_face_normals(bm, faces=fs)
+
+
+def rubble(bm, rng, w, line, gul, r0, many):
+    """What fell: a cone of blocks under each gully, a scatter along the rest, half in the ground."""
+    for g, d, k in gul:
+        for _ in range(int(many * (0.6 + d * 0.25))):
+            t = rng.random() ** 0.7
+            x, r = g + rng.gauss(0, 0.35 + t) * k * (0.8 + t), r0 * (rng.uniform(0.5, 1.0) + 0.9 * t * rng.random())
+            block(bm, plan(x, line(g) + r0 * (0.6 + t * (d + 2.6)), r, r * rng.uniform(0.75, 1.1), rng, turn=rng.uniform(0, 6)), -2.0, (1 - t) * d * 1.7 * r0 + r * rng.uniform(0.2, 0.8),
+                  lean=(rng.uniform(-0.3, 0.3), 0.2), taper=rng.uniform(0.5, 0.75), tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.6, 0.0)), chip=0.25)
+    for _ in range(many // 3):
+        x, r = rng.uniform(-w / 2, w / 2), r0 * rng.uniform(0.4, 1.2)
+        block(bm, plan(x, line(x) + r0 * rng.uniform(0.8, 3.2), r, r, rng, turn=rng.uniform(0, 6)), -2.0, r * rng.uniform(0.4, 1.1), taper=0.7, tilt=(rng.uniform(-0.3, 0.3), rng.uniform(-0.3, 0.2)), chip=0.25)
+
+
+GUL = {'a': [(-0.18, 1.0, 0.09), (0.27, 0.6, 0.06)], 'b': [(0.10, 1.2, 0.11)], 'c': [(-0.30, 0.7, 0.06), (0.02, 0.8, 0.07), (0.33, 0.55, 0.05)]}
+
+
+def shape(rng, kind, w, h, k):
+    """What the three stones share: the wall's line with its buttresses, its gullies, its crest; level with its neighbours at both ends."""
+    ph = [rng.uniform(0, 6.28) for _ in range(6)]
+    gul = [(g * w, d * (3.6 if h > 20 else 1.5), s * w) for g, d, s in GUL[kind]]
+    butt = {'a': 1.0, 'b': 1.4, 'c': 0.75}[kind] * (2.2 if h > 20 else 0.9)
+    end = lambda x: max(0.0, 1 - abs(x / (w / 2)) ** 5)
+    notch = lambda x: sum(d * max(0.0, 1 - abs(x - g) / (1.5 * s)) ** 1.3 for g, d, s in gul)
+    line = corners(rng, w, w * 0.16, butt)
+    front = lambda x: end(x) * (line(x) - notch(x))
+    brk = corners(rng, w, w * 0.11, 0.026 * h)
+    crest = lambda x: h + brk(x) * end(x) - notch(x) * 0.4
+    return ph, gul, end, notch, front, crest
+
+
+def corners(rng, w, far, amp):
+    """A line of straight stretches, `far` m long about, that turn at corners within +-amp."""
+    xs, ys = [-w], [0.0]
+    while xs[-1] < w:
+        xs.append(xs[-1] + far * rng.uniform(0.45, 1.6))
+        ys.append(amp * rng.choice((-1, 1)) * rng.uniform(0.15, 1.0) if rng.random() < 0.75 else ys[-1] * 0.8)
+    return lambda x: float(np.interp(x, xs, ys))
+
+
+def sand(kind, big):
+    """
+    Sandstone as Po-Wahi's canyons have it (Zion, Canyon de Chelly): sheer upright piers, set by deep joints that run from the foot
+    to the crest, each broken by ledges at heights of its own where sand gathers, soft rock worn out under some; the layers just
+    to be seen across it all; an alcove where a pier's foot fell out; slabs at the foot.
+    """
+    w, h = GREAT if big else LOW
+
+    def make(rng):
+        bm = bmesh.new()
+        ph, gul, end, notch, line, crest = shape(rng, kind, w, h, 1)
+        k = 1.0 if big else 0.42
+        # upright piers, each parted from its neighbours from the foot to the crest and broken by ledges of its own, at its own
+        # heights: some have one, some three, some none (ledges that ran on through every pier at one height were a belt
+        # round the wall: the owner)
+        piers, x = [], -w / 2 - rng.uniform(1.0, 4.0) * k
+        while x < w / 2 + 2 * k:
+            wide = rng.choice((rng.uniform(4.0, 7.0), rng.uniform(8.0, 13.0), rng.uniform(9.0, 16.0))) * k
+            cuts, z, back = [], rng.choice((rng.uniform(0.05, 0.16), rng.uniform(0.2, 0.42), rng.uniform(0.4, 0.75))) * h, 0.0
+            while z < 0.93 * h:
+                back += rng.choice((0.35, 0.6, 1.0, 1.7)) * k
+                cuts.append((z, back, rng.uniform(-0.16, 0.16), rng.random() < 0.45))         # (where it breaks, how far the rest stands back, the break's slant, whether the soft rock under the ledge is worn out)
+                z += rng.uniform(0.13, 0.5) * h
+            own = sorted(x + wide * rng.uniform(0.2, 0.8) for _ in range(rng.choice((0, 1, 1, 2)) if wide > 7 * k else 0))
+            piers.append((x, x + wide, cuts, rng.uniform(-0.9, 0.7) * k, rng.uniform(-0.14, 0.14), rng.uniform(-0.05, 0.05), own))
+            x += wide
+        alc = {'a': (0.12 * w, 9.0, 11.5, 3.2), 'b': (-0.24 * w, 7.0, 9.0, 2.6), 'c': None}[kind] if big else None
+        def f(x, z):
+            for i, q in enumerate(piers):
+                if x < q[1] + q[5] * z * 0.5 or i == len(piers) - 1:
+                    break
+            x0, x1, cuts, off, turn, lean, own = piers[i]
+            x0, x1 = x0 + (piers[i - 1][5] if i else 0) * z * 0.5, x1 + lean * z * 0.5
+            y = line(x) + (off + turn * (x - (x0 + x1) / 2)) * end(x) - 0.035 * z
+            gone, under = 0.0, 0.0
+            for zc, back, slant, soft in cuts:
+                e = z - zc - slant * (x - x0)
+                if e > 0:
+                    gone = back
+                elif soft and e > -1.1 * k:                                  # (worn back a hand under the ledge's edge)
+                    under = 0.45 * k * (1 + e / (1.1 * k))
+                if 0 <= e < 0.5 * k:
+                    under = 0.25 * k * (1 - e / (0.5 * k))
+            y -= gone * (0.4 + 0.6 * end(x)) + under
+            crack = min(x - x0, x1 - x)
+            if crack < 0.7 * k:                                              # the joint between two piers, deep
+                y -= 1.5 * k * (1 - max(0.0, crack) / (0.7 * k))
+            for c in own:                                                    # and the lesser ones in a broad one, that do not run all the way
+                d = abs(x - c - lean * z * 0.4)
+                if d < 0.35 * k and math.sin(c * 7.0 + z * 0.12 / k) > -0.2:
+                    y -= 0.55 * k * (1 - d / (0.35 * k))
+            y += 0.13 * k * math.sin(z * 1.15 / k + 0.25 * x / k + ph[2]) * math.sin(z * 0.31 / k + ph[3] + i)      # (its layers, just to be seen)
+            if alc:
+                u, v = (x - alc[0]) / (alc[1] * 0.5), (z - 0.6) / alc[2]
+                a = 1 - abs(u) ** 2.4 - max(0.0, v) ** 2.2
+                if a > 0 and v > -1:
+                    y -= alc[3] * min(1.0, a * 3.0)
+            return y
+        surface(bm, f, w, h, crest, 14.0 if big else 9.0, 0.24 if big else 0.13)
+        rubble(bm, rng, w, line, gul, 1.0 * (1 if big else 0.5), 20 if big else 12)
+        return bm, None
+    return make
+
+
+def split(kind, big, wet=False):
+    """
+    Mountain rock split by frost (Ko-Wahi's grey, Onu-Wahi's brown): tall flat planes that lean back and meet in upright arrises,
+    each broken off at its own height in a ledge where snow or earth lies, gullies between, sharp blocks at the foot.
+    `wet`: the high walls of the green coasts, on the same planes: their ledges level and deep, for moss and grass, stands of
+    columns at the foot. (No cushion of turf over the crest: the hill's own ground runs up to it. As a slab it stood off the ground.)
+    """
+    w, h = GREAT if big else LOW
+
+    def make(rng):
+        bm = bmesh.new()
+        ph, gul, end, notch, line, crest = shape(rng, kind, w, h, 1)
+        k, planes = (1.0 if big else 0.4), []
+        rows = ((0.95, 1.1, -1.7, -0.9, 3.4), (0.60, 0.98, -0.7, 0.2, 3.0), (0.32, 0.8, 0.2, 1.1, 2.6), (0.12, 0.5, 1.0, 2.0, 2.4), (0.03, 0.25, 1.8, 3.0, 2.0))
+        if wet:
+            rows = ((0.95, 1.1, -2.2, -1.2, 3.0), (0.74, 0.97, -0.9, 0.3, 2.6), (0.52, 0.86, 0.4, 1.4, 2.4), (0.32, 0.66, 1.5, 2.5, 2.3), (0.14, 0.44, 2.6, 3.7, 2.2), (0.05, 0.22, 3.6, 4.8, 1.8))
+        for n, (lo, hi, y0, y1, wide) in enumerate(rows):
+            x = -w / 2 - 2 * k
+            while x < w / 2 + 2 * k:
+                r = wide * k * rng.uniform(0.6, 1.3)
+                x += r
+                if n == 0 or rng.random() > 0.16 * n + 0.10 * notch(x) / k:
+                    top, low = h * rng.uniform(lo, hi), -9.0
+                    if n in (1, 2, 3) and rng.random() < 0.45:                      # (its foot fell out: it hangs over the wall under it)
+                        low = top - h * rng.uniform(0.12, 0.35)
+                    planes.append((x, r * 1.12, top, rng.uniform(y0, y1) * k, rng.uniform(-0.5, 0.5), rng.uniform(0.0, 0.09), rng.uniform(-0.12, 0.12) * (0.4 if wet else 1), low, rng.uniform(-0.5, 0.5) * (0.35 if wet else 1)))
+                x += r * 0.8
+        cracks = [(rng.uniform(-w / 2, w / 2), rng.uniform(-0.12, 0.12), rng.uniform(0.0, 0.5) * h, rng.uniform(0.5, 1.0) * h) for _ in range(6)]
+
+        def f(x, z):
+            base = line(x)
+            y = base - 2.6 * k - 0.05 * z
+            for xc, r, top, y0, a, b, tw, low, cut in planes:
+                u = x - xc - tw * z * 0.35
+                if abs(u) > r + 3 * k:
+                    continue
+                v = line(xc) * 0.9 + y0 + a * u - b * z
+                v -= max(0.0, abs(u) - r) * 2.2                                # its sides
+                t = top + cut * u                                              # its head, broken across
+                if z > t:
+                    v -= (z - t) * 7.0
+                elif z < low + cut * 0.6 * u:
+                    v -= (low + cut * 0.6 * u - z) * 1.6
+                y = max(y, v)
+            for xc, tilt, z0, z1 in cracks:
+                if z0 < z < z1:
+                    y -= 0.55 * k * math.exp(-((x - xc - tilt * (z - z0)) / (0.26 * k)) ** 2)
+            return y * (0.35 + 0.65 * min(1.0, end(x) * 2.0)) - (1 - min(1.0, end(x) * 2.0)) * 0.6 * k - (0.05 * z) * (1 - min(1.0, end(x) * 2.0)) * 0.6
+        surface(bm, f, w, h, crest, 14.0 if big else 9.0, 0.24 if big else 0.13)
+        rubble(bm, rng, w, line, gul, 1.0 * (1 if big else 0.5), 22 if big else 12)
+        if wet:
+            for row, (y0, lo, hi) in enumerate(((3.2, 0.10, 0.30), (4.6, 0.02, 0.15))):
+                x = -w / 2
+                while x < w / 2:
+                    r = rng.uniform(0.9, 1.9)
+                    x += r * 0.85
+                    if rng.random() < (0.55, 0.4)[row] * min(1.0, end(x) * 1.5):
+                        column(bm, rng, x, line(x) + y0, r, h * rng.uniform(lo, hi), splits=rng.choice((0, 1)), slip=0.3, lean=(rng.uniform(-0.4, 0.4), -0.2))
+                    x += r * 0.85
+        return bm, None
+    return make
+
+
+def green(kind, big):
+    """
+    The pale rock of the wet coasts, Ga-Wahi's and Le-Wahi's: upright stands of columns as the first kit has them, but one stand
+    from the foot to the crest: clumps that broke off together at one height or another, their heads under moss and grass.
+    """
+    w, h = GREAT if big else LOW
+
+    def make(rng):
+        bm = bmesh.new()
+        ph, gul, end, notch, line, crest = shape(rng, kind, w, h, 1)
+        k = 1.0 if big else 0.55
+        n, ring, deep = 26, [], 14.0 if big else 9.0
+        for i in range(n + 1):
+            x = -w / 2 - 0.5 + (w + 1.0) * i / n
+            y, c = line(x), crest(x)
+            ring.append([bm.verts.new(q) for q in ((x, -deep, -2.0), (x, y - 1.2 * k, -2.0), (x, y - 2.0 * k, c - 0.25), (x, y - 6.0 * k, c - 0.25), (x, -deep, c - 0.06 * h))])
+        m = len(ring[0])
+        fs = [bm.faces.new((ring[i][q], ring[i][(q + 1) % m], ring[i + 1][(q + 1) % m], ring[i + 1][q])) for i in range(n) for q in range(m)]
+        fs += [bm.faces.new(ring[0][::-1]), bm.faces.new(ring[-1])]
+        bmesh.ops.recalc_face_normals(bm, faces=fs)
+        for row, (y0, gone, lo, hi) in enumerate(((-1.3, 0.0, 0.95, 1.0), (0.2, 0.0, 0.62, 0.97), (1.7, 0.12, 0.36, 0.84), (3.1, 0.34, 0.12, 0.56), (4.4, 0.6, 0.02, 0.24))):
+            x, left, t0 = -w / 2 - 0.4, 0, 0.0
+            while x < w / 2 + 0.6:
+                if left <= 0:                                                    # (two to five side by side broke off together: a ledge)
+                    left, t0, y1 = rng.choice((1, 2, 3, 3, 4, 5)), rng.uniform(lo, hi), rng.uniform(-0.5, 0.5)
+                r = (rng.uniform(1.15, 2.0) if rng.random() < 0.6 else rng.uniform(2.1, 3.3)) * k * (0.8 if big else 0.85)
+                x += r * 0.8
+                if rng.random() >= gone + 0.10 * notch(x) and (row < 3 or end(x) > 0.4):
+                    t = crest(x) * t0 - (0.35 if not row else rng.uniform(0.0, 0.9) * k) + 0.4
+                    column(bm, rng, x, line(x) + (y0 + (y1 if row else 0)) * k * (0.4 + 0.6 * end(x)), r, t, splits=int(t / rng.uniform(7, 14)) if big else rng.choice((0, 1, 1)) if t > 4 else 0,
+                           slip=0.34 * k, lean=(rng.uniform(-0.4, 0.4) * k, -0.025 * t))
+                x += r * 0.8
+                left -= 1
+        rubble(bm, rng, w, line, gul, 0.9 * (1 if big else 0.55), 14 if big else 9)
+        return bm, None
+    return make
+
+
 # ------------------------------------------------------------------------------------------------ the modules
 # each: (rng) -> (rock bmesh, turf bmesh or None); `tris` its finest level's budget
 def _wall(w, h, **k):
@@ -603,6 +829,11 @@ MODULES = {
     'basalt_c': (basalt('c'), 2400),
     'basalt_top': (basalt_top, 1100),
 }
+STONES = {'sand': sand, 'split': split, 'green': lambda k, big: split(k, True, wet=True) if big else green(k, False)}
+for _s, _f in STONES.items():
+    for _k in 'abc':
+        MODULES[f'high_{_s}_{_k}'] = (_f(_k, True), 5200)
+        MODULES[f'low_{_s}_{_k}'] = (_f(_k, False), 1900)
 
 
 # ------------------------------------------------------------------------------------------------ making
@@ -727,7 +958,7 @@ def main():
         bmesh.ops.recalc_face_normals(rbm, faces=rbm.faces[:])
         body = to_obj(name + '_hp', rbm)
         m = body.modifiers.new('rm', 'REMESH')
-        m.mode, m.voxel_size = 'VOXEL', 0.2 if name.startswith('great') else 0.13
+        m.mode, m.voxel_size = 'VOXEL', 0.2 if name.startswith(('great', 'high')) else 0.13 if not name.startswith('low') else 0.1
         sm = body.modifiers.new('sm', 'SMOOTH')
         sm.factor, sm.iterations = 0.5, 2
         apply(body)
@@ -758,7 +989,7 @@ def main():
             bpy.context.scene.collection.objects.link(b)
             total = budget * share
             t_share = total * 0.2 if turf_o else 0
-            reduce(b, total - t_share, back=tbm is not None or bool(bore) or name.startswith(('great', 'span', 'basalt')))
+            reduce(b, total - t_share, back=tbm is not None or bool(bore) or name.startswith(('great', 'span', 'basalt', 'high', 'low')))
             paint(b, ref, False, way=bool(bore), flat=BARE if name.startswith(('great', 'span', 'basalt')) else 0.0)
             parts = [b] + ([heads(name[-1], lod)] if name.startswith('span') else [])
             if turf_o:

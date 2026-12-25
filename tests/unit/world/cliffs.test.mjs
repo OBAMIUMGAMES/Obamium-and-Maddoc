@@ -28,8 +28,8 @@ test('the kit: at least twelve modules, each within its triangles, each level li
   for (const m of models) {
     const t = kit.get(m).lods.map((parts) => parts.reduce((s, p) => s + p.index.length / 3, 0));
     assert.equal(t.length, 3, `${m}: three levels`);
-    // (a cave mouth is two walls wide, and stands once at each of its five places; a great wall is 26 m wide and 50 high, eight walls' face in one)
-    assert.ok(t[0] >= 500 && t[0] <= (m.startsWith('cliff_great') ? 6100 : m.startsWith('cliff_span') ? 3600 : m.startsWith('cliff_cave') || m.startsWith('cliff_basalt') ? 2700 : 2000), `${m}: ${t[0]} triangles near`);
+    // (a cave mouth is two walls wide, and stands once at each of its five places; a great or a high wall is 26 m wide and 50 high, eight walls' face in one)
+    assert.ok(t[0] >= 500 && t[0] <= (m.startsWith('cliff_great') ? 6100 : m.startsWith('cliff_high') ? 5300 : m.startsWith('cliff_span') ? 3600 : m.startsWith('cliff_cave') || m.startsWith('cliff_basalt') ? 2700 : 2000), `${m}: ${t[0]} triangles near`);
     assert.ok(t[1] < t[0] * 0.5 && t[2] < t[1] * 0.6, `${m}: ${t.join(' / ')}`);
   }
 });

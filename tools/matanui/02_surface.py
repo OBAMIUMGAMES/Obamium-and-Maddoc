@@ -559,6 +559,19 @@ def main():
     near_ = land & (over_d < 90) & (slope < 32)
     mat[near_] = np.argmax(votes, 0).astype(np.uint8)[near_]
 
+    # a wall's foot in the sea or a river: the narrow bank under it is steeper than anything lies on, but only by single
+    # cells of the 3 m grid, and the shader bares those one triangle at a time - a row of teeth in the snow and the sand
+    # (terrainMaterial.js mnWall). So every corner of such a cell is the region's own rock, as a wave-cut foot is
+    a_, b_, c_, e_ = h[:-1, :-1], h[:-1, 1:], h[1:, :-1], h[1:, 1:]
+    sheer = np.maximum.reduce([np.hypot(b_ - a_, c_ - a_), np.hypot(e_ - c_, e_ - b_), np.hypot(b_ - a_, e_ - b_), np.hypot(e_ - c_, c_ - a_)]) / W.CELL > 1.05
+    sheer &= np.minimum(np.minimum(a_, b_), np.minimum(c_, e_)) < 9.0
+    foot_ = np.zeros(h.shape, bool)
+    for q in (np.s_[:-1, :-1], np.s_[:-1, 1:], np.s_[1:, :-1], np.s_[1:, 1:]):
+        foot_[q] |= sheer
+    foot_ = ndi.binary_closing(foot_, iterations=2) & ((np.abs(T['sd']) < 24) | (d_water < 15))
+    for n, r in enumerate(order):
+        mat[foot_ & (region == n)] = ID[FAMILY[r][1]]
+
     # ---------------- ground laid by hands: the sites' paving (layout.PAVED) ----------------
     placed = json.load(open(f'{W.OUT}/placed.json'))
     paved, paved_tone = np.zeros(h.shape), np.ones(h.shape + (3,))

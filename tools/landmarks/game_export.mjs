@@ -66,6 +66,11 @@ const PO_STONE = {
   po_ground: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE }, po_edge: { of: 'po_sand', over: 'po_gravel', tri: 5, bump: 0.5, tint: PO_DUNE, fades: true },
   po_wood: 'po_wood', po_rope: 'po_rope', po_weave: 'po_weave',
 };
+// The Toa head's terrace and its bridge (amaja.py): one cracked stone, the circle's sand, its pale stones and its black ones
+const AMAJA = {
+  amaja_pave: { of: 'po_face', tri: 3.4, bump: 1.1, tint: [0.60, 0.565, 0.47], moss: [0.15, 0.27, 0.05], damp: true }, amaja_sand: { of: 'po_sand', tri: 3, bump: 0.5, tint: [0.85, 1.03, 2.0] },
+  amaja_white: { of: 'po_slab', tri: 2, bump: 0.5, tint: [1.0, 1.42, 2.8] }, amaja_black: { of: 'po_face', tri: 1.7, bump: 1.3, tint: [0.085, 0.085, 0.10] },
+};
 const LE_DECKS = Object.keys(JSON.parse(readFileSync(new URL('../matanui/data/le_koro_plan.json', import.meta.url), 'utf8')).decks);
 // (what stands about in Ta-Koro, a quarter a piece: ta/ta_game.py)
 const TA_LIFE = JSON.parse(readFileSync(new URL('../matanui/data/ta_koro_things.json', import.meta.url), 'utf8')).pieces.filter((p) => p.startsWith('ta_life_')).map((p) => p.slice(3));
@@ -79,10 +84,24 @@ export const LANDMARKS = [
     at: [-325.6, 69.9, 530.5], yaw: Math.PI,
     // the crag it is carved in and the rock under its terrace: the cliff kit's (kit_rock.py), in the green cliffs' ground;
     // head_site.py's own (`outcrop`) stays out
-    size: { toa_head: 2048, terrace: 2048, viaduct: 1024 }, ground: { head_rock: 'jungle_floor' }, drop: ['outcrop'],
+    size: { toa_head: 2048 }, ground: { head_rock: 'jungle_floor' },
+    // (the terrace, its stairs and the bridge: amaja.py's two pieces below, in one stone)
+    drop: ['outcrop', 'terrace', 'viaduct'],
     // its stone roughened: planes, cracks and chips over the bake (stone_rough.py)
-    pictures: { toa_head: 'toa_head_rough', terrace: 'terrace_rough', viaduct: 'viaduct_rough' },
+    pictures: { toa_head: 'toa_head_rough' },
     lod: [160, 460], shadow: 2,
+  },
+  {
+    // the terrace: its paving of uneven slabs, its stairs and walls, and the Amaja Circle: sand, the Great Spirit facing the Makuta (amaja.py)
+    id: 'toa_amaja', name: 'STONE TOA HEAD', dir: 'toa_amaja', files: ['toa_amaja_LOD{k}.glb'], at: [-325.6, 69.9, 530.5], yaw: Math.PI, size: {}, shared: AMAJA,
+    // one floor to walk on, whatever the joints between the slabs (their tops 0.13 over the bed)
+    clear: [{ x: [-17, 17], y: [-39, 0], plane: [0.13, 0.13], tol: 0.15 }, { x: [-12, 12], y: [-44, -38], plane: [-7.37, -7.37], tol: 0.15 }],
+    lod: [70, 230], shadow: 1,
+  },
+  {
+    id: 'toa_bridge', name: 'STONE TOA HEAD', dir: 'toa_amaja', files: ['toa_bridge_LOD{k}.glb'], at: [-325.6, 69.9, 440.5], yaw: Math.PI, size: {}, shared: AMAJA,
+    clear: [{ x: [-5.1, 5.1], y: [-46.4, 47], plane: [-7.37, -7.37], tol: 0.15 }],
+    lod: [70, 230], shadow: 1,
   },
   {
     id: 'great_telescope', name: 'GREAT TELESCOPE', dir: 'great_telescope', files: ['telescope_site_LOD{k}.glb', 'great_telescope_LOD{k}.glb', 'telescope_panels_LOD{k}.glb'],
@@ -374,7 +393,7 @@ export function primitives(path) {
         }
         if (flipped > idx.length / 3 * 0.01) console.warn(`  WARNING ${mat.name}: ${flipped}/${idx.length / 3} triangles have normals against their winding`);
         const k8 = C instanceof Uint16Array ? 1 / 257 : C instanceof Float32Array ? 255 : 1, w = C ? C.length / (P.length / 3) : 0;
-        const color = C ? Uint8Array.from({ length: (P.length / 3) * 4 }, (_, i) => (i % 4 === 3 && !/^po_(ground|edge)$/.test(mat.name) ? 255 : Math.round(C[Math.floor(i / 4) * w + (i % 4)] * k8))) : null;
+        const color = C ? Uint8Array.from({ length: (P.length / 3) * 4 }, (_, i) => (i % 4 === 3 && !/^(po_(ground|edge)|amaja_pave)$/.test(mat.name) ? 255 : Math.round(C[Math.floor(i / 4) * w + (i % 4)] * k8))) : null;
         out.push({ material: mat.name, position: pos, normal: nor, uv: U, color, index: idx });
       }
     }

@@ -1101,6 +1101,28 @@ trees".
 - **Rougher stone** (`tools/landmarks/stone_rough.py`): the Toa head at Kini-Nui, the Matoran heads outside Po-Koro, the Kaukau of
   Naho Falls (its moss grows only where the stone faces up).
 
+### Cliffs, beaches, plants and the Toa head's terrace (0.61.0)
+
+The owner: "look at examples of real vegetation from the various biomes ... then make the whole island feel more natural (the palm
+trees are in clusters and it looks unnatural)", "too few beach rocks especially in the jungle beaches", "any cliff that is steep and
+high should have a dedicated cliff piece that goes from the start of the cliff to the bottom", "the platform now looks too smooth, give
+it irregular tiles and make the circle have sand on it and a small statue of Mata Nui facing Makuta", "remember to give them a weathered and
+mossy look", "reuse existing textures for the tiles".
+
+- **Cliffs**: one row of walls as high as the cliff, from under its foot to its crest, in each region's own rock, with broken rock along
+  the foot; the ground is cut to stand clear of them (`CLIFFS.md`, "One face, from the crest to the foot").
+- **Plants** as they lie in real places (`reference/VEGETATION_LAYOUT.md`): a palm fringe that runs along the whole warm shore, thicker and
+  thinner, with bushes under it and single palms on the sand, not groves with nothing between; forests that thin out over an edge of
+  young trees and bushes; dry country with its plants in the washes and at the rocks' feet.
+- **Palms** (the owner: "palm trees trunks are a bit thin", "4 varieties to break up the repetition"): four, their trunks half as thick
+  again: `palm_a` tall and slanting, `palm_b` low, bowed out before it turns up, `palm_c` stout and upright with its old fronds hanging
+  brown, `palm_d` two trunks from one root (`stylized_flora.py` PALMS; one bark, one frond picture, their own far pictures).
+- **Grass under the palms on sand** 20 m and more from the sea ("look how they normally grow in sandy biomes"): turf at the trunks, one
+  ragged patch under a grove, single dry tufts going out over the bare sand (`06_scatter.py` palm_grass; 627 palms, 2.4 ha).
+- **Beach rocks**: about 9,000 stones and boulders, in groups on the jungle's beaches, at the feet of the sea cliffs and by the rivers' mouths.
+- **The Toa head's terrace, stairs and bridge** are one cracked stone, moss in its joints only (`reference/AMAJA_CIRCLE.md`), on pictures the game had; its
+  circle holds rippled sand, the Great Spirit's stone facing the Makuta's, and the six Toa stones.
+
 ## Removal of the test geometry
 
 The trial courses of the traversal build are no longer in normal play. These were:

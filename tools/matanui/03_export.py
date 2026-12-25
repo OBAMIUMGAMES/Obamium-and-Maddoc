@@ -248,9 +248,26 @@ def painted_med(m):
     return [m[0], round(m[1] * 0.55, 3)] if isinstance(m, (list, tuple)) and len(m) == 2 else m
 
 
+def with_floor(S):
+    """The surface with the ground the plants made (06_scatter.py palm_grass: turf under the desert's palms), and its colour
+    in the far view."""
+    p = f'{W.OUT}/props.npz'
+    floor = np.load(p)['floor'] if os.path.exists(p) and 'floor' in np.load(p).files else None
+    if floor is None or not (floor < 255).any():
+        return S
+    own = floor < 255
+    S['mat'] = np.where(own, floor, S['mat']).astype(S['mat'].dtype)
+    lin = (np.array([c for _, _, c in import_materials()], float) / 255.0) ** 2.2
+    blur = lambda a: ndi.gaussian_filter(a, (1.0, 1.0, 0), mode='nearest')
+    look = blur(lin[S['mat']] * (S['tint'].astype(np.float64) / 128.0) ** 2.2) ** (1 / 2.2) * 255
+    near = ndi.binary_dilation(own, iterations=3)
+    S['macro'] = np.where(near[..., None], np.clip(np.round(look), 0, 255), S['macro']).astype(np.uint8)
+    return S
+
+
 def main():
     T = np.load(f'{W.OUT}/terrain.npz')
-    S = np.load(f'{W.OUT}/surface.npz')
+    S = with_floor(dict(np.load(f'{W.OUT}/surface.npz')))
     placed = json.load(open(f'{W.OUT}/placed.json'))
     out = f'{W.ASSETS}/matanui'
     os.makedirs(out, exist_ok=True)

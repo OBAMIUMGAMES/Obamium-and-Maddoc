@@ -28,6 +28,7 @@ ground is left a smooth ramp, which read as a stretched texture whatever was pai
 surface and there should probably be a cliff there ... wherever there is a cliff or a drop"). Last, what walls of ground one
 cell wide are still bare get the kit's pieces too (`fill`): the ground is not moved for them.
 """
+import base64
 import json
 import os
 import sys
@@ -46,13 +47,14 @@ MOST = {'ta': 560, 'ga': 420, 'po': 1100, 'le': 700, 'ko': 620, 'onu': 760}   # 
 # noise moves a line up and down, over `over` m; `smooth` samples the slope is read over; `long` the shortest cliff, m; `most`
 # the largest a module is drawn; `steep` degrees from which a slope is cut, and all of it is; `gap` how far a gully opens a band
 BANDS = {'mountain': {'high': (34.0, 0.0), 'wander': 9.0, 'over': 60.0, 'smooth': 2.0, 'long': 16.0, 'most': 2.8, 'seed': 71},
-         'slope': {'high': (19.0, 0.0), 'wander': 7.0, 'over': 90.0, 'smooth': 1.2, 'long': 12.0, 'most': 1.9, 'seed': 73,
+         'slope': {'high': (19.0, 0.0), 'wander': 7.0, 'over': 90.0, 'smooth': 1.2, 'long': 20.0, 'most': 1.9, 'seed': 73,
                    'steep': (36.0, 43.0), 'gap': 0.25}}
 MOVE = 24.0                                                       # m: no ground is raised or lowered by more (less than a cut needs, it stands through the modules)
 AREAS = [{'id': 'naho_shore', 'x': (214.0, 276.5), 'z': (-606.0, -556.0), 'seed': 5},                      # (the sea cliff on the far side of Naho Falls' ravine; the next begins on its near side)
          {'id': 'ga_shore', 'x': (315.5, 452.0), 'z': (-596.0, -546.0), 'seed': 11, 'stacks': [(372.0, -606.0, 'prow', 0.95, 2.5), (397.0, -600.0, 'pillar', 0.62, 0.4), (424.0, -604.0, 'pillar_lean', 0.7, 1.9)]}]
 HEIGHT = {'wall_a': 10.0, 'wall_b': 10.0, 'wall_c': 10.0, 'wall_low': 5.0, 'wall_tall': 16.0, 'wall_steps': 10.0, 'wall_brow': 10.0, 'headland': 10.0, 'cove': 10.0,
-          'end_left': 10.0, 'end_right': 10.0, 'basalt_a': 10.0, 'basalt_b': 10.0, 'basalt_c': 10.0, 'great_a': 50.0, 'great_b': 50.0, 'great_c': 50.0}
+          'end_left': 10.0, 'end_right': 10.0, 'basalt_a': 10.0, 'basalt_b': 10.0, 'basalt_c': 10.0, 'great_a': 50.0, 'great_b': 50.0, 'great_c': 50.0,
+          **{f'{z}_{t}_{k}': v for z, v in (('high', 50.0), ('low', 10.0)) for t in ('sand', 'split', 'green') for k in 'abc'}}
 WIDE = 10.0
 GREAT = (26.0, 20.0)                                              # the great walls' width, and m of height from which a face is made of them (the Lake of Fire's back)
 BASALT = 12.0                                                              # the low basalt walls' width at scale 1, m
@@ -131,14 +133,15 @@ def find(h, box=None):
     return out
 
 
-def keep_out():
-    """Where no cliff stands and no ground is cut: a mask over the samples, 1 kept out."""
+def keep_out(way=9.0, bank=5.0, near=6.0):
+    """Where no cliff stands and no ground is cut: a mask over the samples, 1 kept out (`way`, `bank`, `near`: how far from a route, from water, from a landmark's own rock)."""
     gx, gz = W.grid_xz()
     out = np.zeros(gx.shape, bool)
     placed = json.load(open(f'{W.OUT}/placed.json'))
-    raw = ndi.gaussian_filter(np.load(f'{W.OUT}/terrain.npz')['h_raw' if 'h_raw' in np.load(f'{W.OUT}/terrain.npz') else 'h'].astype(np.float64), 1.5)
+    raw = ndi.gaussian_filter(np.load(f'{W.OUT}/terrain.npz')['h_raw' if 'h_raw' in np.load(f'{W.OUT}/terrain.npz') else 'h'].astype(np.float64), 0.9)
+    ground = np.load(f'{W.OUT}/terrain.npz')['h'].astype(np.float64)
     dz, dx = np.gradient(raw, W.CELL)
-    wall = ndi.binary_opening(np.hypot(dx, dz) > 1.1, iterations=2)
+    wall = ndi.binary_dilation(ndi.binary_opening(np.hypot(dx, dz) > 0.62, iterations=1), iterations=3)
 
     def disc(x, z, r):
         i0, i1 = int((x - r - W.X0) / W.CELL), int((x + r - W.X0) / W.CELL) + 2
@@ -146,12 +149,24 @@ def keep_out():
         i0, k0 = max(i0, 0), max(k0, 0)
         s = np.s_[k0:max(k1, 0), i0:max(i1, 0)]
         out[s] |= np.hypot(gx[s] - x, gz[s] - z) < r
+    stands = np.zeros(gx.shape, bool)                                         # (what a village has built, and 10 m round it)
+    f = f'{W.OUT}/structures.json'
+    for s in (json.load(open(f))['sites'] if os.path.exists(f) else []):
+        for o in s.get('obstacles', []) + s.get('decks', []):
+            q = o.get('points') or [o]
+            for a in q:
+                if 'x' in a and 'z' in a:
+                    r = 10.0 + float(o.get('r') or max(o.get('hx', 0.0), o.get('hz', 0.0)))
+                    i, k_ = int((a['x'] - W.X0) / W.CELL), int((a['z'] - W.Z0) / W.CELL)
+                    n = int(r / W.CELL) + 1
+                    b = np.s_[max(0, k_ - n):max(0, k_ + n + 1), max(0, i - n):max(0, i + n + 1)]
+                    stands[b] |= np.hypot(gx[b] - a['x'], gz[b] - a['z']) < r
     for k, at in placed['sites'].items():
         size = L.SITES[k].get('size', (60.0, 60.0)) if k in L.SITES else (60.0, 60.0)
         disc(at[0], at[1], max(size) / 2 + 24.0)
         # (but a village's own ground ends where it falls away: the wall under Ko-Koro is a cliff like any other)
         away = np.hypot(gx - at[0], gz - at[1])
-        out[(away > max(size) / 2 + 3.0) & (away < max(size) / 2 + 24.0) & wall] = False
+        out[(away < max(size) / 2 + 24.0) & wall & ~stands] = False
     f = f'{W.OUT}/structures.json'
     for s in (json.load(open(f))['sites'] if os.path.exists(f) else []):
         for p in s['pieces']:
@@ -160,12 +175,16 @@ def keep_out():
     for m in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'landmarks.json')))['landmarks']:
         g = m.get('grid')
         if g and m.get('at'):
-            s = (gx > g['x0'] - 9) & (gx < g['x0'] + g['nx'] * g['cell'] + 9) & (gz > g['z0'] - 9) & (gz < g['z0'] + g['nz'] * g['cell'] + 9)
-            out |= s
+            # (what it stands on and 6 m round it: not the whole square round a bridge and its crag, a gorge's sides beyond among it)
+            t = np.frombuffer(base64.b64decode(g['top']), '<i2').reshape(g['nz'], g['nx']) / 100.0
+            i, k_ = np.round((gx - g['x0']) / g['cell']).astype(int), np.round((gz - g['z0']) / g['cell']).astype(int)
+            on = (i >= 0) & (k_ >= 0) & (i < g['nx']) & (k_ < g['nz'])
+            on[on] = t[k_[on], i[on]] > np.maximum(ground[on] + 0.4, -300.0)               # (not where its foot lies buried)
+            out |= ndi.distance_transform_edt(~on) * W.CELL < near
     T = np.load(f'{W.OUT}/terrain.npz')
-    out |= ndi.gaussian_filter((T['route_d'] < 9.0).astype(float), 0.7) > 0.3
+    out |= ndi.gaussian_filter((T['route_d'] < way).astype(float), 0.7) > 0.3
     out |= ndi.binary_dilation(T['ko'] > 0, iterations=3)                     # (Ko-Koro's glaciers and its chasm, Po-Koro's canyon clad their own ground)
-    out |= ndi.distance_transform_edt(~(T['water_mask'] | T['lava_mask'])) * W.CELL < 5.0
+    out |= ndi.distance_transform_edt(~(T['water_mask'] | T['lava_mask'])) * W.CELL < bank
     return out
 
 
@@ -722,7 +741,8 @@ def seated(sites, h):
             kept = []
             for q in s['pieces']:
                 kept.append(q)
-                if q.get('on') or q['m'] not in kit or q['m'].startswith(('great', 'basalt', 'cave')):
+                whole = q['m'].startswith(('high', 'low')) or s['id'] != 'lake_of_fire' and q['m'].startswith(('great', 'basalt'))
+                if q.get('on') or q['m'] not in kit or q['m'].startswith('cave') or not whole and q['m'].startswith(('great', 'basalt')):
                     continue
                 V = kit[q['m']][0]
                 v = np.unique(np.round(V[V[:, 1] < V[:, 1].min() + 0.6], 2), axis=0)
@@ -735,6 +755,15 @@ def seated(sites, h):
                 if (open_ > 0.15).mean() <= 0.08:
                     continue
                 need, tall = float(np.percentile(open_, 97)), float(np.ptp(V[:, 1])) * q['s']
+                if whole:                        # (a whole face grows down to the ground, its crest where it was; one left over the open goes)
+                    if need > 0.6 * tall:
+                        q['gone'] = 1
+                        kept.pop()
+                        gone += 1
+                    else:
+                        q['y'], q['s'] = round(q['y'] - need - 0.2, 2), round(q['s'] * (tall + need) / tall, 3)
+                        down += 1
+                    continue
                 if q['m'] not in HEIGHT and need > 0.55 * tall:
                     q['gone'] = 1
                     kept.pop()
@@ -744,7 +773,7 @@ def seated(sites, h):
                     down += 1
                 else:
                     q['on'] = 1                  # (once: its own outline over the other's reads as open still)
-                    mod = 'wall_low' if need < 4.4 * q['s'] else 'wall_c' if q['m'] == 'wall_a' else 'wall_a'
+                    mod = 'wall_c' if q['m'] == 'wall_a' else 'wall_a'
                     kept.append({**{k: v for k, v in q.items() if k != 'on'}, 'm': mod, 'y': round(q['y'] + (0.8 - HEIGHT[mod]) * q['s'], 2)})
                     under += 1
             s['pieces'] = kept
@@ -756,6 +785,241 @@ def seated(sites, h):
     for q in every:
         q.pop('on', None)
     print('seated:', down, 'pieces let down,', gone, 'taken away,', under, 'walls stood under another')
+
+
+# ------------------------------------------------------------------------------------------------ one face, from the crest to the foot
+# (0.61.0, the owner, of a gorge in Le-Wahi: "any cliff that is steep and high should have a dedicated cliff piece that goes from
+# the start of the cliff to the bottom ... the various cliff pieces look like they're clipping through the slope")
+STONE = {'ta': 'basalt', 'po': 'sand', 'ga': 'green', 'le': 'green', 'ko': 'split', 'onu': 'split'}
+FACE = {'drop': 7.5, 'steep': 37.0, 'from': 27.0, 'long': 20.0, 'most': 66.0, 'taper': 0.7, 'tall': 21.0, 'rest': 37.0}   # the least drop, m; degrees at its middle; where a slope begins; the shortest, m; the highest one wall is; over how much of its height its ends come down; from which height the high walls; and at how many degrees the ground that no wall holds lies
+
+
+def traced(hc, stop, cells, end):
+    """Down and up the slope from each cell to where it lies back under `stop` degrees, or to ground no cliff may stand on (`end`: a bank
+    under a mountain's flank was measured up to the peak, its middle fell on the mountain, and it stayed bare): (foot, crest, m down to the one, m up to the other)."""
+    gz, gx = np.gradient(hc, W.CELL)
+    g = np.hypot(gx, gz) + 1e-9
+    sl, ux, uz = np.where(end, 0.0, np.degrees(np.arctan(g))), gx / g, gz / g
+    out = []
+    for way in (-1.0, 1.0):
+        k, i = (q.astype(np.float64).copy() for q in cells)
+        live = np.arange(len(k))
+        for _ in range(150):
+            at = [k[live], i[live]]
+            live = live[ndi.map_coordinates(sl, at, order=1, mode='nearest') > stop]
+            if not len(live):
+                break
+            at = [k[live], i[live]]
+            dk, di = ndi.map_coordinates(uz, at, order=1, mode='nearest'), ndi.map_coordinates(ux, at, order=1, mode='nearest')
+            k[live] += way * dk
+            i[live] += way * di
+        out.append((ndi.map_coordinates(hc, [k, i], order=1, mode='nearest'), np.hypot(k - cells[0], i - cells[1]) * W.CELL))
+    return out[0][0], out[1][0], out[0][1], out[1][1]
+
+
+def slopes(h, T, no, end):
+    """The steep slopes' lines, each half way up its own slope however high that is, with the slope's foot and crest there."""
+    hc = np.maximum(ndi.gaussian_filter(h, 0.9), 0.3)
+    wet = T['water_mask'].astype(bool)
+    hc = np.where(wet, np.maximum(hc, T['water'].astype(np.float64) + 0.25), hc)      # (a gorge's foot is its river's bank, not the bed)
+    gz, gx = np.gradient(hc, W.CELL)
+    sl = np.degrees(np.arctan(np.hypot(gx, gz)))
+    m = (sl > FACE['from']) & ~no
+    cells = np.nonzero(m)
+    got = traced(hc, FACE['from'] - 2.0, cells, end & ~m)
+    F_ = {}
+    for n, v in zip(('foot', 'crest', 'down', 'up'), got):                  # (evened over the slope: a trace that ran down a runnel beside one that did not)
+        f = np.zeros(h.shape)
+        f[cells] = v
+        k = ndi.gaussian_filter(m.astype(np.float64), 1.6)
+        f = ndi.gaussian_filter(f * m, 1.6) / np.maximum(k, 1e-6)
+        near = ndi.distance_transform_edt(~m, return_distances=False, return_indices=True)
+        F_[n] = f[tuple(near)]
+    u = (hc - F_['foot']) / np.maximum(F_['crest'] - F_['foot'], 1.0)
+    # (its line wanders a little: headlands and bays, not the contour drawn with a ruler)
+    u = ndi.gaussian_filter(u, 0.8) + F.fbm(83, 70, 2) * 0.10
+    high = F_['crest'] - F_['foot']
+    lines = []
+    for c in chains(u, m & (high > FACE['drop'] * 0.8)):
+        p = np.stack([W.X0 + c[:, 0] * W.CELL, W.Z0 + c[:, 1] * W.CELL], 1)
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        if s[-1] < FACE['long']:
+            continue
+        t = np.arange(0, s[-1], 1.0)
+        q = np.stack([ndi.gaussian_filter1d(np.interp(t, s, p[:, a]), 6.0, mode='nearest') for a in (0, 1)], 1)
+        d = np.gradient(q, axis=0)
+        d /= np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-6)[:, None]
+        n = np.stack([-d[:, 1], d[:, 0]], 1)
+        if np.median(F.sample(hc, *(q + n * 6).T) - F.sample(hc, *(q - n * 6).T)) > 0:
+            q, n = q[::-1], n[::-1] * -1.0
+        line = {'p': q, 'n': n}
+        for k_ in F_:
+            line[k_] = ndi.gaussian_filter1d(F.sample(F_[k_], *q.T), 6.0, mode='nearest')
+        ok = (line['crest'] - line['foot'] > FACE['drop']) & (ndi.gaussian_filter1d(np.max([F.sample(sl, *(q + n * r).T) for r in (-4, 0, 4)], 0), 3.0) > FACE['steep'])
+        # (one wall, not a row of stubs: over a dip or an easier stretch it goes on)
+        ok = ndi.binary_closing(np.pad(ok, 20), iterations=16)[20:-20] & (line['crest'] - line['foot'] > FACE['drop'] * 0.6) & (F.sample(no.astype(np.float64), *q.T) < 0.3)
+        for part in split(line, ok, FACE['long']):
+            H = part['crest'] - part['foot']
+            j = np.arange(len(H))
+            end = F.smoothstep(-0.15, 1.0, np.minimum(j, len(H) - 1 - j) / np.clip(FACE['taper'] * H, 12.0, max(12.0, 0.3 * len(H))))
+            C, mid = np.minimum(H * 0.95, FACE['most']) * (0.22 + 0.78 * end), (part['foot'] + part['crest']) / 2
+            part['foot'], part['crest'] = np.maximum(mid - C / 2, part['foot']), mid + C / 2
+            lines.append(part)
+    return lines
+
+
+def one_cut(h, line, ease):
+    """The ground cut to one face: before it down to its foot, behind it up to its crest, no further than its own slope
+    reached (`ease` 0..1: how much a place may be moved at all). It is never raised before a face nor lowered behind it."""
+    p, n = line['p'], line['n']
+    far = float(max(line['down'].max(), line['up'].max())) + 14.0
+    i0, i1 = int((p[:, 0].min() - far - W.X0) / W.CELL), int((p[:, 0].max() + far - W.X0) / W.CELL) + 2
+    k0, k1 = int((p[:, 1].min() - far - W.Z0) / W.CELL), int((p[:, 1].max() + far - W.Z0) / W.CELL) + 2
+    i0, k0 = max(i0, 0), max(k0, 0)
+    s = np.s_[k0:k1, i0:i1]
+    old = h[s]
+    X, Z = np.meshgrid(W.X0 + (np.arange(i0, i0 + old.shape[1])) * W.CELL, W.Z0 + (np.arange(k0, k0 + old.shape[0])) * W.CELL)
+    from scipy.spatial import cKDTree
+    r, j = cKDTree(p).query(np.stack([X.ravel(), Z.ravel()], 1), distance_upper_bound=far)
+    ok = np.isfinite(r)
+    x, z, j = X.ravel()[ok], Z.ravel()[ok], j[ok]
+    d = -((x - p[j, 0]) * n[j, 0] + (z - p[j, 1]) * n[j, 1])               # + behind the line (up)
+    off = np.sqrt(np.maximum(r[ok] ** 2 - d * d, 0.0))
+    foot, crest = line['foot'][j], line['crest'][j]
+    a0 = np.minimum(0.10 * (crest - foot), 3.5)                             # (what fell lies against its foot)
+    low = foot + a0 * F.smoothstep(4.5 * a0 + 2.0, 0.0, -d)
+    top = crest + 0.03 * np.maximum(d - 5.0, 0.0)
+    was = old.ravel()[ok]
+    want = np.where(d < 3.4, np.minimum(was, low), np.where(d > 5.2, np.maximum(was, top), low + (top - low) * F.smoothstep(3.4, 5.2, d)))
+    w = np.where(d < 0, 1 - F.smoothstep(line['down'][j] + 2.0, line['down'][j] + 11.0, -d), 1 - F.smoothstep(line['up'][j] + 2.0, line['up'][j] + 11.0, d))
+    w = w * F.smoothstep(7.0, 1.0, off) * ease[s].ravel()[ok]
+    new = old.ravel().copy()
+    new[ok] = was + (want - was) * w
+    out = h.copy()
+    out[s] = new.reshape(old.shape)
+    return out
+
+
+def faced(line, h, stone, rng):
+    """The walls along a line, each as high as the cliff is there, from under its foot to its crest."""
+    p, n, m = line['p'], line['n'], len(line['p'])
+    out, j, prev = [], 0.0, None
+    g = lambda q: float(F.sample(h, q[:1], q[1:])[0])
+    while j < m - 3:
+        c = int(j)
+        t = float(line['crest'][min(m - 1, c + 4)] - line['foot'][min(m - 1, c + 4)])
+        for _ in range(2):                                                   # (its width follows its height, its height is that of the middle of its width)
+            tall = t > FACE['tall']
+            wide, high = GREAT[0] if tall else BASALT, 50.0 if tall else 10.0
+            s = float(np.clip(t / high, 0.42 if tall else 0.55, 1.4 if tall else 2.15))
+            half = 0.5 * wide * s
+            mid = int(min(m - 1, j + half * 0.94))
+            a, b = int(max(0, mid - half)), int(min(m - 1, mid + half))
+            nn = n[a] + n[b] + n[mid]
+            nn = nn / max(np.hypot(*nn), 1e-6)
+            # (a wall's last piece turns back into the hill: ended square it showed its cut side)
+            turn = (0.3 if j <= 0 else 0.0) - (0.3 if j + 2 * half >= m - 3 else 0.0)
+            along = p[b] - p[a]
+            if turn and nn[0] * along[1] - nn[1] * along[0] < 0:
+                turn = -turn
+            nn = np.array([nn[0] * np.cos(turn) + nn[1] * np.sin(turn), nn[1] * np.cos(turn) - nn[0] * np.sin(turn)])
+            q = p[mid] + nn * 0.9
+            side = np.array([-nn[1], nn[0]])
+            base = min(g(q + nn * r * s + side * v * half) for r in (1.0, 3.0) for v in (-0.8, 0.0, 0.8))
+            base = max(base, float(line['foot'][mid]) - 6.0)
+            t = float(np.max(line['crest'][a:b + 1]) + 0.1 - base)
+        st = stone(q)
+        family = ('great_' if tall else 'basalt_') if st == 'basalt' else f"{'high' if tall else 'low'}_{st}_"
+        mod = [v for v in 'abc' if v != prev][int(rng.integers(3 if prev is None else 2))]
+        out.append({'l': line['id'], 'm': family + mod, 'x': round(float(q[0]), 2), 'y': round(base - 0.1, 2), 'z': round(float(q[1]), 2),
+                    'yaw': round(float(np.arctan2(-nn[0], -nn[1])), 4), 's': round(s, 3)})
+        if rng.random() < 0.4:
+            e = p[mid] + nn * (3.6 * s if not tall else 2.6 + 4.0 * s) + rng.uniform(-0.8, 0.8) * side * half
+            out.append({'l': line['id'], 'm': 'talus', 'x': round(float(e[0]), 2), 'y': round(g(e) - 0.3, 2), 'z': round(float(e[1]), 2),
+                        'yaw': round(float(np.arctan2(-nn[0], -nn[1]) + rng.uniform(-0.5, 0.5)), 4), 's': round(float(rng.uniform(0.7, 1.3) * min(1.5, 0.7 + t / 40)), 3)})
+        prev = mod
+        j += 2 * half * 0.86
+    return out
+
+
+def cornered(pieces, h):
+    """Where a wall stands free of its neighbour (a line's end, a higher wall beside a lower one) its cut side showed, flat as a
+    box's: another wall stands along that side, square to it, back into the hill."""
+    walls = [p for p in pieces if p['m'].split('_')[0] in HOLD]
+    at = np.array([(p['x'], p['z']) for p in walls])
+    top = lambda p: p['y'] + HEIGHT[p['m']] * p['s']                                                # noqa: E731
+    out = []
+    for p in walls:
+        k = p['m'].split('_')[0]
+        w, d = (v * p['s'] for v in HOLD[k])
+        n, high = np.array([-np.sin(p['yaw']), -np.cos(p['yaw'])]), HEIGHT[p['m']] * p['s']
+        near = [q for q in np.nonzero(np.hypot(*(at - (p['x'], p['z'])).T) < 45.0)[0] if walls[q] is not p]
+        for side in (-1.0, 1.0):
+            u = np.array([-n[1], n[0]]) * side
+            open_ = []
+            for back in (0.15, 0.35, 0.55):
+                q = np.array([p['x'], p['z']]) + u * (w / 2 + 1.2) - n * d * back
+                y = float(F.sample(h, q[:1], q[1:])[0])
+                for i in near:
+                    o = walls[i]
+                    ow, od = (v * o['s'] for v in HOLD[o['m'].split('_')[0]])
+                    on = np.array([-np.sin(o['yaw']), -np.cos(o['yaw'])])
+                    e = q - (o['x'], o['z'])
+                    a, b = float(e @ on), abs(float(e @ np.array([-on[1], on[0]])))
+                    if b < ow / 2 and -od < a < 0.1 * od:
+                        y = max(y, top(o))
+                open_.append(np.clip((top(p) - y) / high, 0, 1))
+            if np.mean(open_[:2]) < 0.28 or high * np.mean(open_[:2]) < 4.0:
+                continue
+            c = np.array([p['x'], p['z']]) + u * (w / 2 - 0.4 * p['s']) - n * (w * 0.5 - 0.6 * p['s'])
+            fam, v = p['m'].rsplit('_', 1)
+            out.append({**p, 'm': f"{fam}_{'abc'[('abc'.index(v) + 1) % 3]}", 'x': round(float(c[0]), 2), 'z': round(float(c[1]), 2), 'y': round(p['y'] - 0.35 * p['s'], 2),
+                        'yaw': round(float(np.arctan2(-u[0], -u[1])), 4)})
+    return out
+
+
+def held(pieces, shape):
+    """The ground the walls stand on and before: a mask."""
+    gx, gz = W.grid_xz()
+    out = np.zeros(shape, bool)
+    for p in pieces:
+        k = p['m'].split('_')[0]
+        if k not in HOLD:
+            continue
+        w, d = (v * p['s'] for v in HOLD[k])
+        n = -np.sin(p['yaw']), -np.cos(p['yaw'])
+        r = int((w + d) / W.CELL) + 4
+        i, k_ = int((p['x'] - W.X0) / W.CELL), int((p['z'] - W.Z0) / W.CELL)
+        s = np.s_[max(0, k_ - r):k_ + r, max(0, i - r):i + r]
+        dx, dz = gx[s] - p['x'], gz[s] - p['z']
+        a, b = dx * n[0] + dz * n[1], np.abs(-dx * n[1] + dz * n[0])
+        out[s] |= (b < w / 2 + 1) & (a < 0.3 * d + 2) & (a > -0.75 * d - 3)
+    return out
+
+
+HOLD = {'high': (26, 14), 'great': (26, 14), 'low': (12, 9), 'basalt': (12, 7)}          # (width, depth of the kit's walls, m)
+
+
+def eased(h, still):
+    """What is steeper than rock and soil lie, and held by no wall, slides to rest: a hillside (`still` 0..1: how much a place may move)."""
+    most = np.tan(np.radians(FACE['rest'])) * W.CELL
+    new = h.copy()
+    for step in range(700):
+        d = np.zeros(h.shape)
+        gz, gx = np.gradient(new)
+        past = np.maximum(1.0 - most / np.maximum(np.hypot(gx, gz), 1e-6), 0.0)      # (how much of the fall there is too much)
+        for ax in (0, 1):
+            t = np.diff(new, axis=ax)
+            a, b = [slice(None)] * 2, [slice(None)] * 2
+            a[ax], b[ax] = slice(None, -1), slice(1, None)
+            over = t * np.maximum(past[tuple(a)], past[tuple(b)]) * 0.22
+            over = over * np.minimum(still[tuple(a)], still[tuple(b)])
+            d[tuple(a)] += over
+            d[tuple(b)] -= over
+        new += d
+        if np.abs(d).max() < 0.004:
+            break
+    return new
 
 
 def main():
@@ -774,30 +1038,23 @@ def main():
     T['lava'] = np.where(hot & ~T['lava_raw'], L.LAKE_OF_FIRE['level'], T['lava']).astype(T['lava'].dtype)
     T['lava_mask'] = hot
     sites.append({'id': 'lake_of_fire', 'pieces': rocks})
-    for area in AREAS:
-        rng = np.random.default_rng(area['seed'])
-        lines = [dict(q, id=f"{area['id']}{i}") for i, q in enumerate(find(raw, area)) if len(q['p']) >= 24]
-        for q in lines:
-            h = cut(h, q)
-        g = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-        pieces = [m for q in lines for m in place(q, area, rng, g)]
-        for x, z, mod, s, yaw in area.get('stacks', []):
-            pieces.append({'l': area['id'], 'm': mod, 'x': x, 'y': round(g(x, z) - 0.3, 2), 'z': z, 'yaw': yaw, 's': s})
-        sites.append({'id': area['id'], 'pieces': pieces})
-        print(area['id'], len(lines), 'lines', [f"{len(q['p'])} m, {(q['crest'] - q['foot']).min():.0f}-{(q['crest'] - q['foot']).max():.0f} m high" for q in lines], len(pieces), 'pieces',
-              'ground moved: most', round(float(np.abs(h - raw).max()), 1), 'm, over', int((np.abs(h - raw) > 0.05).sum() * W.CELL ** 2), 'm2')
     # the island at large - but no cliff on the Mangai (the owner: "unnatural with all the cliffs placed randomly"): a
     # volcano's flanks are ridges and ravines, its walls stand only inside its mouth, and the ground draws both (01_terrain.py)
-    out = keep_out()
+    out = keep_out(6.0, 0.8)
     x_m, z_m = W.map_to_world(*L.MANGAI['at'])
     gxw, gzw = W.grid_xz()
-    out |= np.hypot(gxw - x_m, gzw - z_m) < 440.0
-    for area in AREAS:
-        gxw, gzw = W.grid_xz()
-        out |= (gxw > area['x'][0] - 14) & (gxw < area['x'][1] + 10) & (gzw > area['z'][0] - 10) & (gzw < area['z'][1] + 14)
+    # (its flanks, that is: the river's gorge past Kini-Nui and the jungle's low cliffs run round its foot within that ring,
+    # and lay bare, steep and smooth beside the Toa head's bridge)
+    r_m = np.hypot(gxw - x_m, gzw - z_m)
+    mount = (r_m < 440.0) & ~((r_m > 250.0) & (raw < 90.0) & (T['w_ta'] < 0.35))
+    out |= mount
     out |= (T['lake_d'] < 34.0)                                                          # (the lake's own walls: `lake`)
     ihu = T['ihu'].astype(np.float64)
-    away = F.smoothstep(0.0, 9.0, ndi.distance_transform_edt(~out) * W.CELL)            # (the bands thin out toward what is kept)
+    # how much a place may be moved: nothing under a village or a landmark, on a way or in the water, all of it a little beyond
+    # (a gorge's slopes rise from the very bank: kept 14 m off, its walls stood on them like loose teeth)
+    wet_d = ndi.distance_transform_edt(~(T['water_mask'] | T['lava_mask']).astype(bool)) * W.CELL
+    away = F.smoothstep(0.0, 9.0, ndi.distance_transform_edt(~(keep_out(0.0, 0.0) | mount | (T['lake_d'] < 34.0))) * W.CELL)
+    away = away * F.smoothstep(5.5, 11.0, ndi.gaussian_filter(T['route_d'].astype(np.float64), 0.7)) * F.smoothstep(0.4, 3.2, wet_d)
     flank = F.smoothstep(22.0, 40.0, ihu)
     # (Mount Ihu itself has none: ledges across a peak's sides are terraces. Only the drop under Ko-Koro, over the sea)
     x_k, z_k = W.map_to_world(*L.SITES['ko_koro']['at'])
@@ -806,64 +1063,53 @@ def main():
     # stacked to the rim they were terraces)
     near = F.smoothstep(380.0, 330.0, np.hypot(gxw - x_k, gzw - z_k)) * F.smoothstep(0.35, 0.6, T['w_ko'].astype(np.float64))
     foot = F.smoothstep(46.0, 34.0, h)
-    h, banded = bands(h, away * flank * drop * foot, BANDS['mountain'])
+    sea_drop = drop * foot > 0.3
     rng = np.random.default_rng(47)
     regions = {r: T[f'w_{r}'].astype(np.float64) for r in L.REGION_ORDER}
-    by, metres, rest = {}, {}, {}
-    for i, q in enumerate(everywhere(raw, out | (flank > 0.02) | ((near > 0.5) & (raw > 40.0)))):
-        q['id'] = i
-        mid = q['p'][len(q['p']) // 2]
-        reg = max(regions, key=lambda r: float(F.sample(regions[r], mid[:1], mid[1:])[0]))
-        if len(by.get(reg, [])) > MOST[reg]:
-            rest[reg] = rest.get(reg, 0) + len(q['p'])
-            continue
-        h = np.where(out, h, cut(h, q))
+    at = lambda q: max(regions, key=lambda r: float(F.sample(regions[r], q[:1], q[1:])[0]))
+    by, metres = {}, {}
+    # (nor is the jungle's river, that cuts the mountain's lowest foot, a flank: its bank there was a smooth slope of earth)
+    low = (raw < 70.0) & (T['w_ko'] < 0.7)
+    never = ((((flank > 0.02) & ~low) | ((near > 0.5) & (raw > 40.0))) & ~sea_drop) | mount | (T['lake_d'] < 34.0)
+    # twice: the whole slopes first; then, on the ground as they left it, what is still steep - up to a gorge's water and
+    # nearer the ways, where a wall may stand though the ground is not cut
+    walls, n_line = [], 0
+    close = keep_out(4.2, 0.0, 1.5) | never
+    for i, no in enumerate((out | never, close, close, close)):
+        end = never if i == 0 else no
+        no = no | (held(walls, h.shape) if walls else False)
+        lines = slopes(h, T, no, end)
+        for q in lines:
+            n_line += 1
+            q['id'] = n_line
+            h = one_cut(h, q, away)
+        for q in lines:
+            reg = 'ihu' if F.sample(flank * ~low, *q['p'][len(q['p']) // 2][:, None])[0] > 0.02 else at(q['p'][len(q['p']) // 2])
+            got = faced(q, h, lambda x: STONE['ko' if reg == 'ihu' else at(x)], rng)
+            for g_ in got:
+                g_['r'] = reg
+            walls += got
+            metres[reg] = metres.get(reg, 0) + len(q['p'])
+        print('walls', len(walls))
+    more = cornered(walls, h)
+    print('corners closed', len(more))
+    walls += more
+    for p in walls:
+        by.setdefault(p.pop('r'), []).append(p)
+    # and what no wall holds comes to rest as a hillside
+    held_ = ndi.gaussian_filter(held(walls, h.shape).astype(np.float64), 1.0)
+    still = away * F.smoothstep(0.5, 0.05, held_) * (1 - F.smoothstep(0.0, 0.3, ((flank > 0.02) & ~low).astype(float))) * ~mount * (T['lake_d'] > 34.0)
+    h = eased(h, still)
+    for area in AREAS:                                                     # (the stacks off Ga-Koro's shore)
         g = lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0])
-        m = place(q, None, rng, g)
-        by.setdefault(reg, []).extend(m)
-        metres[reg] = metres.get(reg, 0) + len(q['p'])
-    # the slopes still steep with no cliff on them: banded in their turn
-    stood = np.zeros(h.shape, bool)
-    for s in sites + [{'pieces': m} for m in by.values()]:
-        for q in s['pieces']:
-            stood[int(round((q['z'] - W.Z0) / W.CELL)), int(round((q['x'] - W.X0) / W.CELL))] = True
-    free = F.smoothstep(6.0, 13.0, ndi.distance_transform_edt(~stood) * W.CELL)
-    h, more = bands(h, away * free * (1 - flank) * (1 - near * (1 - foot)), BANDS['slope'])
-    for i, q in enumerate(banded + more):
-        q['id'] = f'b{i}'
-        mid = q['p'][len(q['p']) // 2]
-        reg = 'ihu' if i < len(banded) else max(regions, key=lambda r: float(F.sample(regions[r], mid[:1], mid[1:])[0]))
-        m = along(q, rng, lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0]))
-        by.setdefault(reg, []).extend(m)
-        metres[reg] = metres.get(reg, 0) + len(q['p'])
-    for i, q in enumerate(bare(h, [p for s in sites + [{'pieces': m} for m in by.values()] for p in s['pieces']], out | (flank > 0.02))):
-        q['id'] = f'c{i}'
-        mid = q['p'][len(q['p']) // 2]
-        reg = max(regions, key=lambda r: float(F.sample(regions[r], mid[:1], mid[1:])[0]))
-        m = along(q, rng, lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0]))
-        print('bare wall', reg, mid.round(), len(q['p']), 'm,', len(m), 'pieces')
-        by.setdefault(reg, []).extend(m)
-        metres[reg] = metres.get(reg, 0) + len(q['p'])
+        if area.get('stacks'):
+            sites.append({'id': area['id'], 'pieces': [{'l': area['id'], 'm': mod, 'x': x, 'y': round(g(x, z) - 0.3, 2), 'z': z, 'yaw': yaw, 's': s} for x, z, mod, s, yaw in area['stacks']]})
     for reg, m in by.items():
         sites.append({'id': f'{reg}_wahi', 'pieces': m})
-        print(f'{reg}: {metres[reg]} m of cliff, {len(m)} pieces')
+        print(f'{reg}: {metres[reg]} m of cliff, {len(m)} pieces, the highest', round(max(HEIGHT[v['m']] * v['s'] for v in m if v['m'] in HEIGHT)), 'm')
     sites.append({'id': 'onu_mouths', 'pieces': mouths(h)})
-    for q in sites:
-        kept = standing(q['pieces'], h) if q['id'].endswith('_wahi') else q['pieces']
-        print(q['id'], len(q['pieces']) - len(kept), 'pieces left out: buried')
-        more = backs(kept, h, out) if q['id'].endswith('_wahi') else []
-        print(q['id'], len(more), 'walls back to back')
-        q['pieces'] = kept + more
-    rng = np.random.default_rng(53)
-    for i, q in enumerate(fill(h, [p for s in sites for p in s['pieces']], out | (flank > 0.02))):
-        q['id'] = f'f{i}'
-        mid = q['p'][len(q['p']) // 2]
-        reg = max(regions, key=lambda r: float(F.sample(regions[r], mid[:1], mid[1:])[0]))
-        m = along(q, rng, lambda x, z: float(F.sample(h, np.array([x]), np.array([z]))[0]))
-        print('gap filled', reg, mid.round(), len(q['p']), 'm,', len(m), 'pieces')
-        next(s for s in sites if s['id'] == f'{reg}_wahi')['pieces'].extend(m)
     seated(sites, h)
-    print('in all', sum(len(s['pieces']) for s in sites), 'pieces; left out for the count (m):', rest, '; ground moved: most', round(float(np.abs(h - raw).max()), 1), 'm, over', round((np.abs(h - raw) > 0.05).sum() * W.CELL ** 2 / 1e4, 1), 'ha')
+    print('in all', sum(len(s['pieces']) for s in sites), 'pieces; ground moved: most', round(float(np.abs(h - raw).max()), 1), 'm, over', round((np.abs(h - raw) > 0.05).sum() * W.CELL ** 2 / 1e4, 1), 'ha')
     T['h_raw'], T['h'] = raw.astype(np.float32), h.astype(np.float32)
     np.savez_compressed(f, **T)
     json.dump(sites, open(f'{W.OUT}/cliffs.json', 'w'), separators=(',', ':'))
