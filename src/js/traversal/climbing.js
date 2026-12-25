@@ -449,6 +449,7 @@ function toHang(tr, L, s) {
   tr.face = null;
   tr.sprint = false;
   tr.hold();
+  tr.hangT = tr.M.hang.at;
   tr.go('hang');
   placeHang(tr);
 }
@@ -456,7 +457,7 @@ function placeHang(tr) {
   const f = tr.f, L = tr.ledge;
   pointOn(L, tr.hs, tr.wallOut(), _q);
   f.pos.x = _q.x; f.pos.z = _q.z;
-  f.pos.y = L.y - tr.M.hang.up;
+  f.pos.y = L.y - tr.hangBy('up');
   f.facing = L.facing;
   tr.settle(true);
 }
@@ -467,7 +468,7 @@ function stepHang(tr, dt, ctl, world) {
   const mx = ctl.input.moveX || 0, my = ctl.input.moveY || 0;
   const vertical = Math.abs(my) > 1.2 * Math.abs(mx);
   // up, or CLIMB: pull up onto the top (where there is room)
-  if ((tr.climbBuf > 0 || (vertical && my > 0.5)) && topOk(tr, L, tr.hs)) { tr.climbBuf = 0; startPull(tr, L, tr.hs, world); return; }
+  if ((tr.climbBuf > 0 || (vertical && my > 0.5)) && topOk(tr, L, tr.hs)) { tr.climbBuf = 0; startPull(tr, L, tr.hs, world, tr.hangBy('pitch')); return; }
   // down: back onto the face under the ledge
   if (vertical && my < -0.5 && L.face && tr.has.has('PK_Climb')) {
     tr.face = L.face; tr.fs = clamp(tr.hs, tr.R * 0.5, L.face.len - tr.R * 0.5); tr.vy = 0; tr.side = 0;
@@ -780,7 +781,7 @@ function surfacePlan(tr) {
   if (!holdable(g, p.x + rd.fx * uh, p.z + rd.fz * uh, S.noClimb)) return null;
   if (!rd.tall && tr.has.has('PK_Ledge')) {
     const c = M.catch ? M.catch.ledge : Infinity, lo = c * C.hangJump[0], hi = c * C.hangJump[1];
-    const plumb = rd.uTop - surfaceUAt(rd, rd.top - tr.grip + 0.3) <= S.plumb * M.hang.out;
+    const plumb = rd.uTop - surfaceUAt(rd, rd.top - tr.grip + 0.3) <= S.plumb * (M.hang.room ?? M.hang.out);
     if (hTop <= hi && plumb) {
       const L = lipOf(tr, p.x, p.z, f.facing, rd);
       if (topOk(tr, L, L.sAt)) {
@@ -807,7 +808,7 @@ function lowerSurfacePlan(tr) {
   const back = f.facing + Math.PI, half = S.width / 2, cx = p.x + fx * ue, cz = p.z + fz * ue;
   const L = lipLedge(cx, cz, back, p.y, half, half);
   if (!lowerOk(tr, L, half)) return null;
-  pointOn(L, half, M.hang.out * S.plumb, _q);
+  pointOn(L, half, (M.hang.room ?? M.hang.out) * S.plumb, _q);
   if (g.openGround(_q.x, _q.z) > p.y - M.hang.up) return null;
   if (!holdable(g, cx - fx * 0.15, cz - fz * 0.15, S.noClimb)) return null;
   L.face = surfaceFace(cx, cz, back, half, p.y - M.hang.up - 1, p.y);
@@ -827,7 +828,7 @@ function surfaceGrabPlan(tr) {
   const hTop = rd.top - p.y;
   if (!rd.tall && hTop < M.reach + C.grabWindow) {
     if (hTop < (tr.aim ? tr.cfg.aim.low : 0.35) * tr.H) return null;         // its top is under his chest: no hold there (unless he flew for it)
-    if (rd.uTop - surfaceUAt(rd, rd.top - up + 0.3) > S.plumb * M.hang.out) return null;
+    if (rd.uTop - surfaceUAt(rd, rd.top - up + 0.3) > S.plumb * (M.hang.room ?? M.hang.out)) return null;
     const L = lipOf(tr, p.x, p.z, f.facing, rd);
     if (!topOk(tr, L, L.sAt)) return null;
     return { ledge: L, s: L.sAt, d: local(L, p.x, p.z).d };
@@ -1125,7 +1126,18 @@ function poseFace(tr, T, A) { const r = poseClimb(tr, T, A); if (tr.face && tr.f
 function poseHang(tr, T, A) {
   const P = tr.prof, M = tr.M, v = tr.shim;
   const r = smooth(0.05, 0.3, v / P.shimmy), l = smooth(0.05, 0.3, -v / P.shimmy);
-  T.TR_ShimmyR = r; T.TR_ShimmyL = l; T.TR_Hang = Math.max(0, 1 - r - l);
+  const still = Math.max(0, 1 - r - l), at = M.hang.at;
+  T.TR_ShimmyR = r; T.TR_ShimmyL = l;
+  if (at === undefined) T.TR_Hang = still;
+  else {
+    // (hanging still, and breathing: the last of the way down, a little up it and down again)
+    const E = tr.C.PK_Down.events;
+    T.PK_Down = still; tr.hangT = at - tr.cfg.climb.hangSway * (E.hang - E.hands) * (0.5 - 0.5 * Math.cos(tr.t * 2));
+    A.PK_Down.time = tr.hangT;
+  }
+  // (his lean goes with the clips as they are blended: behind them, his hands would leave the edge)
+  tr.f.pitch = tr.hangBy('pitch');
+  tr.f.pitchRate = tr.t < 0.15 ? 12 : 90;
   A.TR_ShimmyR.timeScale = v > 0.01 ? v / M.shimmy : 0;
   A.TR_ShimmyL.timeScale = v < -0.01 ? -v / M.shimmy : 0;
   return 10;

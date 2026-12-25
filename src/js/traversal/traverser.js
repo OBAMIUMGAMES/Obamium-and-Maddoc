@@ -43,6 +43,7 @@ import { MOVE_MODES, vaultPlan, slideReady, startVault, stepUpTo, slideWanted, s
 import { WATER_MODES, startSwim, swimExitPlan, divePlan, startDive, airDive, splash } from './swimming.js';
 
 const _r = { x: 0, y: 0, z: 0 };
+const _hr = { up: 0, out: 0 };
 /** Lava burns in ticks this many seconds apart. */
 const LAVA_TICK = 0.25;
 /** How long a light landing's dip lasts (s). */
@@ -483,8 +484,23 @@ export class Traverser {
     const add = (n, off) => { const k = W[n] || 0; if (k > 0.001) { w += k; d += k * off; } };
     add('PK_Climb', M.climbOut); add('PK_SideR', M.climbOut); add('PK_SideL', M.climbOut);
     if (this.on) add('PK_ClimbOn', -rootAt(this.C.PK_ClimbOn, this.on.t, _r).z * this.s);
-    if (M.hang) { add('TR_Hang', M.hang.out); add('TR_ShimmyR', M.shimmyR.out); add('TR_ShimmyL', M.shimmyL.out); }
+    if (M.hang) { this.limbs.fitShimmy(); add(M.hang.at ? 'PK_Down' : 'TR_Hang', this.hangRoot().out); add('TR_ShimmyR', M.shimmyR.out); add('TR_ShimmyL', M.shimmyL.out); }
     return w > 0.05 ? d / w : this.on ? -rootAt(this.C.PK_ClimbOn, this.on.t, _r).z * this.s : M.climbOut;
+  }
+
+  /** Hanging still: how far under the edge and off the wall his root is now (his breath moves him under his hands). */
+  hangRoot() {
+    const h = this.M.hang;
+    if (h.at === undefined) return h;
+    const r = rootAt(this.C.PK_Down, this.hangT === undefined ? h.at : this.hangT, _r);
+    _hr.up = (this.C.PK_Down.ledge - r.y) * this.s; _hr.out = r.z * this.s;
+    return _hr;
+  }
+  /** Hanging, and along the edge: `key` ('up', 'pitch') of the clips shown, by their weights. */
+  hangBy(key) {
+    const W = this.f.weights, M = this.M, a = W[M.hang.at === undefined ? 'TR_Hang' : 'PK_Down'] || 0, r = W.TR_ShimmyR || 0, l = W.TR_ShimmyL || 0, n = a + r + l;
+    const h = this.hangRoot()[key] || 0;
+    return n > 0.05 ? (h * a + (M.shimmyR[key] || 0) * r + (M.shimmyL[key] || 0) * l) / n : h;
   }
 
   /**
@@ -994,8 +1010,8 @@ function stepAir(tr, dt, ctl, world) {
   // a top a little too high for his feet: a foot on its edge and on over it, at his speed
   const onto = stepUpTo(tr, dt, ctl, world);
   if (tr.mode !== 'air') return;
-  // CLIMB in the air: a ledge the hands can reach
-  if (!onto && (tr.climbBuf > 0 || tr.climbKept > 0 || (aim && !aim.feet)) && startAirGrab(tr, world)) return;
+  // CLIMB in the air: a ledge the hands can reach (without it only from a real jump or fall: a bump underfoot is walked on over)
+  if (!onto && (tr.climbBuf > 0 || tr.climbKept > 0 || (aim && !aim.feet && tr.apexY - f.groundY > C.aim.fall * tr.H)) && startAirGrab(tr, world)) return;
   if (aim && aim.v > tr.airTop) {
     const fx = Math.sin(f.facing), fz = Math.cos(f.facing), v = f.vel.x * fx + f.vel.z * fz, up = Math.min(aim.v * 1.03 - v, C.aim.accel * dt);
     if (up > 0) { f.vel.x += fx * up; f.vel.z += fz * up; tr.airTop = Math.max(tr.airTop, v + up); }

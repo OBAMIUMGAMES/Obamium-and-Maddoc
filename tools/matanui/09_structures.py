@@ -587,7 +587,7 @@ def le_koro(h, placed):
     blk, land = face - D_(a_C) * 1.95, face - D_(a_C) * 2.05 - D_(a_C + np.pi / 2) * -0.25
     base = lv(Z_L - 9.0)
     w = at((-16.15, 0.0))                                              # (the threshold between the stair's ring and the plaza's rim)
-    site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 0.5, 'hz': 1.7, 'yaw': 0.0, 'top': lv(0.0), 'rise': 0.0, 'thick': 0.3, 'id': 'le_threshold'})
+    site.decks.append({'shape': 'box', 'x': round(float(w[0]), 2), 'z': round(float(w[1]), 2), 'hx': 0.5, 'hz': 1.7, 'yaw': 0.0, 'top': lv(0.0), 'rise': 0.0, 'rail': True, 'thick': 0.3, 'id': 'le_threshold'})
     climb_block = {'id': 'le_climb', 'x': round(float(at(blk)[0]), 2), 'z': round(float(at(blk)[1]), 2), 'yaw': round(facing(np.cos(a_C), -np.sin(a_C)), 4), 'w': 3.3, 'd': 3.9, 'h': 9.0, 'base': base,
                    'climb': True, 'ledge': True, 'look': 'site'}
     w = at(land)

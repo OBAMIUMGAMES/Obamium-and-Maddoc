@@ -252,31 +252,51 @@ const _off = { x: 0, y: 0, z: 0 }, _out = { x: 0, y: 0, z: 0 }, _pt = new THREE.
 /** The ways a hand's or a foot's farthest points are looked for: to its sides and to its corners. */
 const WAYS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], ...[-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => [x, y, z])))];
 /**
- * How big his hands and feet are: for each limb the few points of its drawn hand (fingers too) or foot that stand out
- * farthest, in its bone's own space - a small hand and a big block of one are kept out of the stone alike.
+ * His hands and feet as they are drawn: for each limb, bone by bone (the hand and every finger; the foot and its toes), the
+ * few points that stand out farthest, in the bone's own space - so that a hand is as big as it is held now, its fingers
+ * open or shut, and it is his fingers that touch the stone and not a wrist some way short of it.
  */
-function extents(limbs) {
+function drawnLimbs(limbs) {
   const out = {}, of = new Map();
   let top = null;
   for (const [key, L] of Object.entries(limbs)) { const b = L.bones[2]; out[key] = []; b.traverse((o) => of.set(o, key)); for (top = b; top.parent;) top = top.parent; }
-  const far = Object.fromEntries(Object.keys(out).map((k) => [k, WAYS.map(() => ({ d: -Infinity, p: new THREE.Vector3() }))]));
+  const far = new Map();
   if (top) top.traverse((m) => {
     if (!m.isSkinnedMesh) return;
     const P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, B = m.skeleton.bones;
-    const to = B.map((b, i) => { const k = of.get(b); return k ? { k, m: new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[i], m.bindMatrix), b, hand: limbs[k].bones[2] } : null; });
-    // (a finger's points in the hand's space, as the fingers are held now)
-    for (const t of to) if (t && t.b !== t.hand) for (let o = t.b; o !== t.hand; o = o.parent) { o.updateMatrix(); t.m.premultiply(o.matrix); }
+    const to = B.map((b, i) => {
+      if (!of.has(b)) return null;
+      if (!far.has(b)) far.set(b, WAYS.map(() => ({ d: -Infinity, p: new THREE.Vector3() })));
+      return { m: new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[i], m.bindMatrix), F: far.get(b) };
+    });
     for (let i = 0; i < I.count; i++) {
       let j = 0;
       for (let n = 1; n < 4; n++) if (W.getComponent(i, n) > W.getComponent(i, j)) j = n;
       const t = to[I.getComponent(i, j)];
       if (!t) continue;
       _pt.fromBufferAttribute(P, i).applyMatrix4(t.m);
-      const F = far[t.k];
+      const F = t.F;
       for (let n = 0; n < WAYS.length; n++) { const d = _pt.x * WAYS[n][0] + _pt.y * WAYS[n][1] + _pt.z * WAYS[n][2]; if (d > F[n].d) { F[n].d = d; F[n].p.copy(_pt); } }
     }
   });
-  for (const k in out) for (const { d, p } of far[k]) if (d > -Infinity && !out[k].some((q) => q.distanceToSquared(p) < 1e-10)) out[k].push(p);
+  for (const [b, F] of far) {
+    const key = of.get(b), end = limbs[key].bones[2], path = [], pts = [];
+    for (let o = b; o !== end; o = o.parent) path.push(o);
+    for (const { d, p } of F) if (d > -Infinity && !pts.some((q) => q.distanceToSquared(p) < 1e-10)) pts.push(p);
+    if (pts.length) out[key].push({ path, pts, now: pts.map(() => new THREE.Vector3()) });
+  }
+  return out;
+}
+const _rel = new THREE.Matrix4(), L_ARM = { hL: true, hR: true };
+/** A limb's drawn points in its hand's or foot's own space, as its fingers are held now (kept: refreshed in place). */
+function pointsNow(groups, out) {
+  let n = 0;
+  for (const G of groups) {
+    _rel.identity();
+    for (const o of G.path) { o.updateMatrix(); _rel.premultiply(o.matrix); }
+    for (let i = 0; i < G.pts.length; i++) { G.now[i].copy(G.pts[i]).applyMatrix4(_rel); out[n++] = G.now[i]; }
+  }
+  out.length = n;
   return out;
 }
 
@@ -287,8 +307,11 @@ export class Limbs {
     this.ik = posable(tr.f.inst) ? new LimbIk(tr.f.inst) : null;
     /** How far each limb is held off where the clip has it (m, world), eased, and the lift of a swinging one. */
     this.off = Object.fromEntries(LIMB_KEYS.map((k) => [k, { x: 0, y: 0, z: 0, lift: 0, cx: 0, cy: 0, cz: 0 }]));
-    /** The farthest points of each hand and foot (made when first needed). */
-    this.points = null;
+    /** Each hand and foot as drawn (made when first needed), and this frame's points of it: all, and the farthest few. */
+    this.drawnAs = null;
+    this.all = {}; this.points = {};
+    /** Going across a face: how still each limb is on it, and where it was last frame. */
+    this.still = { hL: 1, hR: 1, fL: 1, fR: 1 }; this.seen = {};
     this.live = 0;
     /** On a wall: 1 while he goes, down to 0 as he stops - then what was on its way to a hold takes hold where it is. */
     this.moves = 1;
@@ -305,6 +328,101 @@ export class Limbs {
     this.worst = 0;
   }
 
+  /** The hands' and feet's points as they are held now. */
+  shape() {
+    if (!this.drawnAs) this.drawnAs = drawnLimbs(this.ik.limbs);
+    for (const key in this.drawnAs) {
+      const A = pointsNow(this.drawnAs[key], this.all[key] ||= []), F = this.points[key] ||= [];
+      // (the few farthest of them all: what is kept out of the stone)
+      let n = 0;
+      if (A.length) for (const w of WAYS) { let b = A[0], d = -Infinity; for (const p of A) { const e = p.x * w[0] + p.y * w[1] + p.z * w[2]; if (e > d) { d = e; b = p; } } let had = false; for (let i = 0; i < n; i++) if (F[i] === b) had = true; if (!had) F[n++] = b; }
+      F.length = n;
+    }
+  }
+
+  /** The point of limb `key` that is farthest ahead along (fx, fz) (world, in `out`), lifted `up` with it; false: nothing drawn. */
+  foremost(key, L, fx, fz, out) {
+    const M = L.bones[2].matrixWorld, A = this.all[key];
+    let d = -Infinity;
+    if (A) for (const p of A) { _pt.copy(p).applyMatrix4(M); const e = _pt.x * fx + _pt.z * fz; if (e > d) { d = e; out.x = _pt.x; out.y = _pt.y; out.z = _pt.z; } }
+    return d > -Infinity;
+  }
+
+  /**
+   * Going along an edge: the pack's clips lean far back from a wall that was at their toes. Leant forward about his feet
+   * as far as brings his hands over the edge his feet are under, and stood off the wall by his feet as they are drawn.
+   * Once, before he first goes along one.
+   */
+  fitShimmy() {
+    const tr = this.tr, M = tr.M, C = tr.C, I = tr.f.inst;
+    if (this.fitted || !this.ik || M.hang.at === undefined) return;
+    this.fitted = true;
+    this.drawnAs ||= drawnLimbs(this.ik.limbs);
+    const B = I.bones, sc = tr.s, all = {};
+    for (const k in this.drawnAs) all[k] = pointsNow(this.drawnAs[k], []);
+    // where a clip has his hands and feet at t, his root at the origin: their joints and how far ahead they reach (m)
+    const read = (name, t) => {
+      const T = this.tracks(name), out = {};
+      if (!T) return null;
+      for (const k in this.ik.limbs) {
+        const at = new THREE.Vector3(), q = new THREE.Quaternion(), chain = [];
+        for (let o = this.ik.limbs[k].bones[2]; o !== B.Hips.parent; o = o.parent) chain.unshift(o);
+        for (const o of chain) { const w = T[o.name]; at.add(_vc.fromArray(w && w.p ? w.p.evaluate(t) : o.position.toArray()).applyQuaternion(q)); q.multiply(_qa.fromArray(w && w.q ? w.q.evaluate(t) : o.quaternion.toArray())); }
+        let e = 0; for (const p of all[k]) e = Math.max(e, _vc.copy(p).applyQuaternion(q).z);
+        out[k] = { y: at.y * sc, z: at.z * sc, e: e * sc };
+      }
+      return out;
+    };
+    const mid = (r, a, b, f) => (f(r[a]) + f(r[b])) / 2, H0 = read('PK_Down', M.hang.at);
+    if (!H0) return;
+    const over = M.hang.up - mid(H0, 'hL', 'hR', (j) => j.y);
+    for (const [name, m] of [['TR_ShimmyR', M.shimmyR], ['TR_ShimmyL', M.shimmyL]]) {
+      const D = C[name] && C[name].duration, N = 12;
+      let hy = 0, hz = 0, fy = 0, fz = 0;
+      for (let i = 0; i < N; i++) {
+        const r = read(name, (D * i) / N); if (!r) return;
+        hy += mid(r, 'hL', 'hR', (j) => j.y) / N; hz += mid(r, 'hL', 'hR', (j) => j.z + j.e) / N;
+        fy += mid(r, 'fL', 'fR', (j) => j.y) / N; fz += Math.max(r.fL.z + r.fL.e, r.fR.z + r.fR.e) / N;
+      }
+      const past = tr.cfg.climb.over * tr.H;
+      let b = 0; for (let i = 0; i < 6; i++) b = clamp(Math.asin(clamp((past - (hz - fz) * Math.cos(b)) / (hy - fy), -1, 1)), 0, 0.35);
+      m.pitch = b; m.out = fz * Math.cos(b) + fy * Math.sin(b) + 0.004 * tr.H; m.up = hy * Math.cos(b) - (hz - 0.06 * tr.H) * Math.sin(b) + over;
+    }
+  }
+  /** Clip `name`'s tracks by bone, to be read at a time: {bone: {q, p}}. */
+  tracks(name) {
+    const a = this.tr.f.inst.actions[name], clip = a && a.getClip ? a.getClip() : null;
+    if (!clip) return null;
+    const out = {};
+    for (const t of clip.tracks) { const i = t.name.lastIndexOf('.'), b = t.name.slice(0, i), k = t.name.slice(i + 1); if (k === 'quaternion' || k === 'position') (out[b] ||= {})[k[0]] = t.createInterpolant(); }
+    return out;
+  }
+
+  /** Along a face: which limbs stay where they are on it (1) and which are on their way (0), by how fast each goes over it. */
+  watch(dt) {
+    const tr = this.tr, f = tr.f, rx = Math.cos(f.facing), rz = -Math.sin(f.facing), sp = Math.max(0.15, Math.abs(tr.side || 0));
+    for (const key of LIMB_KEYS) {
+      const L = this.ik.limbs[key]; if (!L) continue;
+      const x = L.end.x * rx + L.end.z * rz, y = L.end.y, W = this.seen[key], v = W && dt > 0 ? Math.hypot(x - W.x, y - W.y) / dt : 0;
+      this.still[key] += ((Math.abs(tr.side || 0) < 0.05 ? 1 : 1 - smooth(0.7 * sp, 1.6 * sp, v)) - this.still[key]) * (1 - Math.exp(-14 * dt));
+      if (W) { W.x = x; W.y = y; } else this.seen[key] = { x, y };
+    }
+  }
+
+  /** Hanging: his feet against the wall under the edge, where there is one within their reach. */
+  under(key, L, out) {
+    const tr = this.tr, E = tr.ledge;
+    if (!E) return;
+    const fx = -E.nx, fz = -E.nz, H = tr.H;
+    if (!this.foremost(key, L, fx, fz, _p)) return;
+    const u = -((_p.x - E.ax) * fx + (_p.z - E.az) * fz), most = 0.2 * H;
+    if (Math.abs(u) > 1.6 * most) return;
+    const x = _p.x + fx * (u + 0.03 * H), z = _p.z + fz * (u + 0.03 * H);
+    if ((E.surface ? tr.g.openGround(x, z) : tr.g.height(x, z, E.y + 0.3)) < _p.y) return;   // (nothing there: they hang free)
+    const m = clamp(u, -most, most), go = clamp01(Math.abs(tr.shim) / tr.prof.shimmy);
+    out.x = fx * m * (1 - 0.5 * go); out.z = fz * m * (1 - 0.5 * go);
+  }
+
   /** Before the mixer's update: the clips' own pose back on the bones. */
   restore() {
     if (!this.dirty) return;
@@ -317,12 +435,14 @@ export class Limbs {
     const tr = this.tr, ik = this.ik;
     if (!ik) return false;
     const P = tr.active ? tr.placed : null, w = P ? clamp01((tr.f.weights[P.clip] || 0) * 1.05) : 0;
-    const wall = tr.active && tr.mode === 'climb' && tr.face, rock = wall && tr.face.surface, hang = tr.active && tr.mode === 'hang' && tr.t < 0.5, hop = tr.active && tr.mode === 'air' && tr.hop, walks = tr.active && tr.mode === 'ground';
+    const wall = tr.active && tr.mode === 'climb' && tr.face, rock = wall && tr.face.surface, hang = tr.active && tr.mode === 'hang', hop = tr.active && tr.mode === 'air' && tr.hop, walks = tr.active && tr.mode === 'ground';
     if (wall) this.moves = clamp01(this.moves + (tr.on || Math.abs(tr.vy) > 0.1 || Math.abs(tr.side) > 0.1 ? 6 : -4) * dt); else this.moves = 1;
     if (P || wall || hang || hop) this.live = 0.35; else if ((this.live -= dt) <= 0) { this.drawn = false; return false; }
     for (const k of this.kept) k.q.copy(k.b.quaternion);
     this.dirty = true;
     ik.refresh();
+    this.shape();
+    if (wall) this.watch(dt);
     this.worst = 0;
     const k = 1 - Math.exp(-22 * dt);
     for (const key of LIMB_KEYS) {
@@ -346,7 +466,7 @@ export class Limbs {
         }
         else if (P.brace && !L.arm) this.brace(L, Math.min(smooth(P.brace[0], P.brace[0] + 0.1, P.t), 1 - smooth(P.brace[1], P.brace[1] + 0.12, P.t)) * w, T);
       } else if (wall) this.onRock(key, L, T);
-      else if (hang && L.arm) this.onLedge(L, T);
+      else if (hang) { if (L.arm) this.onLedge(key, L, T); else this.under(key, L, T); }
       if (P && L.arm && planted < 0.5 && w > 0.3) this.inward(L, T);
       const held = planted > 0.98 && w > 0.98;
       if (held) { O.x = T.x; O.y = T.y; O.z = T.z; } else { O.x += (T.x - O.x) * k; O.y += (T.y - O.y) * k; O.z += (T.z - O.z) * k; }
@@ -366,7 +486,8 @@ export class Limbs {
         // (never up under his own hip: the knee has a way to bend)
         let tx = L.end.x + O.cx, ty = L.end.y + O.cy, tz = L.end.z + O.cz;
         const near = 0.24 * tr.H, dx = tx - L.root.x, dy = ty - L.root.y, dz = tz - L.root.z, d = Math.hypot(dx, dy, dz);
-        if (!L.arm && d < near && d > 1e-4) { const m = near / d; tx = L.root.x + dx * m; ty = L.root.y + dy * m; tz = L.root.z + dz * m; }
+        if (!L.arm && d < near && wall && !P) ty = L.root.y - Math.sqrt(Math.max(0, near * near - dx * dx - dz * dz));   // (on a face: lower on it, not into it)
+        else if (!L.arm && d < near && d > 1e-4) { const m = near / d; tx = L.root.x + dx * m; ty = L.root.y + dy * m; tz = L.root.z + dz * m; }
         ik.solve(key, tx, ty, tz);
       }
       if (held) this.worst = Math.max(this.worst, short);
@@ -386,7 +507,6 @@ export class Limbs {
     const out = _out, tr = this.tr, g = tr.g, f = tr.f, H = tr.H;
     out.x = out.y = out.z = 0;
     if (!(w > 0.3)) return out;
-    if (!this.points) this.points = extents(this.ik.limbs);
     const fx = Math.sin(f.facing), fz = Math.cos(f.facing), step = 0.03 * H, M = L.bones[2].matrixWorld, from = Math.max(L.root.y, f.pos.y + 0.5 * H);
     const top = (x, z) => (rock ? g.openGround(x, z) : surfaceTop(g, x, z, from));
     // (at a face he is pulling himself up, out of it is back, not up)
@@ -398,6 +518,8 @@ export class Limbs {
       if (!(v > 0.004 * H)) continue;
       let b = Infinity;
       for (let u = step; u <= 0.24 * H; u += step) if (top(_pt.x - fx * u, _pt.z - fz * u) <= _pt.y) { b = u; break; }
+      // (to the stone, not a step off it)
+      if (b < Infinity) { let a = b - step; for (let i = 0; i < 4; i++) { const m = (a + b) / 2; if (top(_pt.x - fx * m, _pt.z - fz * m) <= _pt.y) b = m; else a = m; } }
       if (b < (rise ? v : 4 * v)) back = Math.max(back, b); else if (v < 0.3 * H) up = Math.max(up, v);
     }
     // (a foot that stands is where the ground is: only a little of it)
@@ -421,12 +543,21 @@ export class Limbs {
     for (let u = 0.06 * H; u < Math.min(d, 0.36 * H); u += 0.06 * H) if (!(over(u) > 0.05 * H)) { T.x += dx * u; T.z += dz * u; return; }
   }
 
-  /** Hands on the edge he has just come to hang from, while his body settles under them. */
-  onLedge(L, out) {
-    const tr = this.tr, E = tr.ledge;
-    if (!E) return;
-    const v = 1 - smooth(0.3, 0.5, tr.t), in_ = (L.end.x - E.ax) * E.nx + (L.end.z - E.az) * E.nz + 0.02 * tr.H;   // (how far short of the edge)
-    out.x = -E.nx * in_ * v; out.z = -E.nz * in_ * v; out.y = (E.y + this.palm - L.end.y) * v;
+  /**
+   * Hands on the edge he hangs from: his fingers `over` H past it, lying on its top - as he is drawn, however long his
+   * hands are and however they are held. Going along it a hand his clip lifts to its next hold is lifted.
+   */
+  onLedge(key, L, out) {
+    const tr = this.tr, E = tr.ledge, A = this.all[key];
+    if (!E || !A || !A.length) return;
+    const M = L.bones[2].matrixWorld, fx = -E.nx, fz = -E.nz, past = tr.cfg.climb.over * tr.H;
+    this.foremost(key, L, fx, fz, _p);
+    const u = past - ((_p.x - E.ax) * fx + (_p.z - E.az) * fz);
+    let low = Infinity;
+    for (const p of A) { _pt.copy(p).applyMatrix4(M); if ((_pt.x - E.ax) * fx + (_pt.z - E.az) * fz + u > 0.002 * tr.H) low = Math.min(low, _pt.y); }
+    out.x = fx * u; out.z = fz * u;
+    const up = E.y - low, go = Math.abs(tr.shim) > 0.05 * tr.prof.shimmy;
+    out.y = go ? Math.max(up, Math.min(0, up + 0.05 * tr.H)) : up;
   }
 
   /**
@@ -436,13 +567,14 @@ export class Limbs {
    */
   onRock(key, L, out) {
     const tr = this.tr, f = tr.f, g = tr.g, b = tr.surf ? tr.surf.beta : 0, fx = Math.sin(f.facing), fz = Math.cos(f.facing);
-    const W = L.arm ? tr.M.climbIdle : tr.M.climbClip, dy = L.end.y - f.pos.y, cb = Math.cos(b), sb = Math.sin(b);
+    const W = tr.M.climbIdle, dy = L.end.y - f.pos.y, cb = Math.cos(b), sb = Math.sin(b);
     const plane = W * cb + ((dy + W * sb) / cb) * sb;                      // (the clip's wall, leaning with him, at this height)
-    const S = tr.cfg.climb, grip = L.arm ? tr.M.gripHand : tr.M.gripFoot, most = S.near * tr.H * this.moves;
-    // (`u` ahead is the rock: a hold's distance from it, or as near as one on its way goes)
-    const to = (u) => { const gap = u - grip, m = u - grip - (gap > 0 && most > 1e-3 ? most * Math.tanh(gap / most) : 0); out.x = fx * m; out.z = fz * m; };
-    const at = (u) => g.openGround(L.end.x + fx * u, L.end.z + fz * u) - L.end.y;
-    const s0 = plane - ((L.end.x - f.pos.x) * fx + (L.end.z - f.pos.z) * fz), R = 0.24 * tr.H, step = 0.06 * tr.H;
+    const S = tr.cfg.climb, most = S.near * tr.H * this.moves * (1 - this.holding(key));
+    // (`u` ahead is the rock, from the foremost of his fingers or his toes: on it, or as near as one on its way goes)
+    if (!this.foremost(key, L, fx, fz, _p)) return;
+    const F = _p, to = (u) => { const m = u - (u > 0 && most > 1e-3 ? most * Math.tanh(u / most) : 0); out.x = fx * m; out.z = fz * m; };
+    const at = (u) => g.openGround(F.x + fx * u, F.z + fz * u) - F.y, on = (u) => g.openGround(L.end.x + fx * u, L.end.z + fz * u) - L.end.y;
+    const j0 = plane - ((L.end.x - f.pos.x) * fx + (L.end.z - f.pos.z) * fz), s0 = j0 - ((F.x - L.end.x) * fx + (F.z - L.end.z) * fz), R = 0.24 * tr.H, step = 0.06 * tr.H;
     if (!tr.face.surface) { to(s0); return; }
     let a = s0 - R;
     if (at(a) <= 0) {
@@ -451,7 +583,7 @@ export class Limbs {
       if (hit === -1) {
         // past the lip, where the rock slopes back out of his reach: a hand down on the slope itself, just past its edge
         if (!L.arm) return;
-        const u = s0 + 0.09 * tr.H, dy = at(u) + this.palm, v = Math.max(1 - this.moves, this.holding(key));
+        const u = j0 + 0.09 * tr.H, dy = on(u) + this.palm, v = Math.max(1 - this.moves, this.holding(key));
         if (dy < -0.4 * tr.H) return;
         out.x = fx * u * v; out.z = fz * u * v; out.y = dy * v;
         return;
@@ -471,13 +603,16 @@ export class Limbs {
 
   /** How much of its hold limb `key` has in the climb's cycle now (0..1). */
   holding(key) {
-    const m = this.tr.C.PK_Climb, a = this.tr.f.inst.actions.PK_Climb;
+    const tr = this.tr, on = tr.on ? 'PK_ClimbOn' : 'PK_Climb', m = tr.C[on], a = tr.f.inst.actions[on];
     if (!m || !a) return 0;
-    const T = m.duration, t = ((a.time % T) + T) % T;
+    // (across a face: the limbs that stay where they are on it as he goes)
+    const W = tr.f.weights, side = Math.min(1, (W.PK_SideR || 0) + (W.PK_SideL || 0) + (W.TR_ShimmyR || 0) + (W.TR_ShimmyL || 0));
+    if (side > 0.5) return this.still[key];
+    const T = m.duration, t = tr.on ? tr.on.t : ((a.time % T) + T) % T;
     let v = 0;
     for (const c of m.contacts) {
-      if (c[0] !== key) continue;
-      const t0 = c[1] < 0.02 ? -9 : c[1], t1 = c[2] > T - 0.04 ? 9 : c[2];     // (one that runs over the cycle's seam goes on)
+      if (c[0] !== key || (tr.on && !L_ARM[key] && c[4] < 0.05)) continue;
+      const t0 = tr.on ? c[1] : c[1] < 0.02 ? -9 : c[1], t1 = c[2] > T - 0.04 ? 9 : c[2];   // (one that runs over the cycle's seam goes on)
       v = Math.max(v, Math.min(smooth(t0 - SOFT, t0, t), 1 - smooth(t1, t1 + SOFT, t)));
     }
     return v;

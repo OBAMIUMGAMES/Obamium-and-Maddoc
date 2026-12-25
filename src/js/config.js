@@ -1486,7 +1486,9 @@ export const CONFIG = {
     // more to the side than up or down climbs across it (lateral climbing, between the face's sides) at `side` x the
     // fighter's shimmy speed; a climber's hands work `grip` H (the character's) over his feet
     // `near`: a hand or a foot on its way to its next hold keeps within this much (H) of the rock
-    climb: { side: 0.85, near: 0.07, reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.17], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
+    // `over`: hanging, his fingers lie this far (H) past the edge; `hangSway`: how much of the way down his breath takes him
+    // back up (0..1)
+    climb: { side: 0.85, near: 0.07, hangSway: 0.14, over: 0.045, reach: 1.1, jumpReach: 0.6, face: 1.0, hangJump: [0.72, 1.17], grabWindow: 0.75, grabRise: 3, grabBlend: 0.22, shimmyEnd: 0.45,
       topClear: 0.85, topDepth: 1.0, topRoom: 0.5, endPush: 0.05, endSide: 0.7, lowerReach: 0.9, onTime: 0.3, turnTime: 0.35, mantleRate: 1.1, runUp: 0.3, runUpMax: 2.2, dropGap: 1, pullIn: 2.4, pullKeep: 0.7, liftRate: 5, dropPush: 1.2, buffer: 0.2,
       // NATURAL SURFACES (src/js/traversal/surface.js): the island's own ground (terrain, rocks, logs) is climbable where
       // it rises at least `min` (rise over run: 1 = 45 deg, the steepest ground walked up) for `rise` m, read up in
@@ -1537,12 +1539,13 @@ export const CONFIG = {
     // FOR THE LEDGE. In the air with the stick held toward a ledge he can still make (looked for `look` H, at most `most` m, ahead
     // every `every` s, within `cone` rad of the way he flies; at least `rise` H of a side to hold): up to `push` x his speed (never
     // over his sprint) so that his hands get there, or his feet; within reach he catches it by himself where his feet will not
-    // make the top - from `low` H over his feet. CLIMB pressed on the way is kept for it (`keep` s)
+    // make the top - from `low` H over his feet. CLIMB pressed on the way is kept for it (`keep` s);
+    // by himself only once he is `fall` H over the ground under him (a bump at a cliff's foot is no fall)
     // A top he comes to at `step.from` x his run or faster with his feet no lower than `step.high` H under it is stepped up
     // onto instead, his speed kept: PK_Step from `early` to `late` s before the foot is on it, not while he still rises
     // faster than `rise` m/s; caught on that leg from `catch` s before. A step taller than `easy` H gets up to `lift` m/s more
     // jump, and up to `push` x his speed where it would still be over `tall` H
-    aim: { step: { from: 0.4, high: 0.34, early: 0.26, late: 0.12, rise: 1.5, catch: 0.08, easy: 0.12, tall: 0.26, lift: 1, push: 1.25 }, look: 3.6, most: 9, every: 0.05, cone: 0.7, rise: 0.3, push: 1.6, accel: 16, low: 0.06, keep: 0.8 },
+    aim: { step: { from: 0.4, high: 0.34, early: 0.26, late: 0.12, rise: 1.5, catch: 0.08, easy: 0.12, tall: 0.26, lift: 1, push: 1.25 }, look: 3.6, most: 9, every: 0.05, cone: 0.7, rise: 0.3, push: 1.6, accel: 16, low: 0.06, keep: 0.8, fall: 0.15 },
     // THE WALL DIVE. JUMP at a run (`run` x his run) off an edge between `drop` H of drop, landing on open ground: headlong off
     // it, `up` x his jump, landing in the roll. JUMP on a wall or a ledge (the stick not down): off it the same way, at
     // `out` m/s (x the square root of his height over 3.6 m), `rise` m/s up. Never toward something in the way
@@ -1626,7 +1629,7 @@ export const CONFIG = {
         walkClip: 'Walk', walkClipSpeed: 3.22, runClipSpeed: 13.2, runOverspeed: 1.08, runMinRate: 0.25,
         jump: 'clip', jumpVel: 9.5, jumpStart: 0.12, airAccel: 2.2,
         climb: 1.75, shimmy: 1.1, swim: 2.6, swimClipSpeed: 3.0,
-        grip: 0.79, vaultMax: 0.52, vaultDepth: 4.6, over: { hurdle: [0.3, 0.32], speed: 0, step: 0.5, stepMax: 0.52, long: 0.7 }, waterline: 0.1, diveDepth: 5.2, landRecovery: 1, kneel: 8.5, lava: 0.7, impact: 1.6,
+        climbOff: -0.04, grip: 0.79, vaultMax: 0.52, vaultDepth: 4.6, over: { hurdle: [0.3, 0.32], speed: 0, step: 0.5, stepMax: 0.52, long: 0.7 }, waterline: 0.1, diveDepth: 5.2, landRecovery: 1, kneel: 8.5, lava: 0.7, impact: 1.6,
       },
     },
   },

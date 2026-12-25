@@ -136,6 +136,13 @@ export function clipMeasures(meta, scale, off = 0) {
   M.hang = hangOff('TR_Hang');
   M.shimmyR = hangOff('TR_ShimmyR');
   M.shimmyL = hangOff('TR_ShimmyL');
+  // (`room`: what a natural top's edge may lean within)
+  // (hanging still is the end of his own way down over an edge: made on his own body, hands on the edge and feet on the
+  //  wall. The pack's hang had its wall at the toes, wherever that left the hands: the bigger his feet, the farther off)
+  if (C.PK_Down && C.PK_Down.events) {
+    const r = rootAt(C.PK_Down, C.PK_Down.events.hang, { x: 0, y: 0, z: 0 });
+    M.hang = { up: (C.PK_Down.ledge - r.y) * scale, out: r.z * scale, at: C.PK_Down.events.hang, room: M.hang ? M.hang.out : r.z * scale };
+  }
   // across a wall: his own clip for it, at its own speed; its hands and feet this far (their joints) from the rock they hold
   M.sideways = C.PK_SideR && C.PK_SideL ? C.PK_SideR.speed * scale : 0;
   // climbing: the wall this far in front of the position in the climbing cycle, and the cycle's own speed

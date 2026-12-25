@@ -56,3 +56,16 @@ test('a platform out of his reach is not reached, nor one he lets go of the stic
     assert.equal(cross(kind, 1, 0, { let: true }).on, false, `${kind}: let go`);
   }
 });
+
+test('a bump underfoot at the foot of a cliff is no fall: he does not catch the cliff by himself, CLIMB does', () => {
+  // (Naho Falls, 0.62.4: Dreadnought, a few cm over the ground beside the rock for a frame, was up it with no button pressed)
+  for (const kind of FIGHTERS) {
+    const H = CONFIG[kind].height, R = CONFIG[kind].radius, g = groundOf((x, z) => (z <= -0.02 ? 3 * H : 0));
+    for (const press of [false, true]) {
+      const { f, tr, world } = bench(kind, g, { x: 0, y: 0.03 * H, z: R + 0.4, facing: NORTH }), seen = [];
+      f.onGround = false; tr.go('air');
+      for (let i = 0; i < 90; i++) { tr.update(DT, control(1, NORTH, press && i === 40 ? { climb: true } : {}), world); if (seen.at(-1) !== tr.mode) seen.push(tr.mode); }
+      assert.equal(seen.includes('climb'), press, `${kind}, CLIMB ${press ? 'pressed' : 'not pressed'}: ${seen.join('>')}`);
+    }
+  }
+});

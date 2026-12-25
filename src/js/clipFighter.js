@@ -473,7 +473,7 @@ export class ClipFighter extends Fighter {
   animate(dt) {
     const A = this.inst.actions;
     const T = Object.fromEntries(this.channels.map((n) => [n, 0]));
-    this.pitch = 0;
+    this.pitch = 0; this.pitchRate = 12;
     let rate = this.trav && this.state === 'trav' ? this.trav.animTargets(T, A) : this.animTargets(T, A);
     if (!rate) { this.locomotion(T); rate = this.cfg.blendRate; }
     const k = 1 - Math.exp(-this.blendRateNow(rate, T, dt) * dt);

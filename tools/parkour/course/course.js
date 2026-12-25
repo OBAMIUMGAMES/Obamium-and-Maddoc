@@ -52,6 +52,8 @@ export const LANES = [
   { id: 'rock-up', title: 'Tall rock', put: [{ kit: 'scan', model: 'moss_rock_a', s: 2.1, at: 11, yaw: 1.3 }], run: climbRun },
   { id: 'ledge', title: 'Wall, 5 m: jump, catch, pull up', put: [{ box: [12, 5, 8], at: 8 }], run: climbRun },
   { id: 'wall', title: 'Wall, 9 m', put: [{ box: [12, 9, 8], at: 8 }], run: climbRun },
+  { id: 'updown', title: 'Up a wall, across and down again, 16 m', put: [{ box: [16, 16, 8], at: 8 }],
+    run: [go(1, (s) => s.tr.avail.climb), go(1, (s) => s.tr.mode === 'climb' && s.f.pos.y > 1.5 * s.H, { press: 'climb', time: 9 }), go(0, null, { time: 0.5 }), go(0, null, { side: 1, time: 1.6 }), go(0, null, { side: -1, time: 1.6 }), go(0, null, { time: 0.4 }), go(0, grounded, { back: true, time: 14 }), go(0, null, { time: 0.6 })] },
   { id: 'crag', title: 'Crag', put: [{ kit: 'cliffs', model: 'cliff_crag', s: 1, at: 11, yaw: 0 }], run: climbRun },
   { id: 'cliff', title: 'Cliff, 12 m', put: [{ kit: 'cliffs', model: 'cliff_wall_a', s: 1, at: 13, yaw: 0 }], run: climbRun },
   { id: 'lower', title: 'Down over an edge, 9 m', from: 9, put: [{ box: [12, 9, 12], at: -9 }], start: -6,

@@ -18,7 +18,7 @@
 //   climb where a site gives a way to be walked point to point (`climbs`: a ramp up to a village in the trees), it
 //         walks it: does it reach the last point, at what height against the height it should reach
 //   fall  the walks out of a site that stands on decks begin on its deck: the most any single step of them went
-//         down (a railed deck lets nobody step off; walking down a stair is no fall)
+//         down (a railed deck lets nobody step off: that is what counts; an open terrace or rampart may be jumped off)
 // Observations, one line per site and body. With --strict it exits 1 if a body got out where no way out is, or
 // did not get in.
 import { readFileSync } from 'node:fs';
@@ -175,6 +175,41 @@ function steer(x, z, tx, tz, radius, near, wide = 30, LATTICE = 0.5) {
   return null;
 }
 
+/** All the ground a body `radius` round reaches from (x, z), LATTICE m at a time, no step dropping more than it climbs back: to within `near` m of (tx, tz), or null. */
+function flood(x, z, tx, tz, radius, near, reach, LATTICE = 0.75) {
+  const seen = new Set(), key = (i, k, y) => `${i},${k},${Math.round(y / 2)}`, y0 = ground.height(x, z, Infinity);
+  let row = [{ i: 0, k: 0, x, z, y: y0, gone: 0, wet: 0 }];
+  seen.add(key(0, 0, y0));
+  ground.dt = STEP / 6;
+  while (row.length) {
+    const next = [];
+    for (const n of row) {
+      if (Math.hypot(tx - n.x, tz - n.z) <= near) return { ...n, stray: 0 };
+      for (const [a, b] of DIRS8) {
+        const i = n.i + a, k = n.k + b, px = x + i * LATTICE, pz = z + k * LATTICE;
+        if (Math.hypot(px - tx, pz - tz) > reach) continue;
+        let cx = n.x, cz = n.z, cy = n.y, ok = true;
+        const steps = Math.ceil(Math.hypot(px - cx, pz - cz) / STEP);
+        for (let s = 1; s <= steps && ok; s++) {
+          const gx = n.x + (px - n.x) * s / steps, gz = n.z + (pz - n.z) * s / steps, [qx, qz] = ground.resolve(cx, cz, gx, gz, radius, cy, ground.height(cx, cz, cy));
+          ok = Math.hypot(qx - gx, qz - gz) < 0.03;
+          cx = qx; cz = qz;
+          const y1 = ground.height(cx, cz, cy);
+          ok = ok && cy - y1 < 0.9;
+          cy = y1;
+        }
+        if (!ok || seen.has(key(i, k, cy))) continue;
+        const f = ground.fluidAt(cx, cz, cy), wet = f.kind ? (f.kind === FLUID.LAVA ? f.depth + 10 : f.depth) : 0;
+        if (wet > cfg.wade + 0.05) continue;
+        seen.add(key(i, k, cy));
+        next.push({ i, k, x: cx, z: cz, y: cy, gone: n.gone + Math.hypot(cx - n.x, cz - n.z), wet: Math.max(n.wet, wet) });
+      }
+    }
+    row = next;
+  }
+  return null;
+}
+
 /** Walk from point to point of `pts` ([x, z]), turning toward each next one; returns where it ends and how high. */
 function follow(pts, radius, from) {
   let [x, z] = pts[0], y = ground.height(x, z, from ?? ground.terrain(x, z) + 0.2), gone = 0, reached = 0, wet = 0;
@@ -209,7 +244,11 @@ for (const s of meta.structures.sites) {
     else edge = Math.max(edge, Math.hypot(o.x - cx, o.z - cz) + (o.r || Math.hypot(o.hx, o.hz)));
   }
   for (const d of s.decks) for (const q of d.points || (d.outline || []).map((p) => ({ x: p[0], z: p[1] })).concat(d.outline ? [] : [{ x: d.x, z: d.z }])) edge = Math.max(edge, Math.hypot(q.x - cx, q.z - cz) + (d.r || 0));
-  const outside = edge + 14;
+  // (a village carved of landmarks, Po-Koro since 0.55.0, has no solid thing or deck of its own: its edge is its site's
+  // radius; and open ground, Kini-Nui's platform and the quarry's floor, is left any way one likes)
+  const carved = !s.obstacles.length && !s.decks.length, open = carved && (!s.pieces.length || s.id === 'po_quarry');
+  if (carved) edge = (s.radius || 40) - 14;
+  const outside = edge + 14, railed = s.decks.some((d) => d.rail);
   // where the way in begins: outside the edge along the way out, on ground a body can stand on
   console.log(`${s.id}: ${s.pieces.length} pieces, ${s.obstacles.length} solid things, ${s.decks.length} decks; its edge ${edge.toFixed(0)} m from its middle; ${ways.length > 1 ? 'its ways out bear' : 'the way out bears'} ${ways.map((w) => bearingOf(w).toFixed(0).padStart(3)).join(' and ')} deg (0 north, 90 east)`);
   for (const [name, radius] of BODIES) {
@@ -226,7 +265,17 @@ for (const s of meta.structures.sites) {
         if (q.reached === pts.length - 1) return { a: { ...q, stray: Math.abs(o) }, arrived: true, round: true };
       }
       const r = steer(sx, sz, cx, cz, radius, 6);
-      return r ? { a: r, arrived: true, round: true } : { a, arrived: false };
+      if (r) return { a: r, arrived: true, round: true };
+      // (a village on several levels, its ways winding round them - Ko-Koro since 0.54.0: all the ground a body reaches from
+      // where the way begins, a stride at a time; the middle itself may be a monument one does not stand on: 12 m of it)
+      // (it begins beside the straight line or a little further out where that stands in a rock: a road winds; the quarry's
+      // middle lies on its cut steps, its floor beside them)
+      const near = open ? 30 : 12;
+      for (const [far, side] of [[0, 0], [0, 15], [0, -15], [0, 30], [0, -30], [45, 0], [45, 15], [45, -15]]) {
+        const w2 = flood(sx + w[0] * far - w[1] * side, sz + w[1] * far + w[0] * side, cx, cz, radius, near, outside + far + 20);
+        if (w2) return { a: w2, arrived: true, round: true };
+      }
+      return { a, arrived: false };
     });
     const a = ins[0].a, arrived = ins.every((q) => q.arrived);
     // out: straight out from the middle in every direction
@@ -245,7 +294,7 @@ for (const s of meta.structures.sites) {
       }
     }
     const off = (deg) => Math.min(...ways.map((w) => Math.abs(((deg - bearingOf(w) + 540) % 360) - 180)));   // (how far from the nearest way out)
-    const elsewhere = s.cave === 'mouth' ? [] : escaped.filter(([, left]) => off(left) > 25);   // (a porch stands on open ground: one leaves it any way)
+    const elsewhere = s.cave === 'mouth' || open ? [] : escaped.filter(([, left]) => off(left) > 25);   // (a porch stands on open ground: one leaves it any way)
     // the stair, if the site has one: from 2 m before the lowest flight's foot, straight up (a flight climbs toward its piece's +z)
     let stair = '';
     const flights = s.decks.filter((d) => d.shape === 'box' && d.rise).sort((p, q) => p.top - q.top);
@@ -264,7 +313,7 @@ for (const s of meta.structures.sites) {
       stair += `; climb ${c.id}: ${ok ? `walks its ${w.gone.toFixed(0)} m to ${w.y.toFixed(2)} m` : `STOPS at point ${w.reached} of ${n}, ${w.y.toFixed(2)} of ${c.to} m`}`;
       if (!ok) bad++;
     }
-    if (onDeck) { stair += `; falls: ${fell > 0.9 ? `FELL ${fell.toFixed(1)} m` : 'none'}`; if (fell > 0.9) bad++; }
+    if (onDeck) { stair += `; falls: ${fell > 1.5 ? `FELL ${fell.toFixed(1)} m` : 'none'}`; if (fell > 1.5 && railed) bad++; }   // (1.5: the step down off the Suva in the middle; open ramparts, terraces and ice bridges are jumped off: the owner's wish, 0.32.1)
     const deepest = wet > 10 ? 'LAVA' : wet > cfg.wade + 0.05 ? `${wet.toFixed(2)} m of water` : wet > 0 ? `wades ${wet.toFixed(2)} m` : 'dry';
     const verdictIn = deep ? 'by its ways (below)' : ins.map((q) => (q.arrived ? `arrives${q.round ? ' round what stands on the way' : ''} (${q.a.gone.toFixed(0)} m, strays ${q.a.stray.toFixed(1)} m)` : `STOPS ${Math.hypot(q.a.x - cx, q.a.z - cz).toFixed(0)} m short`)).join(' | ');
     console.log(`  ${name.padEnd(12)} r ${radius.toFixed(2)}  in: ${verdictIn.padEnd(34)} out: ${String(escaped.length).padStart(2)} of ${DIRECTIONS} directions leave, ${elsewhere.length ? `${elsewhere.length} NOT by the way out (set out toward ${elsewhere.slice(0, 6).map((e) => e[0]).join(', ')} deg; left at ${elsewhere.slice(0, 6).map((e) => e[1]).join(', ')})` : (ways.length > 1 ? 'all by a way out' : 'all by the way out')}; ${deepest}${stair}`);

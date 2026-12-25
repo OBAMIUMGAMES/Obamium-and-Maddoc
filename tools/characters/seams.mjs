@@ -10,7 +10,7 @@
  * And under each of Dreadnought's shoulders goes what the model leaves out: the joint itself, a short ribbed sleeve from the
  * chest's side into the arm (180 triangles a side, in the black of his own horns), hidden while the arm hangs.
  *
- *   node tools/characters/seams.mjs <fighter.glb> <out.glb>
+ *   node tools/characters/seams.mjs <fighter.glb> <out.glb> [--limbs]
  */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -26,15 +26,21 @@ const FAMILIES = [
 const LIMBS = ['Left', 'Right'].flatMap((s) => [
   { bones: [`${s}Arm`, `${s}ForeArm`], rounds: 5 }, { bones: ['Hips', `${s}UpLeg`], rounds: 5 }, { bones: [`${s}UpLeg`, `${s}Leg`], rounds: 5 }, { bones: [`${s}Leg`, `${s}Foot`], rounds: 3 }, { bones: [`${s}ForeArm`, `${s}Hand`], rounds: 4 },
 ]).concat([{ bones: ['Spine2', 'Neck', 'Head'], rounds: 4, hold: 'Head' }]);
+/** Dreadnought's (0.62.5), on the model as FAMILIES left it: `--limbs`. Both thighs meet between the legs, so they share the hips with him. */
+// (`whole`: the pointed plate between his legs, front and back, which hung half on each thigh and came apart at every stride:
+// the hips' alone; his head whole as well)
+const LIMBS_D = [{ bones: ['Hips', 'LeftUpLeg', 'RightUpLeg'], rounds: 7, hold: 'Hips', whole: (p) => Math.abs(p[0]) < 0.055 && p[1] > -0.24 },
+  { bones: ['Spine1', 'Spine2', 'LeftShoulder', 'LeftPauldron'], rounds: 5 }, { bones: ['Spine1', 'Spine2', 'RightShoulder', 'RightPauldron'], rounds: 5 }, { bones: ['Spine2', 'Neck', 'Head'], rounds: 6, hold: 'Head' },   ...['Left', 'Right'].flatMap((s) => [
+  { bones: [`${s}UpLeg`, `${s}Leg`], rounds: 7 }, { bones: [`${s}Leg`, `${s}Foot`], rounds: 4 }, { bones: [`${s}Arm`, `${s}ForeArm`], rounds: 5 }, { bones: [`${s}ForeArm`, `${s}Hand`], rounds: 4 }])];
 const LEAST = 0.05, REACH = 0.03;   // (a share under this is dropped; edges longer than about this carry little)
 
-const [src, out] = process.argv.slice(2);
+const limbs = process.argv.includes('--limbs'), [src, out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!src || !out) { console.error('usage: seams.mjs <fighter.glb> <out.glb>'); process.exit(1); }
 await MeshoptDecoder.ready; await MeshoptEncoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 const doc = await io.read(src), body = doc.getRoot().listNodes().find((n) => n.getMesh() && n.getSkin());
 const joints = body.getSkin().listJoints(), at = Object.fromEntries(joints.map((j, i) => [j.getName().replace(/^mixamorig[:_]?/, ''), i]));
-const families = at.LeftPauldron !== undefined && at.LeftHorn === undefined ? [...FAMILIES, ...LIMBS] : FAMILIES;
+const families = limbs ? LIMBS_D : at.LeftPauldron !== undefined && at.LeftHorn === undefined ? [...FAMILIES, ...LIMBS] : FAMILIES;
 let soft = 0, all = 0;
 for (const prim of body.getMesh().listPrimitives()) {
   const P = prim.getAttribute('POSITION'), J = prim.getAttribute('JOINTS_0'), W = prim.getAttribute('WEIGHTS_0'), I = prim.getIndices().getArray(), N = P.getCount();
@@ -53,7 +59,8 @@ for (const prim of body.getMesh().listPrimitives()) {
   for (const F of families) {
     const own = new Set(F.bones.map((b) => at[b]).filter((v) => v !== undefined)); if (own.size < 2) continue;
     // (`hold`: that part itself stays whole, the mask on his head; only its neighbours give)
-    const held = new Set([...Array(M).keys()].filter((i) => F.hold && (share[i].get(at[F.hold]) || 0) > 0.5));
+    if (F.whole) share.forEach((m, i) => { if ([...m.keys()].every((k) => own.has(k)) && F.whole(X[i])) share[i] = new Map([[at[F.hold], 1]]); });
+    const held = new Set([...Array(M).keys()].filter((i) => F.hold && (share[i].get(at[F.hold]) || 0) > 0.5 && (!F.whole || F.whole(X[i]))));
     const inside = [...Array(M).keys()].filter((i) => [...share[i].keys()].every((k) => own.has(k))), is = new Set(inside);
     // (points another family or a rigid part has a share in stay as they are, and hold)
     for (let r = 0; r < F.rounds; r++) {
@@ -66,7 +73,7 @@ for (const prim of body.getMesh().listPrimitives()) {
       }
       for (const [i, m] of next) share[i] = m;
     }
-    for (const i of inside) { if (Math.max(...share[i].values()) < 0.999) touched.add(i); }
+    for (const i of inside) { if (Math.max(...share[i].values()) < 0.999 || (F.whole && F.whole(X[i]))) touched.add(i); }
   }
   for (const i of touched) {
     const top = [...share[i]].filter(([, v]) => v >= LEAST).sort((a, b) => b[1] - a[1]).slice(0, 4); share[i] = full(new Map(top));
@@ -80,7 +87,7 @@ for (const prim of body.getMesh().listPrimitives()) {
 }
 // the sleeves: rings from the chest to the arm's joint (mesh units), on a plain black patch of his picture
 const DARK = { u: [0.441, 0.458], v: [0.673, 0.690] }, RINGS = 10, SIDES = 10;
-if (at.LeftHorn !== undefined) {
+if (at.LeftHorn !== undefined && !limbs) {
   const prim = body.getMesh().listPrimitives()[0], add = { POSITION: [], NORMAL: [], TEXCOORD_0: [], JOINTS_0: [], WEIGHTS_0: [] }, tri = [], N = prim.getAttribute('POSITION').getCount();
   for (const [side, s] of [['Left', 1], ['Right', -1]]) {
     const a = [0.20 * s, 0.512, -0.012], b = [0.372 * s, 0.502, -0.060], d = b.map((v, k) => v - a[k]), l = Math.hypot(...d), z = d.map((v) => v / l);

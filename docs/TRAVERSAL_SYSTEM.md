@@ -141,6 +141,15 @@ ledge (`TR_ShimmyR`, `TR_ShimmyL`) with his hands on its edge, across a wall (`P
 flat on its face. On a wall every hand and foot holds the real rock; one on its way to the next hold keeps within
 `traversal.climb.near` of it, and takes hold when he stops (`Limbs.onRock`).
 
+**What touches the stone is what is drawn** (0.62.5). The point laid on the wall is the fingertip or toe as it stands in that
+frame, measured on the fighter's own finger bones, not the wrist at a fixed distance; one that would go into the stone is
+brought back just to its face (`clear` halves its way there). In a ledge hang the fingers lie past the edge the whole time
+(`Limbs.onLedge`, `climb.over`). `node tools/parkour/course/holds.cjs <built course> --who=<id> --lanes=shimmy,wall,updown`
+gives the distances, hand by hand and foot by foot.
+
+**He takes a face by himself, without CLIMB, only in a real fall** (0.62.5): one that has carried him more than
+`traversal.aim.fall` of his height from its top. A bump at the foot of a cliff is none (Naho Falls, `ga_c02`).
+
 What is left of the supplied pack (22 Mixamo animations on the Y Bot) is standing, walking, sprinting, jumping, falling
 and swimming, listed below. The catalogue of that part is `tools/traversal/catalogue.mjs`.
 
