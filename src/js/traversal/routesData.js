@@ -69,10 +69,10 @@ export const TRAVERSAL_TEST_ROUTES = {
       ],
     },
     {
-      // KO-WAHI, 39 m from Ko-Koro: an ice wall to climb
+      // KO-WAHI, on the open shore north-west of Ko-Koro: an ice wall to climb
       id: 'ko_wahi', region: 'ko', name: 'Ko-Wahi ice wall (test area)',
       blocks: [
-        { id: 'ko_wall', x: -806, z: 7.5, yaw: 0, w: 12, d: 5, h: 8, climb: true, ledge: true, look: 'test' },
+        { id: 'ko_wall', x: -961, z: -234, yaw: 0, w: 12, d: 5, h: 8, climb: true, ledge: true, look: 'test' },
       ],
     },
     {

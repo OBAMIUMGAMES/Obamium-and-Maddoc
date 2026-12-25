@@ -71,7 +71,8 @@ function stepSwim(tr, dt, ctl, world) {
   moveAtSurface(tr, world, level, f.vel.x * dt, f.vel.z * dt);
   f.pos.y += f.vel.y * dt;
   const bottom = tr.g.height(f.pos.x, f.pos.z, level - 0.25);
-  if (f.pos.y < bottom + 0.1) { f.pos.y = bottom + 0.1; if (f.vel.y < 0) f.vel.y = 0; }
+  // (the bed rising under him up a fall: he comes up with it, not all at once)
+  if (f.pos.y < bottom + 0.1) { f.pos.y = Math.min(bottom + 0.1, f.pos.y + 7 * dt); if (f.vel.y < 0) f.vel.y = 0; }
   f.groundY = f.pos.y;
   const sp = Math.hypot(f.vel.x, f.vel.z);
   tr.speed = sp; tr.stride = 0;

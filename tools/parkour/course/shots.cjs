@@ -16,6 +16,7 @@ const TYPE = { '.html': 'text/html', '.js': 'text/javascript' };
   const all = process.argv.includes('--sides'), tiles = +flag('tiles', 12);
   const lanes = flag('lanes', ''), W = +flag('w', 300), HH = +flag('h', 300), every = +flag('every', 6), cols = +flag('cols', 8), from = +flag('from', 0), to = +flag('to', 1e9), v = flag('view', 'side'), dist = +flag('dist', 2.6);
   for (const who of flag('who', 'toaku').split(',')) {
+    if (flag('turn')) await pg.evaluate((n) => { window.course.turn = n; }, +flag('turn'));
     await pg.evaluate((w) => window.course.put(w), who);
     const ids = lanes ? lanes.split(',') : await pg.evaluate(() => window.course.course.lanes.map((l) => l.id));
     for (const id of ids) {

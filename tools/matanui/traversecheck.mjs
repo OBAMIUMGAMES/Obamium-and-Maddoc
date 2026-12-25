@@ -37,6 +37,7 @@ import { TRAVERSAL_ROUTES } from '../../src/js/traversal/routesData.js';
 import { readSurface, holdable } from '../../src/js/traversal/surface.js';
 import { vaultProbe } from '../../src/js/traversal/probes.js';
 import { Traverser } from '../../src/js/traversal/traverser.js';
+import { parseLandmark, landmarkMound } from '../../src/js/world/landmarksData.js';
 import { BenchFighter, traversalLib, worldOf, DT } from '../../tests/unit/traversal/fixture.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -70,8 +71,9 @@ const VAULTS_PER = 6, VAULT_APART = 40;
 /**
  * The island's data as the pipeline wrote it: its meta, the decoded world, its props, and each prop model's mound grid
  * (as props.js makes it: the kit's finest level of a rock, a log or a stump) or null.
+ * `landmarks`: with the grounds of the landmarks too (the villages' halls, huts and walls), as landmarks.js makes them.
  */
-export function loadIsland(dir = ISLAND_DIR) {
+export function loadIsland(dir = ISLAND_DIR, { landmarks = false } = {}) {
   const meta = JSON.parse(readFileSync(`${dir}/island.json`, 'utf8'));
   const file = (n) => new Uint8Array(readFileSync(`${dir}/${n}.bin`));
   const files = { height: file('height'), mat: file('mat'), fluid: file('fluid'), fluidh: file('fluidh'), regions: file('regions') };
@@ -93,7 +95,20 @@ export function loadIsland(dir = ISLAND_DIR) {
     if (!grids.has(p.m)) grids.set(p.m, cliffGrid(cliffKit, p.m, CONFIG.matanui.cliffs));
     if (grids.get(p.m)) cliffs.push({ ...p, grid: grids.get(p.m) });
   }
-  return { dir, meta, world, props, mounds, cliffs };
+  return { dir, meta, world, props, mounds, cliffs, landmarks: landmarks ? landmarkMounds(meta) : [] };
+}
+
+const LM_DIR = resolve(here, '../../assets/world/landmarks');
+/** The landmarks' grounds on the island (ground.js addMound): the top of what is drawn of each, at every place it stands. */
+function landmarkMounds(meta) {
+  const out = [];
+  for (const L of JSON.parse(readFileSync(`${LM_DIR}/landmarks.json`, 'utf8')).landmarks) {
+    const at = L.copies ? meta.structures.sites.flatMap((s) => s.pieces.filter((p) => p.m === `lm/${L.id}` && !p.air)) : L.at ? [{ x: L.at[0], z: L.at[2], y: L.at[1], yaw: L.yaw }] : [];
+    if (!at.length || L.mound === false) continue;
+    const g = landmarkMound(parseLandmark(new Uint8Array(readFileSync(`${LM_DIR}/${L.id}.glb`))), CONFIG.matanui.landmarks.moundCell, L.clear || [], L.seam);
+    if (g) for (const p of at) out.push({ x: p.x, z: p.z, y: p.y, yaw: p.yaw || 0, s: p.s || 1, g, id: `landmark:${L.id}` });
+  }
+  return out;
 }
 
 /**
@@ -138,6 +153,7 @@ export function groundAround(isl, x, z, radius = AROUND) {
   }
   const routes = buildRoutes(ground, networkData(TRAVERSAL_ROUTES), { sites: isl.meta.structures.sites });
   for (const p of isl.cliffs || []) if (Math.hypot(p.x - x, p.z - z) < radius) ground.addMound({ x: p.x, z: p.z, y: p.y, yaw: p.yaw, s: p.s || 1, g: p.grid, id: `cliff:${p.m}` });
+  for (const p of isl.landmarks || []) if (Math.hypot(p.x - x, p.z - z) < radius + p.g.reach * p.s) ground.addMound({ ...p });
   if (isl.props) {
     const P = isl.props, models = isl.meta.props.models, height = (x_, z_) => ground.terrain(x_, z_);
     const near = pieceNear(height, { decks: (x_, z_, lo, hi) => ground.deckBetween(x_, z_, lo, hi) });

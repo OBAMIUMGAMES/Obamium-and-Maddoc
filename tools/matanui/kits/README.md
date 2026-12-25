@@ -35,7 +35,8 @@ step (`../06_scatter.py`) places the models; the game draws them (`src/js/world/
   (`kitlib.py`: darker at the foot, in hollows, inside a crown).
 - Triangle budgets per level (`kitlib.BUDGET`; `save()` fails a kit that breaks one):
   rock 800 / 220 / 48 / 12, spire 1300 / 360 / 64 / 24, tree 1600 / 420 / 48 / 16, giant 2600 / 700 / 64 / 32,
-  plant 320 / 90 / 24 / none.
+  plant 320 / 90 / 24 / none; columns 320 / 320 / 150 / 72 (each column drawn at every level: a block with one
+  standing out of it read as a black box on the Mangai).
 - The two coarse levels are merged thousands at a time: keep them to a silhouette, closed underneath (they are
   seen from below on a slope), dark low down and light on top (`kitlib.crown_far`, `spike`, `lump`).
 - A crown is several masses (one over the fork, one at each limb's end), not one dome: it is what makes a tree

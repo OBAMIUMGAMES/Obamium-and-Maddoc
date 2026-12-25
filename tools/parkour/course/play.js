@@ -46,7 +46,10 @@ export async function start(c) {
   view.onpointerdown = (e) => { view.setPointerCapture(e.pointerId); drag = [e.clientX, e.clientY]; };
   view.onpointermove = (e) => { if (!drag) return; const dx = (e.clientX - drag[0]) * 0.007, dy = (e.clientY - drag[1]) * 0.004; drag = [e.clientX, e.clientY]; if (play) yaw -= dx; else orbit -= dx; up = Math.max(0.02, Math.min(1.6, up + dy)); };
   view.onpointerup = view.onpointercancel = () => { drag = null; };
-  const fit = () => c.size(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.75)); addEventListener('resize', fit); fit();
+  // (a device that cannot keep up draws it a little coarser, never the other way)
+  const sharp = [1.75, 1.4, 1.1]; let s = 0, slowed = 0, seen = 0;
+  const fit = () => c.size(innerWidth, innerHeight, Math.min(devicePixelRatio, sharp[s])); addEventListener('resize', fit); fit();
+  const pace = (ms) => { if (ms > 250) return; seen++; if (ms > 24) slowed++; if (seen >= 90) { if (slowed > 60 && s < sharp.length - 1) { s++; fit(); } seen = slowed = 0; } };
   document.querySelector('canvas').style.cssText = 'width:100vw;height:100vh;height:100dvh';
   const input = () => {
     const k = (a, b) => (held.has(a) || held.has(b) ? 1 : 0), i = { moveX: stick.x + k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft'), moveY: stick.y + k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') }, l = Math.max(1, Math.hypot(i.moveX, i.moveY));
@@ -55,6 +58,7 @@ export async function start(c) {
   let last = performance.now(), owed = 0;
   const loop = (now) => {
     requestAnimationFrame(loop);
+    if (!busy) pace(now - last);
     owed += Math.min(0.1, (now - last) / 1000) * (slow ? 0.25 : 1); last = now;
     if (busy) { owed = 0; return; }
     for (let n = 0; owed >= 1 / 60 && n < 4; n++) {

@@ -530,9 +530,23 @@ export class Ground {
     const ground = this.height(x, z, y);
     if (!F.inside(x, z)) { if (this.sea) { out.kind = FLUID.SEA; out.depth = Math.max(0, -ground); } return out; }
     const p = F.index(x, z), k = this.fluid[p];
-    if (k) { out.kind = k; out.level = this.level[p]; out.depth = out.level - ground; } else if (ground < 0 && this.sea) { out.kind = FLUID.SEA; out.depth = -ground; }
+    if (k) { out.kind = k; out.level = this._levelAt(x, z, p, k); out.depth = out.level - ground; } else if (ground < 0 && this.sea) { out.kind = FLUID.SEA; out.depth = -ground; }
     if (out.depth <= 0) { out.kind = FLUID.NONE; out.depth = 0; }
     return out;
+  }
+
+  /**
+   * The surface of the fluid of kind `k` at (x, z), as it is drawn: between the samples round it a straight run from one
+   * to the next (a river down a hillside is no stair), but over a fall - more than `fallStep` m from one sample to the
+   * next - which stays the nearest sample's.
+   */
+  _levelAt(x, z, p, k) {
+    const F = this.field, L = this.level, nx = F.nx, i = p % nx, j = (p - i) / nx, l = L[p], most = this.c.fallStep ?? 3;
+    const u = (x - F.x0) * F.inv - i, v = (z - F.z0) * F.inv - j, di = u < 0 ? -1 : 1, dj = v < 0 ? -1 : 1, a = Math.min(1, Math.abs(u)), b = Math.min(1, Math.abs(v));
+    const at = (ii, jj) => { if (ii < 0 || jj < 0 || ii >= nx || jj >= F.nz) return l; const q = jj * nx + ii; return this.fluid[q] === k && Math.abs(L[q] - l) <= most ? L[q] : l; };
+    const x1 = at(i + di, j), z1 = at(i, j + dj);
+    if (x1 === l && z1 === l && a * b === 0) return l;
+    return (l * (1 - a) + x1 * a) * (1 - b) + (z1 * (1 - a) + at(i + di, j + dj) * a) * b;
   }
 
   /** How far past what a body may stand in the fluid at (x, z) is: <= 0 is fine. */

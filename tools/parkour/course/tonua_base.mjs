@@ -84,7 +84,7 @@ const scaled = (m) => {
 for (const [name, m] of Object.entries(from.clips)) if (/^TR_(Idle|Walk|Sprint|JumpStand|Leap|Fall|SkyFall)$/.test(name)) {
   clip(lib, name, doc, name, name === 'TR_Sprint' ? 0.17 : 0); meta.clips[name] = scaled(m);
 }
-for (const name of ['TR_ClimbUp', 'TR_Mantle', 'TR_Land']) { clip(old, name, bits, name, 0, name === 'TR_ClimbUp' ? 0.45 : 1); mine.clips[name] = scaled(kept.clips[name]); }
+for (const name of ['TR_ClimbUp', 'TR_Mantle', 'TR_Land', 'TR_ShimmyR', 'TR_ShimmyL']) { clip(old, name, bits, name, 0, /ClimbUp|Shimmy/.test(name) ? 0.45 : 1); mine.clips[name] = scaled(kept.clips[name]); }
 bits.getRoot().setExtras({ traversal: mine }); mkdirSync(`${out}/pack`, { recursive: true });
 await io.write(`${out}/pack/tonua.glb`, bits);
 doc.getRoot().setExtras({ traversal: meta });

@@ -89,6 +89,29 @@ test('the landing is chosen by the impact: a squash, normal, hard; a roll only w
   assert.equal(k(LD.roll.minImpact + 1, LD.roll.speed + 1), 'normal');
 });
 
+test('running from one top to another as high he runs on, whatever the impact short of a hard one; much lower he does not', () => {
+  for (const kind of FIGHTERS) {
+    const { tr, f } = bench(kind, flat(), { x: 0, z: 0, facing: Math.PI }), v = (LD.soft + LD.hard) / 2, hs = prof(kind).run;
+    tr.g = groundOf(() => 10);
+    tr.keen = true;
+    tr.offY = f.pos.y;
+    assert.equal(tr.landingKind(v, hs, 0, f.pos.y, 0), 'run', kind);
+    tr.offY = f.pos.y + (LD.level + 0.2) * tr.H;
+    assert.equal(tr.landingKind(v, hs, 0, f.pos.y, 0), 'roll', kind);
+  }
+});
+
+test('a fall of more than skyDrop is a free fall and ends in his own great landing; a shorter one is neither', () => {
+  for (const kind of FIGHTERS) for (const more of [-3, 3]) {
+    const { tr, f, world } = bench(kind, flat(), { x: 0, z: 0, y: 10 + T.jump.skyDrop + more });
+    f.hp = f.maxHp = 1e6;
+    let sky = 0;
+    run(tr, world, 5, 0, 0, {}, () => { sky = Math.max(sky, tr.skyW); return tr.mode === 'land'; });
+    assert.equal(tr.land.kind === 'hero', more > 0, `${kind}, ${T.jump.skyDrop + more} m: ${tr.land.kind}`);
+    assert.equal(sky > 0, more > 0, `${kind}, ${T.jump.skyDrop + more} m: free fall ${sky}`);
+  }
+});
+
 test('fall damage starts at its threshold, grows with the impact, and is capped', () => {
   // dropped from a height giving the impact speed v
   const fallFrom = (v) => {

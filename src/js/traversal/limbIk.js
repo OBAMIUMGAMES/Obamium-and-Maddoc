@@ -40,17 +40,17 @@ export class LimbIk {
       const bones = names.map((n) => B[n]);
       if (bones.some((b) => !b)) continue;
       add(bones[2]);
-      this.limbs[k] = { bones, la: 0, lb: 0, axis: new THREE.Vector3(), has: false, arm: k[0] === 'h', left: k[1] === 'L', end: new THREE.Vector3(), root: new THREE.Vector3() };
+      this.limbs[k] = { bones, len: 0, axis: new THREE.Vector3(), has: false, arm: k[0] === 'h', left: k[1] === 'L', end: new THREE.Vector3(), root: new THREE.Vector3() };
     }
     this.hips = B.Hips;
   }
 
-  /** The world matrices of the bones as they are posed now; every limb's `end` and `root` (world) read from them. */
+  /** The world matrices of the bones as they are posed now; every limb's `end`, `root` (world) and `len`gth (m) read from them. */
   refresh() {
     if (!this.hips) return;
     this.hips.parent.updateWorldMatrix(true, false);
     for (const o of this.chain) { o.updateMatrix(); o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); }
-    for (const k in this.limbs) { const L = this.limbs[k]; L.end.setFromMatrixPosition(L.bones[2].matrixWorld); L.root.setFromMatrixPosition(L.bones[0].matrixWorld); }
+    for (const k in this.limbs) { const L = this.limbs[k]; L.end.setFromMatrixPosition(L.bones[2].matrixWorld); L.root.setFromMatrixPosition(L.bones[0].matrixWorld); if (!L.len) { const k = _s.setFromMatrixColumn(L.bones[0].matrixWorld, 0).length(); L.len = (L.bones[1].position.length() + L.bones[2].position.length()) * k; } }
   }
 
   /**

@@ -1,8 +1,9 @@
 // MATA NUI - a village in the built game (dist/, headless Chromium + SwiftShader): pictures of it from set places,
 // and a walk through it on the game's own controls.
 //
-//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|po_quarry|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk [--legs=words of their labels]] [--fighter=toaku] [--dist=<build>]
+//   node tools/matanui/koroshots.cjs <out-dir> [--site=ta_koro|ga_koro|po_koro|po_quarry|ko_koro|le_koro|kini_nui] [--size=1280x720] [--only=name,...] [--walk [--legs=words of their labels]] [--fighter=toaku] [--dist=<build>] [--bare]
 //
+// --bare: the place alone, without the fighter (pictures to show it by)
 // --dist: the build to take them in (dist/ unless given; another build to set beside it, as the corrective pass's before)
 //
 // Places are given in the site's own frame, so that a village moved or resized by the pipeline is still found:
@@ -360,14 +361,16 @@ const SITES = {
       }
       if (s.eye || s.eyeAway) map.update(0, { x: c.position.x, y: p.pos.y, z: c.position.z }, true);
       if (s.far) map.atmosphere.fog.far = s.far;
+      if (s.bare) p.root.visible = false;
       g.renderOnly(); g.finishGL(); g.renderOnly(); g.finishGL();
+      if (s.bare) p.root.visible = true;
       const st = map.structures;
       out.camera = [+c.position.x.toFixed(1), +c.position.y.toFixed(1), +c.position.z.toFixed(1)];
       out.away = +Math.hypot(c.position.x - K.c[0], c.position.z - K.c[1]).toFixed(0);
       out.structures = { ...st.stats, levels: st.sites.map((q) => q.level) };
       out.frameStats = g.renderStats();
       return out;
-    }, shot);
+    }, { ...shot, bare: !!flags.bare });
     await page.screenshot({ path: path.join(outDir, `${siteId}-${shot.name}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 });
     console.log(JSON.stringify(info));
   }

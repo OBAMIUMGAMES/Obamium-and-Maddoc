@@ -35,10 +35,11 @@ import { attachTraversalClips, clipMeasures, rootAt } from './clips.js';
 import { Limbs, runInStep } from './parkour.js';
 import { fluidHere, isWater, rollClear } from './probes.js';
 import { angleDelta } from './routes.js';
+import { surfaceAt, surfaceLook } from '../groundImpact.js';
 import { FLUID } from '../world/worldData.js';
 import { clamp, clamp01, lerp, smooth, approach, BRACED, HANDS_BUSY, HELD, SPRINTABLE, OWNED_ELSEWHERE } from './kit.js';
 import { CLIMB_MODES, planClimb, startClimb, airGrabPlan, startAirGrab, airAim, ledgeFor, topOk } from './climbing.js';
-import { MOVE_MODES, vaultPlan, slideReady, startVault, slideWanted, startSlide } from './moves.js';
+import { MOVE_MODES, vaultPlan, slideReady, startVault, stepUpTo, slideWanted, startSlide, inTurn, fliesIn } from './moves.js';
 import { WATER_MODES, startSwim, swimExitPlan, divePlan, startDive, airDive, splash } from './swimming.js';
 
 const _r = { x: 0, y: 0, z: 0 };
@@ -47,7 +48,7 @@ const LAVA_TICK = 0.25;
 /** How long a light landing's dip lasts (s). */
 const DIP = 0.3;
 /** The landing clips, by kind. */
-const LAND_CLIP = { normal: 'PK_Land', hard: 'PK_Land', roll: 'PK_Roll' };
+const LAND_CLIP = { normal: 'PK_Land', hard: 'PK_Land', roll: 'PK_Roll', hero: 'PK_Hero' };
 /** How many of the modes he went into the debug record keeps (dbg.trail). */
 const TRAIL = 32;
 
@@ -113,6 +114,8 @@ export class Traverser {
      * them) and `recovered` (how many times he has been put back on safe ground).
      */
     // held: why a climber on a natural surface is held where he is ('lip': its top is not stood on; 'hold': no hold above)
+    /** How often each kind of show was given (inTurn). */
+    this.turns = {};
     this.dbg = { vault: null, dive: null, plan: null, land: null, impact: 0, slope: 0, trail: [], recovered: 0, held: null };
     this.limbs = new Limbs(this);
     this.dt = 0;
@@ -130,7 +133,7 @@ export class Traverser {
     this.sprint = false;
     this.stickOff = 0;
     this.jumpBuf = 0; this.climbBuf = 0; this.vaultBuf = 0; this.coyote = 0;
-    this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.fallW = 0; this.skyW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
+    this.airKind = 'fall'; this.airT = 0; this.descT = 0; this.apexY = 0; this.offY = 0; this.keen = false; this.fallW = 0; this.skyW = 0; this.airTop = 0; this.tUp = 0.4; this.tDown = 0;
     this.tImp = 0; this.vImp = 0; this.pre = null; this.preCt = 0;
     this.land = null; this.runOut = 9; this.dipT = 9; this.dipK = 0;
     this.face = null; this.ledge = null; this.ladder = null; this.fs = 0; this.hs = 0; this.ls = 0; this.vy = 0; this.shim = 0; this.side = 0;
@@ -193,7 +196,13 @@ export class Traverser {
   sense() {
     const f = this.f, wet = this.mode === 'swim' || (this.mode === 'dive' && this.dive && this.dive.phase !== 'run');
     fluidHere(this.g, f.pos.x, f.pos.z, wet ? f.pos.y - 0.8 : f.pos.y + 0.05, this.fl);
-    return this.fl;
+    // (the foot of a lavafall: the lava high over his head is the fall's, he is in what lies at its foot)
+    const fl = this.fl;
+    if (fl.kind === FLUID.LAVA && fl.level > f.pos.y + 1.2 * this.H) {
+      const g = fl.level - fl.depth, l = Math.max(g, this.lavaLv > f.pos.y - 1 && this.lavaLv < f.pos.y + this.H ? this.lavaLv : f.pos.y + 0.05);
+      fl.level = l; fl.depth = Math.max(0.01, l - g);
+    } else if (fl.kind === FLUID.LAVA) this.lavaLv = fl.level; else this.lavaLv = -Infinity;
+    return fl;
   }
 
   /** Take the body (exploring and free, or in deep water from anything but what OWNED_ELSEWHERE lists). */
@@ -312,19 +321,38 @@ export class Traverser {
    * now beside it - he is eased out of it instead, `easeOut` m/s faster than he moves (up to his radius in a frame, else).
    */
   physics(dt, world) {
-    const f = this.f, p = f.pos, x = p.x, y = p.y, z = p.z, most = (Math.hypot(f.vel.x, f.vel.z) + this.cfg.easeOut) * dt, landed = f.physics(dt, world, 0);
+    const f = this.f, p = f.pos, x = p.x, y = p.y, z = p.z, vy = f.vel.y - world.cfg.arena.gravity * dt, up = this.g.c.stepUp, most = (Math.hypot(f.vel.x, f.vel.z) + this.cfg.easeOut) * dt, air = !f.onGround;
+    f.physics(dt, world, 0);
     const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
-    if (d > most && d < 1.5 * this.R) {
+    if (d > most && d < 8) {
       const nx = x + dx * most / d, nz = z + dz * most / d;
       const h = this.g.height(nx, nz, y);
-      if (h <= y + 0.02) { p.x = nx; p.z = nz; if (h > p.y) p.y = h; }
+      // (as high as he is there: where he was put may have been the top of the next rock)
+      if (h <= y + (d < 0.5 && !f.onGround ? 0.02 : up)) { p.x = nx; p.z = nz; p.y = Math.max(h, Math.min(p.y, y)); f.groundY = h; f.onGround = p.y - h < 0.02; }
+      else if (d >= 0.5) { p.x = nx; p.z = nz; p.y = Math.min(p.y, y); f.groundY = p.y - 0.05; f.onGround = false; }       // (through the rock's own side, on out of it)
     }
-    return landed;
+    // between two rocks, pushed by the one into the other: he stays where he was (and falls on there), not on top of it
+    if (p.y - y > up + Math.max(0, vy) * dt + 0.5) {
+      const h = this.g.height(x, z, y);
+      if (h <= y + up) {
+        p.set(x, Math.max(h, y + vy * dt), z); f.groundY = h; f.onGround = p.y - h < 0.02;
+        f.vel.y = f.onGround ? 0 : vy;
+      } else {
+        // (in a rock's side already, let go of it there: out of it the shortest way, at this height)
+        const c = this.clearAt(x, y, z);
+        if (c) {
+          const l = Math.hypot(c.x - x, c.z - z) || 1, k = Math.min(1, Math.max(most, this.cfg.easeOut * 1.5 * dt) / l);
+          p.set(x + (c.x - x) * k, y, z + (c.z - z) * k); f.groundY = k < 1 ? y - 0.05 : c.y; f.onGround = false;
+          f.vel.set(0, 0, 0);
+        }
+      }
+    }
+    return air && f.onGround;
   }
   /** Out of a clip into the run on the foot it leaves him on. */
   inStride(clip = this.tail && this.tail.clip, t = this.tail ? this.tail.t : 0) {
     const m = clip && this.C[clip];
-    if (m) runInStep(this.f.inst, m, t, ['Run', 'TR_Sprint', this.walkClip]);
+    if (m) runInStep(this.f.inst, m, t, ['Run', 'TR_Sprint', this.walkClip], clip);
   }
 
   /** The ground speed the stick asks for (m/s), before the ground's own slowing. */
@@ -361,9 +389,9 @@ export class Traverser {
     /** Off a rock's back (hopDown): his feet are kept out of it. */
     this.hop = false;
     /** The ledge he is flying for (climbing.js airAim), looked for again every so often; s a CLIMB pressed on the way is kept. */
-    this.aim = null; this.aimT = 0; this.climbKept = 0;
+    this.aim = null; this.aimT = 0; this.climbKept = 0; this.lifted = false;
     this.airT = 0; this.descT = 0;
-    this.apexY = f.pos.y;
+    this.apexY = this.offY = f.pos.y;
     this.fallW = 0; this.skyW = 0;
     this.pre = null;
     this.airTop = Math.hypot(f.vel.x, f.vel.z);
@@ -420,9 +448,32 @@ export class Traverser {
     this.speed = speed; this.stride = Math.min(this.stride, speed);
     f.vel.set(Math.sin(f.facing) * speed, 0, Math.cos(f.facing) * speed);
     f.groundY = this.g.height(f.pos.x, f.pos.z, f.pos.y + 0.3);
+    if (f.groundY > f.pos.y + this.g.c.stepUp + 0.3 && this.stepClear(speed)) return;
     if (f.pos.y < f.groundY) f.pos.y = f.groundY;
     f.onGround = f.pos.y - f.groundY < 0.05;
     this.face = this.ledge = this.ladder = null;
+  }
+
+  /** A move has left him in the side of a rock: a step out of it to the nearest place as high as he is, not up onto its top. */
+  stepClear(speed) {
+    const { x, y, z } = this.f.pos, c = this.clearAt(x, y, z);
+    if (!c) return false;
+    this.face = this.ledge = this.ladder = null;
+    this.easeTo({ x: c.x, y: c.y, z: c.z, T: clamp(c.r / 5, 0.15, 0.4), pose: (t, T, A) => t.groundPose(T, A), then: (t) => { t.go('ground'); t.toGround(speed); } });
+    return true;
+  }
+
+  /** The nearest place round (x, y, z) that is no higher than a step and not far below, those behind him first; null: none within 2.5 R. */
+  clearAt(x, y, z) {
+    const f = this.f, g = this.g;
+    for (let r = 0.25 * this.R; r <= 2.5 * this.R; r += 0.25 * this.R) {
+      for (let i = 0; i < 12; i++) {
+        const a = f.facing + Math.PI + (i & 1 ? 1 : -1) * ((i + 1) >> 1) * Math.PI / 6, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, h = g.height(px, pz, y + 0.3);
+        if (h > y + g.c.stepUp || h < y - this.H * 0.5) continue;
+        return { x: px, y: h, z: pz, r };
+      }
+    }
+    return null;
   }
 
   /** The wall's distance in front of the body for the climbing / hanging pose shown (its clips' weights). */
@@ -430,7 +481,7 @@ export class Traverser {
     const W = this.f.weights, M = this.M;
     let w = 0, d = 0;
     const add = (n, off) => { const k = W[n] || 0; if (k > 0.001) { w += k; d += k * off; } };
-    add('PK_Climb', M.climbOut);
+    add('PK_Climb', M.climbOut); add('PK_SideR', M.climbOut); add('PK_SideL', M.climbOut);
     if (this.on) add('PK_ClimbOn', -rootAt(this.C.PK_ClimbOn, this.on.t, _r).z * this.s);
     if (M.hang) { add('TR_Hang', M.hang.out); add('TR_ShimmyR', M.shimmyR.out); add('TR_ShimmyL', M.shimmyL.out); }
     return w > 0.05 ? d / w : this.on ? -rootAt(this.C.PK_ClimbOn, this.on.t, _r).z * this.s : M.climbOut;
@@ -460,16 +511,24 @@ export class Traverser {
   // ---------------------------------------------------------------- landings
   /**
    * Which landing an impact of `v` m/s down at a ground speed `hs` calls for, at (x, y, z): 'light' (a squash of the
-   * stride), 'run' (into a run), 'normal', 'hard', or 'roll' (momentum and clear ground ahead for the whole roll).
+   * stride), 'run' (into a run), 'normal', 'hard', 'roll' (momentum and clear ground ahead for the whole roll), or 'hero'
+   * (out of a long fall; one who tumbles rolls out of it, however straight he came down).
    */
   landingKind(v, hs, x, y, z) {
     const L = this.cfg.landing, run = this.cfg.jump.run;
     const roll = () => this.has.has('PK_Roll') && hs >= Math.min(L.roll.speed, 0.85 * this.prof.run) && v >= L.roll.minImpact && this.rollClear(x, y, z);
+    if (v >= this.longFall && !this.prof.tumble && this.has.has('PK_Hero')) return 'hero';
+    if (v >= L.hard && this.prof.tumble && this.has.has('PK_Roll') && this.rollClear(x, y, z)) return 'roll';
     // (a heavy body comes down off a standing jump on its knee already)
     if (v < L.soft) return hs >= run ? 'run' : v >= this.prof.kneel ? 'normal' : 'light';
-    if (v < L.hard) return roll() ? 'roll' : 'normal';
+    // his stick still ahead: onto a top about as high as the one he left, or where there is no room to roll, he takes it in his stride
+    const on = this.keen && hs >= run;
+    if (v < L.hard && on && this.offY - y < L.level * this.H) return 'run';
+    if (v < L.hard) return roll() ? 'roll' : on ? 'run' : 'normal';
     return v < L.hardMax && roll() ? 'roll' : 'hard';
   }
+  /** The impact (m/s) a fall of jump.skyDrop m ends with. */
+  get longFall() { return Math.sqrt(2 * this.gravity * this.cfg.jump.skyDrop); }
   /** The ground ahead of a roll from (x, y, z) along his facing: level, dry, standable, wide enough, no edge. */
   rollClear(x, y, z) {
     const v = this.f.vel, hs = Math.hypot(v.x, v.z), f = this.f, m = this.C.PK_Roll, L = this.cfg.landing.roll;
@@ -480,11 +539,13 @@ export class Traverser {
   touchdown(v, world) {
     const f = this.f, L = this.cfg.landing;
     const hs = Math.hypot(f.vel.x, f.vel.z);
+    this.gravity = world.cfg.arena.gravity;
     if (v > L.damage.from) this.selfDamage(Math.min(L.damage.max, (v - L.damage.from) * L.damage.perMps) * f.maxHp, world, true);
-    if (this.ownLanded) f.onLanded(-v, world);
+    const long = this.landingKind(v, hs, f.pos.x, f.pos.y, f.pos.z) === 'hero';       // (that one throws up its own dust, as his fist strikes)
+    if (this.ownLanded) f.onLanded(-v, long ? { ...world, fx: { ...world.fx, dust() {} } } : world);
     else {
       const k = Math.min(1, v / 20), sz = this.H / 3.6;
-      world.fx.dust(f.pos, 8 + Math.round(k * 12), (3 + k * 2.5) * sz, sz);
+      if (!long) world.fx.dust(f.pos, 8 + Math.round(k * 12), (3 + k * 2.5) * sz, sz);
       world.audio.land();
       world.shake(0.05 + k * 0.2);
     }
@@ -497,8 +558,10 @@ export class Traverser {
     this.speed = hs;
     if (kind === 'light' || kind === 'run') {
       this.go('ground');
-      if (this.airKind === 'leap' && kind === 'run') this.runOut = this.C.TR_Leap.events.land;
-      else if (!this.ownJump && v > 3) { this.dipT = 0; this.dipK = clamp01(v / L.soft); }
+      const hit = kind === 'run' ? clamp01((v - L.soft) / (L.hard - L.soft)) : 0;      // (a harder one bends his knees more and costs him a little speed)
+      this.speed *= 1 - L.give * Math.min(1.5, this.prof.impact) * hit;
+      if (this.airKind === 'leap' && kind === 'run') { this.runOut = this.C.TR_Leap.events.land; this.inStride('TR_Leap', this.runOut); }
+      if (hit > 0 || (!(this.airKind === 'leap' && kind === 'run') && !this.ownJump && v > 3)) { this.dipT = 0; this.dipK = clamp01(v / L.soft) * (1 + 0.25 * hit); }
       if (F) this.tail = { clip: F.clip, t: F.t, rate: 1 };
       return;
     }
@@ -512,10 +575,11 @@ export class Traverser {
     } else if (kind === 'roll') {
       // as fast as he comes in
       const way = (rootAt(m, E.up, _r).z - rootAt(m, E.land, _p).z) * this.s;
-      rate = clamp((hs * (E.up - E.land)) / Math.max(0.5, way), 0.85, 1.45);
+      rate = clamp((hs * (E.up - E.land)) / Math.max(0.5, way), v >= L.hard && P.tumble ? 1.15 : 0.85, 1.45);
       cancelAt = E.up;
       world.audio.whoosh();
-    } else if (own) cancelAt = E.land + (E.recovered - E.land) * 0.45;
+    } else if (kind === 'hero') { rate = 1; cancelAt = E.up; this.speed *= L.hero.grip; }
+    else if (own) cancelAt = E.land + (E.recovered - E.land) * 0.45;
     // (a dive, a drop off a wall: turned the way he goes by the time he is down)
     if (kind === 'roll' && hs > 1) f.facing = Math.atan2(f.vel.x, f.vel.z);
     this.land = { kind, clip, rate, cancelAt };
@@ -538,7 +602,7 @@ export class Traverser {
    * dive into deep water from high enough.
    */
   predict(world) {
-    const f = this.f, g = world.cfg.arena.gravity, G = this.g;
+    const f = this.f, g = this.gravity = world.cfg.arena.gravity, G = this.g;
     const vy = f.vel.y;
     let gy = f.groundY, t = 0, x = f.pos.x, z = f.pos.z;
     for (let i = 0; i < 2; i++) {
@@ -550,16 +614,19 @@ export class Traverser {
     }
     this.tImp = t;
     this.vImp = Math.sqrt(Math.max(0, vy * vy + 2 * g * Math.max(0, f.pos.y - gy)));
+    this.drop = this.apexY - gy;
     // the water under the arc (deep: no landing; high enough: a dive)
     const w = fluidHere(G, x, z, gy + 0.05, _fl);
     if (isWater(w.kind) && w.depth > this.cfg.water.swim * this.H) { this.pre = null; airDive(this, w, world); return; }
     if (vy >= 0 || t <= 0) return;
     const hs = Math.hypot(f.vel.x, f.vel.z);
     if (this.fly && this.fly.own && this.ownLanding(this.vImp, hs, x, gy, z)) return;      // (it leads into its own)
+    if (this.fly && this.fly.flip && (this.fly.t ?? 0) < this.fly.open) return;             // (first all the way over)
     if (!this.pre) {
       const kind = this.landingKind(this.vImp, hs, x, gy, z);
       const clip = LAND_CLIP[kind];
-      if (clip && this.has.has(clip) && t <= this.C[clip].events.land) this.pre = kind;
+      const long = this.drop > this.cfg.jump.skyDrop, h = this.cfg.landing.hero;      // (out of free fall: no sooner than he must)
+      if (clip && this.has.has(clip) && t <= Math.min(long ? (kind === 'roll' ? h.leadRoll : h.lead) : Infinity, this.C[clip].events.land)) this.pre = kind;
     }
     if (this.pre) this.preCt = Math.max(0, this.C[LAND_CLIP[this.pre]].events.land - t);
   }
@@ -576,7 +643,9 @@ export class Traverser {
     if (fl.kind !== FLUID.LAVA) return false;
     const floor = fl.level - this.lavaSink();
     if (!(f.pos.y < floor && f.pos.y >= f.groundY - 0.01)) return false;
-    f.pos.y = floor; f.groundY = floor; f.onGround = true;
+    // (deep under it, where a bank runs down into it: up as he would come up in it, not in one go)
+    f.pos.y = floor - f.pos.y > 0.4 ? f.pos.y + 7 * this.dt : floor;
+    f.groundY = f.pos.y; f.onGround = true;
     if (f.vel.y < 0) f.vel.y = 0;
     return true;
   }
@@ -689,7 +758,7 @@ function stepGround(tr, dt, ctl, world) {
   // what he can start here: CLIMB, VAULT, then JUMP (each pressed a moment ago at most)
   if (f.onGround) {
     if (tr.climbBuf > 0 && startClimb(tr, world)) return;
-    if (tr.vaultBuf > 0 && startVault(tr, world)) return;
+    if (tr.vaultBuf > 0 && startVault(tr, world)) { if (tr.mode === 'vault') MOVE_MODES.vault.step(tr, dt, ctl, world); return; }     // (at once: no frame of standing still)
     if (tr.jumpBuf > 0) { tr.startJump(world); return; }
   }
   const wish = tr.wishSpeed(ctl), v0 = tr.speed;
@@ -700,7 +769,7 @@ function stepGround(tr, dt, ctl, world) {
   f.vel.x = Math.sin(f.facing) * tr.speed;
   f.vel.z = Math.cos(f.facing) * tr.speed;
   const px = f.pos.x, pz = f.pos.z;
-  f.physics(dt, world, 0);
+  tr.physics(dt, world);
   // the speed he really made (a wall stops him): what the stride shows, and what a wall takes off the momentum
   const made = dt > 0 ? Math.hypot(f.pos.x - px, f.pos.z - pz) / dt : 0;
   tr.stride += (made - tr.stride) * Math.min(1, dt * 12);
@@ -744,7 +813,7 @@ function poseGround(tr, T, A) {
   // a running leap's own landing: its run-out laid over the stride
   const Lp = tr.C.TR_Leap;
   if (Lp && tr.runOut < Lp.duration) {
-    const w = 1 - smooth(Lp.events.land, Lp.duration, tr.runOut);
+    const w = 1 - smooth(Lp.events.land, Lp.events.land + tr.cfg.landing.runOut, tr.runOut);
     scaleAll(tr, T, 1 - w);
     T.TR_Leap += w;
     A.TR_Leap.time = tr.runOut;
@@ -774,8 +843,9 @@ function stepSquat(tr, dt, ctl, world) {
   if (tr.squatKind === 'stand') tr.speed = approach(tr.speed, 0, P.decel * dt);
   f.vel.x = Math.sin(f.facing) * tr.speed;
   f.vel.z = Math.cos(f.facing) * tr.speed;
-  f.physics(dt, world, 0);
-  if (!f.onGround) { tr.toAir('fall'); return; }
+  tr.physics(dt, world);
+  // (over the edge before he was off: he jumps all the same)
+  if (!f.onGround) { if (tr.squatKind === 'own') tr.launch('own', P.jumpVel, world); else tr.toAir('fall'); return; }
   if (tr.squatKind === 'own') {
     if (tr.t >= f.cfg.jumpSquat) tr.launch('own', P.jumpVel, world);
     return;
@@ -832,6 +902,7 @@ function hopDown(tr, world) {
  * open ground to come down on: headlong off it (PK_Dive), into the roll.
  */
 function edgeDive(tr, world) {
+  if (tr.prof.tumble && tr.has.has('PK_FlipSide')) return flipOff(tr, world);
   const D = tr.cfg.dive, m = tr.C.PK_Dive, f = tr.f, g = tr.g, P = tr.prof;
   if (!m || tr.speed < P.run * D.run || (tr.mode !== 'ground' && tr.mode !== 'air')) return false;
   const fx = Math.sin(f.facing), fz = Math.cos(f.facing), y = f.pos.y, lo = y - D.drop[0] * tr.H;
@@ -860,6 +931,39 @@ function edgeDive(tr, world) {
 }
 const _q = [0, 0];
 
+/** His ways off an edge, taken in turn: over forward, off one leg like a wheel, sideways, backward going forward, that with a full twist. */
+const FLIPS = ['PK_Dive', 'PK_FlipWebster', 'PK_FlipSide', 'PK_FlipGainer', 'PK_FlipCork'];
+/**
+ * HEELS OVER HEAD OFF AN EDGE, for one who shows off (`tumble`): JUMP at a run toward any edge, however far down it is or
+ * wherever he comes down past it - the flip that fits the time he has in the air. Not where a ledge has to be caught.
+ */
+function flipOff(tr, world) {
+  const D = tr.cfg.dive.flip, f = tr.f, g = tr.g, P = tr.prof;
+  if (tr.speed < P.run * D.run || (tr.mode !== 'ground' && tr.mode !== 'air')) return false;
+  const fx = Math.sin(f.facing), fz = Math.cos(f.facing), y = f.pos.y, G = world.cfg.arena.gravity, up = P.jumpVel * D.up;
+  let edge = false;
+  for (let u = 0; u <= tr.R + tr.cfg.dive.look && !edge; u += 0.2) edge = g.height(f.pos.x + fx * u, f.pos.z + fz * u, y) < y - D.edge * tr.H;
+  if (!edge) return false;
+  const L = ledgeFor(tr, up, tr.speed, tr.speed);
+  if (L && !L.feet) return false;
+  // down along the arc: how long he has
+  const v = Math.max(tr.speed, L ? L.v * 1.03 : 0);
+  let T = 0.1;
+  for (; T < 6; T += 0.05) {
+    const x = f.pos.x + fx * v * T, z = f.pos.z + fz * v * T, py = y + up * T - 0.5 * G * T * T;
+    if (T < 0.6) { g.pushOut(x, z, tr.R * 0.7, py + 0.3, _q); if (Math.hypot(_q[0] - x, _q[1] - z) > 0.05) return false; }
+    if (py <= g.height(x, z, Math.max(py, y - 0.5)) && py < y + up * up / (2 * G)) break;
+  }
+  if (T < D.least) return false;
+  const clip = T >= D.double && tr.has.has('PK_FlipDouble') && (tr.turns.far = (tr.turns.far || 0) + 1) % 2 ? 'PK_FlipDouble' : inTurn(tr, 'off', FLIPS);
+  tr.speed = v;
+  tr.dbg.plan = clip;
+  fliesIn(tr, clip, f.facing);
+  tr.launch('clip', up, world);
+  world.audio.whoosh();
+  return true;
+}
+
 // ===================================================================== AIR
 function stepAir(tr, dt, ctl, world) {
   const f = tr.f, P = tr.prof, C = tr.cfg;
@@ -883,11 +987,15 @@ function stepAir(tr, dt, ctl, world) {
     tr.airKind = 'own'; tr.apexY = f.pos.y; tr.airTop = Math.hypot(f.vel.x, f.vel.z); tr.fallW = 0; tr.skyW = 0; tr.pre = null; tr.descT = 0;
   }
   // the ledge he is flying for: a little faster if that is what it takes; caught by itself where his feet fall short
-  if ((tr.aimT -= dt) <= 0) { tr.aimT = C.aim.every; tr.aim = tr.fly && tr.fly.clip === 'PK_Dive' ? null : airAim(tr, ctl); }
+  if ((tr.aimT -= dt) <= 0) { tr.aimT = C.aim.every; tr.aim = tr.fly && (tr.fly.clip === 'PK_Dive' || tr.fly.flip) ? null : airAim(tr, ctl); }
   const aim = tr.aim;
   if (tr.climbBuf > 0) tr.climbKept = C.aim.keep; else tr.climbKept -= dt;
+  tr.stickOn = ctl.mag >= C.stick.dead;
+  // a top a little too high for his feet: a foot on its edge and on over it, at his speed
+  const onto = stepUpTo(tr, dt, ctl, world);
+  if (tr.mode !== 'air') return;
   // CLIMB in the air: a ledge the hands can reach
-  if ((tr.climbBuf > 0 || tr.climbKept > 0 || (aim && !aim.feet)) && startAirGrab(tr, world)) return;
+  if (!onto && (tr.climbBuf > 0 || tr.climbKept > 0 || (aim && !aim.feet)) && startAirGrab(tr, world)) return;
   if (aim && aim.v > tr.airTop) {
     const fx = Math.sin(f.facing), fz = Math.cos(f.facing), v = f.vel.x * fx + f.vel.z * fz, up = Math.min(aim.v * 1.03 - v, C.aim.accel * dt);
     if (up > 0) { f.vel.x += fx * up; f.vel.z += fz * up; tr.airTop = Math.max(tr.airTop, v + up); }
@@ -903,6 +1011,7 @@ function stepAir(tr, dt, ctl, world) {
   const vy0 = f.vel.y, y0 = f.pos.y;
   const landed = tr.physics(dt, world);
   tr.apexY = Math.max(tr.apexY, f.pos.y);
+  tr.keen = ctl.mag >= C.stick.dead && Math.abs(angleDelta(Math.atan2(f.vel.x, f.vel.z), ctl.wishYaw)) < 1;
   if (f.vel.y < 0) tr.descT += dt;
   tr.sense();
   // into water: deep - swimming (feet first: a jump toward deep water from high enough became a dive in predict());
@@ -920,13 +1029,16 @@ function stepAir(tr, dt, ctl, world) {
   if (F) {
     // the clip in the air: as far on as he is on his way down, its touchdown his
     if (F.t === undefined) F.t = F.from;
-    F.t = Math.min(F.to, F.t + dt * clamp((F.to - F.t) / Math.max(dt, tr.tImp), 0.25, 2.2));
+    if (F.flip && F.t < F.open) {
+      const D = C.dive.flip, k = LAND_CLIP[tr.landingKind(tr.vImp, Math.hypot(f.vel.x, f.vel.z), f.pos.x, f.groundY, f.pos.z)] ? D.lead : 0;
+      F.t += dt * clamp(((k ? F.open : F.to) - F.t) / Math.max(dt, tr.tImp - k), ...D.pace);
+    } else F.t = Math.min(F.to, F.t + dt * clamp((F.to - F.t) / Math.max(dt, tr.tImp), F.flip ? 0 : 0.25, 2.2));
     if (F.out !== undefined) { const hs = Math.hypot(f.vel.x, f.vel.z); if (hs > 1) f.turnTowards(Math.atan2(f.vel.x, f.vel.z), 14, dt); }
   }
-  const J = C.jump, falling = F ? tr.tImp > 0.75 && tr.descT >= J.fallAfter : tr.descT >= J.fallAfter || tr.apexY - f.pos.y >= J.fallDrop || (f.vel.y < 0 && tr.tImp > 0.55 && tr.airKind === 'fall');
+  const J = C.jump, falling = F ? (F.flip ? F.t >= F.open && tr.tImp > 0.35 : tr.tImp > 0.75 && tr.descT >= J.fallAfter) : tr.descT >= J.fallAfter || tr.apexY - f.pos.y >= J.fallDrop || (f.vel.y < 0 && tr.tImp > 0.55 && tr.airKind === 'fall');
   tr.fallW = approach(tr.fallW, falling && !tr.pre ? 1 : 0, dt * 4);
-  // a long free fall: tipped forward and opened up (TR_SkyFall) once it has lasted or dropped far enough
-  const sky = falling && !tr.pre && (tr.descT >= J.skyAfter || tr.apexY - f.pos.y >= J.skyDrop);
+  // a long fall: free fall (TR_SkyFall) as soon as he is well on his way down
+  const sky = falling && !tr.pre && tr.drop > J.skyDrop && tr.descT >= J.skyAfter;
   tr.skyW = approach(tr.skyW, sky ? 1 : 0, dt * J.skyBlend);
 }
 function poseAir(tr, T, A) {
@@ -985,17 +1097,19 @@ function stepLand(tr, dt, ctl, world) {
   const f = tr.f, Ld = tr.land, m = tr.C[Ld.clip], P = tr.prof;
   const prev = tr.ct;
   tr.ct = Math.min(m.duration, tr.ct + dt * Ld.rate);
-  if (Ld.kind === 'roll') {
-    // the roll's own travel (its root curve) along his facing
+  if (Ld.kind === 'hero' && prev < m.events.hit && tr.ct >= m.events.hit) heroImpact(tr, world);
+  if (Ld.kind === 'roll' || Ld.kind === 'hero') {
+    // the clip's own travel (its root curve) along his facing
     const dz = (rootAt(m, tr.ct, _r).z - rootAt(m, prev, _p).z) * tr.s;
-    const v = dt > 0 ? dz / dt : 0;
+    let v = dt > 0 ? dz / dt : 0;
+    if (Ld.kind === 'hero') { tr.speed = approach(tr.speed, 0, P.decel * 3 * dt); v += tr.speed; }
     f.vel.x = Math.sin(f.facing) * v; f.vel.z = Math.cos(f.facing) * v;
-    tr.speed = v;
+    if (Ld.kind === 'roll') tr.speed = v;
   } else {
     tr.speed = approach(tr.speed, 0, P.decel * 1.5 * dt);
     f.vel.x = Math.sin(f.facing) * tr.speed; f.vel.z = Math.cos(f.facing) * tr.speed;
   }
-  f.physics(dt, world, 0);
+  tr.physics(dt, world);
   tr.sense();
   tr.holdUp();
   if (!f.onGround) { tr.land = null; tr.toAir('fall'); return; }
@@ -1009,6 +1123,24 @@ function stepLand(tr, dt, ctl, world) {
     tr.toGround(Math.hypot(f.vel.x, f.vel.z));
     if (tr.speed > P.walk[1]) tr.inStride();
   }
+}
+/** He strikes the ground out of a long fall: it cracks under his fist, dust goes out in a ring, everything stops for a moment. */
+function heroImpact(tr, world) {
+  const f = tr.f, h = tr.cfg.landing.hero, k = tr.prof.impact, H = tr.H, c = (tr.C.PK_Hero.contacts || []).find((x) => x[0] === 'hR');
+  const s = Math.sin(f.facing), z = Math.cos(f.facing), x = c ? c[3] * tr.s : 0, d = c ? c[5] * tr.s : 0;
+  const at = { x: f.pos.x + z * x + s * d, y: f.pos.y, z: f.pos.z - s * x + z * d };
+  const look = surfaceLook(surfaceAt(world.map, at.x, at.z)), D = look.debris, [r, gC, b] = look.dust.color, n = Math.round(h.dust * k);
+  world.fx.crack(at, H * h.crack * k, f.facing, look.crack);
+  world.fx.debris(at, Math.round(D.count * k), D.speed * 0.8 * Math.sqrt(k), D.color, D.size * 0.8);
+  if (look.sparks) world.fx.sparks({ x: at.x, y: at.y + 0.2, z: at.z }, Math.round(look.sparks * k), look.sparkColor, 8);
+  // (from round about him outwards: a ring that leaves him in the clear)
+  for (let i = 0; i < n; i++) {
+    const a = (i + Math.random()) / n * Math.PI * 2, x = Math.sin(a), y = Math.cos(a), v = H * k * (1.1 + Math.random() * 0.9), q = H * 0.42 * Math.sqrt(k);
+    world.fx.emit({ x: at.x + x * q, y: at.y + 0.1, z: at.z + y * q, vx: x * v, vy: 0.3 + Math.random() * 0.9, vz: y * v, g: -0.2, s: H * (0.1 + Math.random() * 0.12) * Math.sqrt(k), max: 0.45 + Math.random() * 0.5, r, gC, b, drag: 2.2 }, true);
+  }
+  world.audio.slam();
+  world.shake(h.shake * k);
+  world.hitStop(h.stop * k);
 }
 function poseLand(tr, T, A) {
   const c = tr.land.clip;

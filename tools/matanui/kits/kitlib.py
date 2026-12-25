@@ -15,7 +15,7 @@ KITS = os.path.normpath(os.path.join(HERE, '../../../assets/world/kits'))
 
 # triangle budgets per level of detail, by what a model is (README.md). The fourth level is what stands in the
 # far ring, hundreds of metres off, a handful of pixels tall: a plant has none (it is not drawn that far).
-BUDGET = {'rock': (800, 220, 48, 12), 'spire': (1300, 360, 64, 24), 'tree': (1600, 420, 48, 16), 'giant': (2600, 700, 64, 32), 'plant': (320, 90, 24, 0)}
+BUDGET = {'rock': (800, 220, 48, 12), 'spire': (1300, 360, 64, 24), 'columns': (320, 320, 150, 72), 'tree': (1600, 420, 48, 16), 'giant': (2600, 700, 64, 32), 'plant': (320, 90, 24, 0)}
 
 
 def smoothstep(a, b, x):

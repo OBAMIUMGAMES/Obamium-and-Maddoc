@@ -77,7 +77,7 @@ export function worldOf(ground, extra = {}) {
       groundHeight: (x, z, y) => ground.height(x, z, y),
       resolve: (px, pz, nx, nz, radius, y, g0, rules) => ground.resolve(px, pz, nx, nz, radius, y, g0, rules),
     },
-    fx: quiet(), audio: quiet(), shake: noop, onPlayerHurt: noop, cinematic: () => false, enemies: [],
+    fx: quiet(), audio: quiet(), shake: noop, hitStop: noop, onPlayerHurt: noop, cinematic: () => false, enemies: [],
     ...extra,
   };
 }

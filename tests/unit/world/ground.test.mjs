@@ -87,6 +87,19 @@ test('a lake above sea level is water with its own surface; its shallows are wal
   assert.equal(g.fluidAt(-40, 0).kind, FLUID.NONE, 'dry on the plateau');
 });
 
+test("a river down a hillside has a straight surface between its samples, and a fall keeps its brink", () => {
+  // Arrange: a river 1 m deep on a slope of 1 in 5; and one that drops 12 m from one sample to the next
+  const river = new Ground(makeWorld((x) => 40 - x * 0.2, { fluid: (x, z, h) => ({ kind: FLUID.WATER, level: h + 1 }) }));
+  const brink = (x) => (x < 0 ? 30 : 18), fall = new Ground(makeWorld(brink, { fluid: (x) => ({ kind: FLUID.WATER, level: brink(x) + 1 }) }));
+  // Act: the surface every 10 cm down each
+  let most = 0, last = river.fluidAt(-10, 0).level;
+  const levels = new Set();
+  for (let x = -9.9; x < 10; x += 0.1) { const l = river.fluidAt(x, 0).level; most = Math.max(most, Math.abs(l - last)); last = l; levels.add(+fall._levelAt(x, 0, fall.field.index(x, 0), FLUID.WATER).toFixed(2)); }
+  // Assert
+  assert.ok(most < 0.03, `no step in it (the most in 10 cm: ${most.toFixed(3)} m)`);
+  assert.deepEqual([...levels].sort(), [19, 31], 'the fall: the water over it and the water at its foot, nothing between');
+});
+
 test('lava is never entered', () => {
   const pool = (x) => (x > 0 ? 9 : 10);
   const g = new Ground(makeWorld(pool, { fluid: (x, z, h) => (h < 10 ? { kind: FLUID.LAVA, level: 9.6 } : null) }));

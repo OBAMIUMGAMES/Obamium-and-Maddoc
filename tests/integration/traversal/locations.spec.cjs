@@ -528,7 +528,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     const tall = reaches ? ['mantle', 'over'].includes(refused.state.plan) && refused.highest > big.base + big.h - 0.1 : !refused.state.trail.includes('vault') && refused.state.pos.z > big.z + big.d / 2;
     await shot('po-wahi-vault', 'refused');
     // (the move is chosen by the box's shape for his height: a foot or a hand on it, both hands and the legs through)
-    const OVER = ['hurdle', 'speed', 'step', 'long', 'longer', 'dash'], over_ = (r) => OVER.includes(r.go.state.plan);
+    const OVER = ['hurdle', 'speed', 'step', 'long', 'longer'], over_ = (r) => OVER.includes(r.go.state.plan);
     report('po-wahi-vault', `VAULT carries him over the ${box.h} m box and the ${low.h} m box, each with the move for its shape; the ${big.h} m one is ${reaches ? 'pulled up onto' : 'refused'}`,
       a.lit.stopped && a.go.stopped && over_(a) && l.go.stopped && over_(l) && l.go.state.plan !== a.go.state.plan
         && near.stopped && tall,

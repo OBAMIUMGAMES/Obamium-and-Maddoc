@@ -16,9 +16,6 @@ def wide(w):
 def slide_(w): return [('Under a trunk', dict(dist=1.45, beam=0.50 if w != 'dreadnought' else 0.56)), ('Open ground', dict(dist=2.1 if w != 'dreadnought' else 1.7))]
 
 
-def vslide(w): return [('Rock, then a gap', dict(h=0.34, d=0.60, dist=1.35, beam=0.50 if w != 'dreadnought' else 0.56)), ('Wide rock', dict(h=0.40, d=0.85, dist=1.6))]
-
-
 def up(w): return [('Chest height', dict(h=0.72, rough=0.02)), ('Head height', dict(h=1.0, rough=0.03))]
 
 
@@ -63,7 +60,6 @@ def same(w): return [('Boulder 0.85 m high, 1.5 m wide', choose(w, 0.85, 1.5)), 
 CATALOGUE = [
     ('short_vault', 'Short vault', short),
     ('wide_vault', 'Long vault', wide),
-    ('vault_slide', 'Vault into slide', vslide),
     ('mantle', 'Mantle', up),
     ('wall_climb', 'Wall climb', climbs),
     ('ledge_ascent', 'Ledge ascent', ledges),
@@ -71,5 +67,6 @@ CATALOGUE = [
     ('ground_slide', 'Ground slide', slide_),
     ('wall_dive', 'Wall dive', dives),
     ('landing', 'Landing', falls),
+    ('hero', 'Out of a long fall', lambda w: [('Out of a long fall', {})]),
     ('same', 'Same rock, four bodies', same),
 ]

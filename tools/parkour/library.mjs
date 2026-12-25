@@ -36,8 +36,7 @@ const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)|headfront|_End$/;
 
 /** Each clip: its events from the bake's marks, the span kept, how its root goes. */
 const CUT = {
-  PK_Hurdle: vault, PK_Speed: vault, PK_Step: vault, PK_Long: vault, PK_Longer: vault,
-  PK_Dash: (c, m, big) => { const e = { push: m('last push'), hip: m('on the hip'), up: m('foot under him') }; e.land = e.hip; return { e, a: e.push - (big ? 0.8 : 0.6), b: e.up + (big ? 1.0 : 0.65), y: 'over' }; },
+  PK_Hurdle: vault, PK_Speed: vault, PK_Step: vault, PK_StepUp: vault, PK_Long: vault, PK_Longer: vault,
   PK_Mantle: (c, m, big, pace) => { const e = { push: m('last push'), hands: m('hands on'), foot: m('foot on') }, over = { join: e.hands + 0.04, blend: 0.2, from: 0.21, rate: pace * 1.3 }; return { e, a: e.push - 0.5, b: over.join + 1.51 / over.rate + 0.25, y: 'onto', over }; },
   PK_ClimbOn: (c, m, big) => { const e = { push: m('last step'), wall: m('foot on the wall') }; return { e, a: e.push - (big ? 0.7 : 0.5), b: c.contacts.find((k) => k.limb === 'hR').t0 + (big ? 0.24 : 0.14), y: 'up' }; },
   PK_Ledge: (c, m, big, pace) => { const e = { jump: m('jump'), catch: m('catch'), pull: m('pull'), press: m('press'), foot: m('foot up') }, over = { join: e.pull + 0.1, blend: 0.28, from: 0.1, rate: pace }; return { e, a: m('gather') - 0.1, b: over.join + 1.62 / pace + 0.3, y: 'onto', over }; },
@@ -47,8 +46,14 @@ const CUT = {
   PK_WallDive: (c, m, big) => { const e = air(m, 'throws himself out', big); e.wall = m('foot on the wall'); return { e, a: e.wall, b: e.up + (big ? 0.95 : 0.4), y: 'air', turn: [e.wall, e.takeoff + 0.05, 1, 0] }; },
   PK_Land: (c, m, big) => { const e = air(m, 'off the edge', big); if (!big) { e.up = e.land + 0.45; e.recovered = e.land + 0.62; } return { e, a: Math.max(e.takeoff, e.land - 0.7), b: big ? e.up + 1.0 : e.land + 0.82, y: 'air', fall: true }; },
   PK_Roll: (c, m, big) => { const e = air(m, 'off the edge', big); return { e, a: Math.max(e.takeoff, e.land - 0.6), b: e.up + (big ? 0.95 : 0.4), y: 'air' }; },
+  // (out of a long fall, on the spot: at the bake's own rate, the ground meets him in two or three of its frames)
+  PK_Hero: (c, m) => { const e = { land: m('touches down'), hit: m('fist and knee'), up: m('pushes up') }; e.recovered = (c.n - 1) / 30 - 0.1; return { e: { takeoff: 0, ...e }, a: 0, b: 99, y: 'air', fps: 30 }; },
 };
 function vault(c, m, big) { const e = { push: m('last push'), land: m('land and run') }; return { e, a: e.push - (big ? 0.85 : 0.65), b: e.land + (big ? 0.6 : 0.42), y: 'over' }; }
+const SHOW = /^PK_(\w+[BC]|Flip\w+|WallFlip)$/;
+for (const k of ['Hurdle', 'Speed', 'Long', 'Longer']) for (const v of 'BC') CUT[`PK_${k}${v}`] = vault;
+for (const k of ['Side', 'Gainer', 'Webster', 'Cork', 'Double']) CUT[`PK_Flip${k}`] = CUT.PK_Dive;
+CUT.PK_WallFlip = (c, m, big) => { const e = air(m, 'off the edge', big); e.wall = m('foot on the wall'); return { e, a: e.wall, b: e.up + 0.4, y: 'air', turn: [e.wall + 0.08, e.takeoff, 1, 0] }; };
 /** Flight events: off the ground, first touch, back in a run or on his feet. */
 function air(m, off, big) {
   const e = { takeoff: m(off), land: m('touches down') ?? m('hands down') ?? m('crashes down') };
@@ -292,7 +297,7 @@ async function build(id) {
       contacts.push([k, r3(Math.max(0, a)), r3(Math.min(T, b)), r4(H.at.x), r4(H.at.y + c * gain - v * start), 0]);
     }
     console.log(`${id}: climbs ${r3(gain / src)} H in ${T} s; ${contacts.map((c) => c.slice(0, 3).join(' ')).join(', ')}`);
-    return { n, T, gain, out, rot, hip, contacts };
+    return { n, T, gain, out, rot, hip, contacts, wall };
   }
 
   /**
@@ -301,11 +306,24 @@ async function build(id) {
    * going ahead together while the others hold, the body's weight swinging after them.
    */
   function hanging(L, rot, hip, at, dt) {
-    const i = Math.round((L.events.catch * 0.45 + L.events.pull * 0.55) / dt), [ry, rz] = at[i], H = src;
+    const i = Math.round((L.events.catch * 0.45 + L.events.pull * 0.55) / dt), hung = new THREE.Vector3().fromArray(hip, i * 3), made = from(rot[i], hung, at[i], L.ledge), { write, bones, home, roll } = made, H = src;
+    const wave = (p) => Math.sin(2 * Math.PI * p), Tb = big ? 3.4 : 2.6;
+    write('TR_Hang', 25, Tb, (p) => { bones.Hips.position.y += 0.004 * H * wave(p); bones.Hips.position.x += 0.005 * H * wave(p + 0.2); roll('Hips', 0, 0, 0.012 * wave(p + 0.2)); return home; }, { mode: 'pose' });
+    // along it, the recorded shimmy: his hands on the edge he hangs from
+    sideways(made, ['TR_ShimmyR', 'TR_ShimmyL'], { h: (home.hL.z + home.hR.z) / 2, f: (home.fL.z + home.fR.z) / 2, y: (home.hL.y + home.hR.y) / 2, hip: hung });
+  }
+  /**
+   * Across a wall: the same recorded shimmy, his hands and feet flat on its face, as far from it as he climbs.
+   */
+  function across() {
+    sideways(from(climb.rot[0], climb.hip[0], [0, -climb.out], 0), ['PK_SideR', 'PK_SideL'], { h: climb.wall.h, f: climb.wall.f, hip: climb.hip[0] });
+  }
+  /** A pose to make clips out of: its bones, where its hands and feet are (`home`), and `write`, which makes one (root at [ry, rz]). */
+  function from(q, hip, [ry, rz], ledge) {
     const top = new THREE.Object3D(), bones = {};
-    for (const [k, n] of rest) { const o = bones[k] = new THREE.Object3D(); o.position.fromArray(n.getTranslation()); if (rot[i].has(k)) o.quaternion.copy(rot[i].get(k)); }
+    for (const [k, n] of rest) { const o = bones[k] = new THREE.Object3D(); o.position.fromArray(n.getTranslation()); if (q.has(k)) o.quaternion.copy(q.get(k)); }
     for (const [k, p] of up) (p ? bones[p] : top).add(bones[k]);
-    bones.Hips.position.fromArray(hip, i * 3);
+    bones.Hips.position.copy(hip);
     const ik = new LimbIk({ bones }), limbs = ['hL', 'hR', 'fL', 'fR'], home = {}, q0 = keep.map(([k]) => bones[k].quaternion.clone()), h0 = bones.Hips.position.clone();
     ik.refresh(); for (const k of limbs) home[k] = ik.limbs[k].end.clone();
     const write = (name, n, T, pose, extra) => {
@@ -319,29 +337,30 @@ async function build(id) {
         bones.Hips.position.toArray(hp, j * 3); keep.forEach(([k], b) => bones[k].quaternion.toArray(qs[b], j * 4));
       }
       put('Hips', 'translation', hp, 'VEC3'); keep.forEach(([k], b) => put(k, 'rotation', qs[b], 'VEC4'));
-      meta.clips[name] = { duration: r4(T), events: {}, rootAt: [0, r4(ry), r4(rz)], wall: 0, ledge: L.ledge, ...extra };
+      meta.clips[name] = { duration: r4(T), events: {}, rootAt: [0, r4(ry), r4(rz)], wall: 0, ledge: r4(ledge), ...extra };
     };
     const E = new THREE.Euler(), Q = new THREE.Quaternion(), roll = (k, x, y, z) => bones[k].quaternion.premultiply(Q.setFromEuler(E.set(x, y, z)));
-    const wave = (p) => Math.sin(2 * Math.PI * p), Tb = big ? 3.4 : 2.6;
-    write('TR_Hang', 25, Tb, (p) => { bones.Hips.position.y += 0.004 * H * wave(p); bones.Hips.position.x += 0.005 * H * wave(p + 0.2); roll('Hips', 0, 0, 0.012 * wave(p + 0.2)); return home; }, { mode: 'pose' });
-    // along it: one hold a cycle for each hand
-    const T = big ? 1.5 : id === 'tonua' ? 0.8 : 1.1, step = (big ? 0.3 : 0.32) * H, FREE = 0.36, ease = (k) => k * k * (3 - 2 * k), lift = Math.sin;
-    for (const [name, dir] of [['TR_ShimmyR', -1], ['TR_ShimmyL', 1]]) {
-      const lead = dir < 0 ? ['hR', 'fL'] : ['hL', 'fR'];
-      write(name, Math.round(T * 20) + 1, T, (p) => {
-        const to = {};
-        for (const k of limbs) {
-          const u = (p + (lead.includes(k) ? 0 : 0.5) + 1 - (k[0] === 'f' ? 0.07 : 0)) % 1, w = Math.min(1, u / FREE), up = u < FREE ? lift(Math.PI * w) : 0;
-          // (where it holds, seen from the body going evenly along; middling to where it hangs still)
-          to[k] = home[k].clone(); to[k].x += dir * step * (ease(w) - u - (0.5 - FREE / 2));
-          if (k[0] === 'h') { to[k].y += up * 0.045 * H; to[k].z -= up * 0.012 * H; } else { to[k].z -= up * 0.05 * H; to[k].y += up * 0.02 * H; }
-        }
-        // his weight under the hand that holds: over to it, a little lower as he takes it, the chest turned after the free arm
-        const s = Math.sin(2 * Math.PI * (p - 0.05));
-        bones.Hips.position.x -= dir * 0.022 * H * s; bones.Hips.position.y += 0.012 * H * Math.sin(4 * Math.PI * (p - 0.1)) + 0.01 * H;
-        roll('Hips', 0, 0, dir * 0.07 * s); roll(bones.Spine1 ? 'Spine1' : 'Spine', 0, dir * 0.08 * s, -dir * 0.04 * s);
-        return to;
-      }, { mode: 'loop', speed: r4(step / T), axis: 'x', dir });
+    return { write, bones, home, roll, ik };
+  }
+  /**
+   * Sideways, his recorded braced shimmy (the pack's TR_ShimmyR, TR_ShimmyL): the whole motion is his, only what holds is put
+   * where the holds are. `to`: { h, f: how far ahead hands and feet hold, y: the hands' height (none: as recorded), hip: his hips' middle }.
+   */
+  function sideways(made, names, to) {
+    for (const [name, from] of [[names[0], 'TR_ShimmyR'], [names[1], 'TR_ShimmyL']]) {
+      const { M, T, at } = captured(from), { write, bones } = made, N = 48, mid = (a) => a.sort((x, y) => x - y)[a.length >> 1];
+      const P = Array.from({ length: N }, (_, i) => at(i * T / N)), ends = Object.fromEntries([['hL', 'LeftHand'], ['hR', 'RightHand'], ['fL', 'LeftFoot'], ['fR', 'RightFoot']].map(([k, bn]) => [k, P.map((p) => end(p.q, p.hip, bn))]));
+      // where each holds in the recording: the half of the cycle it is nearest the wall
+      const near = Object.fromEntries(Object.entries(ends).map(([k, E]) => { const Z = E.map((e) => e.z).sort((x, y) => y - x); return [k, { z: Z[N >> 2], y: mid(E.map((e) => e.y)) }]; }));
+      const hip = new THREE.Vector3(); for (const p of P) hip.addScaledVector(p.hip, 1 / N);
+      const high = (near.hL.y + near.hR.y) / 2 - hip.y, goal = to.hip.clone();
+      goal.z = to.z ?? (to.h - ((near.hL.z + near.hR.z) / 2 - hip.z)); if (to.y !== undefined) goal.y += 0.45 * (to.y - high - goal.y);
+      write(name, Math.round(T * 24) + 1, T, (u) => {
+        const p = at((u % 1) * T), out = {}, ik = made.ik; for (const [k, q] of p.q) if (bones[k]) bones[k].quaternion.copy(q);
+        bones.Hips.position.copy(p.hip).sub(hip).add(goal); ik.refresh();
+        for (const k of ['hL', 'hR', 'fL', 'fR']) { const e = out[k] = ik.limbs[k].end.clone(), h = near[k]; e.z += to[k[0]] - (h.z - hip.z + goal.z); if (k[0] === 'h' && to.y !== undefined) e.y += to.y - (h.y - hip.y + goal.y); }
+        return out;
+      }, { mode: 'loop', src: M.src, speed: M.speed, axis: 'x', dir: M.dir });
     }
   }
 
@@ -359,10 +378,12 @@ async function build(id) {
 
   for (const [name, fn] of Object.entries(CUT)) {
     const c = J.clips.find((k) => k.name === (name === 'PK_ClimbOn' ? 'PK_Climb' : name));
+    if (!c && name === 'PK_Hero') continue;                                 // (the small one rolls out of every fall)
+    if (!c && SHOW.test(name)) continue;                                  // (only the one who shows off)
     if (!c) throw new Error(`${id}: no ${name}`);
     const m = (w) => { const k = c.marks.find((x) => x[1] === w || (w === 'last step' && x[1] === 'last push')); return k ? k[0] : undefined; };
     const S = fn(c, m, big, PACE[id]), T = (c.n - 1) / 30, a = Math.max(0, S.a), b = S.over || S.fall ? S.b : Math.min(T, S.b);
-    const n = Math.max(2, Math.round((b - a) * FPS) + 1), dt = (b - a) / (n - 1), box = c.boxes[0], h = box ? box.y[1] : 0;
+    const n = Math.max(2, Math.round((b - a) * (S.fps || FPS)) + 1), dt = (b - a) / (n - 1), box = c.boxes[0], h = box ? box.y[1] : 0;
     // the frames at the clip's rate
     const hx = [], hy = [], hz = [], rot = [];
     for (let i = 0; i < n; i++) {
@@ -411,7 +432,7 @@ async function build(id) {
     } else if (S.y === 'onto') ry = Array.from(gauss(hy.map((y, i) => { const k = ss(S.top - 0.1, S.top + 0.35, at(i)), v = Math.min(h, Math.max(0, y - stand)); return v + (h - v) * k; }), 0.04 / dt));
     else if (S.y === 'down') ry = Array.from(gauss(hy.map((y, i) => { const v = Math.min(h, y - stand), k = ss(S.e.hands - 0.1, S.e.hands + 0.25, at(i)), q = ss(S.e.release, S.e.land, at(i)); return Math.max(0, h + (v - h) * k) * (1 - q) + Math.max(0, v) * q * (at(i) < S.e.land ? 1 : 0); }), 0.03 / dt));
     else {                                                                 // (in the air: the hips' height eased to what it is as he touches down)
-      const y0 = touch(S.e.takeoff) - Math.max(0, touch(S.e.takeoff) - stand), y1 = touch(S.e.land), g0 = h && name !== 'PK_WallDive' ? h : touch(S.e.takeoff) - stand;
+      const y0 = touch(S.e.takeoff) - Math.max(0, touch(S.e.takeoff) - stand), y1 = touch(S.e.land), g0 = h && !/^PK_Wall/.test(name) ? h : touch(S.e.takeoff) - stand;
       ry = hy.map((y, i) => (at(i) <= S.e.takeoff ? g0 : at(i) >= S.e.land ? 0 : y - (y0 + (y1 - y0) * ss(S.e.takeoff, S.e.land, at(i)))));
     }
     // the way he faces, where he turns round (the way his hips do)
@@ -448,21 +469,26 @@ async function build(id) {
     meta.clips[name] = M;
     if (name === 'PK_Ledge') hanging(M, rot, hip, hy.map((_, i) => [ry[i] * src, rz[i] * src]), dt);
   }
-  for (const [name, k] of [['TR_Fall', 0], ['TR_SkyFall', 1]]) {            // falling, short and long: one body's own two loops, in step
+  // falling: made for each body, a short fall - and free fall out of a long one: the owner's Falling_1, as bake.mjs laid it on him
+  // (--pack holds it; the small one's comes with his library, from Toaku's)
+  const SKY = pack.getExtras().traversal.clips.TR_SkyFall?.src ? captured('TR_SkyFall') : null;
+  for (const [name, k] of [['TR_Fall', 0], ['TR_SkyFall', 1]]) {
+    if (k && !SKY && id === 'tonua') continue;
     for (const a of root.listAnimations()) if (a.getName() === name) { for (const c of a.listChannels()) c.dispose(); for (const q of a.listSamplers()) q.dispose(); a.dispose(); }
-    const T = FALL.T[k], n = Math.round(T * 16) + 1, anim = doc.createAnimation(name), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);
-    const F = Array.from({ length: n }, (_, i) => fallPose((i % (n - 1)) / (n - 1), k));
+    const own = k && SKY, T = own ? SKY.T : FALL.T[k], n = Math.round(T * 16) + 1, anim = doc.createAnimation(name), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);
+    const F = Array.from({ length: n }, (_, i) => (own ? SKY.at(i * T / (n - 1)) : fallPose((i % (n - 1)) / (n - 1), k)));
     const put = (b, path, arr, type) => { const s = doc.createAnimationSampler().setInput(times).setOutput(doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer)).setInterpolation('LINEAR'); anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node(b)).setTargetPath(path).setSampler(s)); };
     put('Hips', 'translation', new Float32Array(F.flatMap((p) => p.hip.toArray())), 'VEC3');
     for (const [nm] of keep) if (F[0].q.has(nm)) { let prev = null; put(nm, 'rotation', new Float32Array(F.flatMap((p) => { const q = p.q.get(nm).clone(); if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); prev = q; return q.toArray(); })), 'VEC4'); }
-    meta.clips[name] = { mode: 'loop', root: 'air', duration: r4(T), events: {}, rootAt: [0, 0, 0], use: k ? 'a long free fall' : 'falling' };
+    meta.clips[name] = { mode: 'loop', root: 'air', duration: r4(T), events: {}, rootAt: own ? SKY.M.rootAt : [0, 0, 0], use: k ? 'a long free fall' : 'falling', ...(own && { src: SKY.M.src, adapted: SKY.M.adapted }) };
   }
   {                                                                        // the cycle itself
     const { n, T } = climb, anim = doc.createAnimation('PK_Climb'), times = doc.createAccessor().setType('SCALAR').setArray(new Float32Array(n).map((_, i) => i * T / (n - 1))).setBuffer(buffer);
     const put = (k, path, arr, type) => { const s = doc.createAnimationSampler().setInput(times).setOutput(doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer)).setInterpolation('LINEAR'); anim.addSampler(s).addChannel(doc.createAnimationChannel().setTargetNode(node(k)).setTargetPath(path).setSampler(s)); };
     put('Hips', 'translation', new Float32Array(climb.hip.flatMap((p) => p.toArray())), 'VEC3');
     for (const [nm] of keep) if (climb.rot[0].has(nm)) { let prev = null; put(nm, 'rotation', new Float32Array(climb.rot.flatMap((m) => { const q = m.get(nm).clone(); if (prev && prev.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); prev = q; return q.toArray(); })), 'VEC4'); }
-    meta.clips.PK_Climb = { mode: 'loop', src: 'Climbing Up Wall', duration: r4(T), events: {}, rootCurve: { t: [0, r4(T)], p: [0, 0, r4(-climb.out), 0, r4(climb.gain), r4(-climb.out)] }, contacts: climb.contacts, gain: r4(climb.gain), ledge: 0, wall: 0 };
+    meta.clips.PK_Climb = { mode: 'loop', src: 'Climbing Up Wall', duration: r4(T), events: {}, rootCurve: { t: [0, r4(T)], p: [0, 0, r4(-climb.out), 0, r4(climb.gain), r4(-climb.out)] }, contacts: climb.contacts, gain: r4(climb.gain), grip: [r4(climb.out - climb.wall.h), r4(climb.out - climb.wall.f)], ledge: 0, wall: 0 };
+    across();
   }
   root.setExtras({ ...root.getExtras(), traversal: meta });
   for (const n of [...nodes.values()]) if (!n.getParentNode() && !scene.listChildren().includes(n)) scene.addChild(n);

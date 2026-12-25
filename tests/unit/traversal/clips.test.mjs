@@ -14,9 +14,9 @@ const near = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''}
 const FIGHTERS = ['toaku', 'tahu', 'dreadnought'];
 /** The clips every mode of the controller plays. */
 const PLAYED = ['TR_Idle', 'TR_Walk', 'TR_Sprint', 'TR_JumpStand', 'TR_Leap', 'TR_Fall', 'TR_SkyFall',
-  'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'TR_Swim', 'TR_Tread', 'TR_Dive',
-  'PK_Hurdle', 'PK_Speed', 'PK_Step', 'PK_Long', 'PK_Longer', 'PK_Dash', 'PK_Mantle', 'PK_ClimbOn', 'PK_Climb', 'PK_Ledge', 'PK_Down',
-  'PK_Slide', 'PK_Dive', 'PK_WallDive', 'PK_Land', 'PK_Roll'];
+  'TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL', 'PK_SideR', 'PK_SideL', 'TR_Swim', 'TR_Tread', 'TR_Dive',
+  'PK_Hurdle', 'PK_Speed', 'PK_Step', 'PK_Long', 'PK_Longer', 'PK_Mantle', 'PK_ClimbOn', 'PK_Climb', 'PK_Ledge', 'PK_Down',
+  'PK_Slide', 'PK_Dive', 'PK_WallDive', 'PK_Land', 'PK_Roll', 'PK_Hero'];
 const out = () => ({ x: 0, y: 0, z: 0 });
 /** A clip whose root rises 1 a second and goes 2 forward a second, sampled at 0, 0.5 and 1 s. */
 const LINE = { duration: 1, rootCurve: { t: [0, 0.5, 1], p: [0, 0, 0, 0, 0.5, 1, 0, 1, 2] } };
@@ -93,4 +93,14 @@ test('a sprint without fingers keeps the run\'s fists; a clip with fingers of it
   assert.deepEqual(Array.from(shut.tracks[1].values), [1, 0, 0, 0]);
   assert.equal(withHandsOf(shut, run), shut);
   assert.equal(sprint.tracks.length, 1);
+});
+
+test('across a wall his hands and feet are on it: his own clips for it, as near the rock as he climbs it', () => {
+  for (const kind of FIGHTERS) {
+    const M = clipMeasures(traversalMeta(kind), 1), C = M.clips;
+    assert.ok(M.sideways > 0, `${kind}: goes across at a speed of its own`);
+    for (const n of ['PK_SideR', 'PK_SideL']) near(C[n].wall - C[n].rootAt[2], M.climbClip, 1e-3, `${kind} ${n}: the wall as far ahead as in the climb`);
+    // (their joints: a palm's or a sole's thickness from the rock, not an arm's length)
+    for (const g of [M.gripHand, M.gripFoot]) assert.ok(Math.abs(g) < 0.16 * M.height, `${kind}: holds ${g.toFixed(3)} from the rock`);
+  }
 });

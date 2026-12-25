@@ -6,7 +6,7 @@ weight goes - written for a style and fitted to the obstacle in front of him and
 """
 import math
 import numpy as np
-from body import Score, Track, X, Y, Z, unit
+from body import Score, Track, X, Y, Z, euler, unit
 from rig import SIZE
 
 # v m/s, step s, stance (its share of a step), bob, lean; g the pull he moves under (m/s2: the bigger the body, the slower it
@@ -778,6 +778,84 @@ def kneel(m, a, z, v, vy, T, yaw=0.0, on=True):
         m.stand_at(up + 0.45, zs + 0.015, yaw=yaw); m.stand_at(up + 0.7, zs + 0.015, yaw=yaw); m.T = up + 0.65
 
 
+#            out of a long fall: how low he goes (hips' height, share of the thigh), how long he stays down, how long he takes to rise
+HERO = dict(toaku=dict(low=0.985, knee=0.075, toes=50, out=14, slam=0.075, hold=0.74, rise=0.92, wide=0.055, ahead=0.36, back=0.06, up=36, bow=0.45, yaw=(-4, 34), fist=(-0.005, 0.02, 1.02)),
+            tahu=dict(low=0.95, knee=0.070, toes=50, out=14, slam=0.075, hold=0.70, rise=0.88, wide=0.055, ahead=0.27, back=0.06, up=30, bow=0.62, yaw=(4, 22), fist=(-0.005, 0.02, 1.03)),
+            dreadnought=dict(low=0.70, knee=0.085, toes=50, out=32, slam=0.105, hold=0.95, rise=1.45, wide=0.17, ahead=0.24, back=0.02))
+
+
+def hero(r):
+    """The end of a long fall, on the spot. Legs brought under him and one fist drawn up behind his head; feet, knee and fist into
+    the ground in a few hundredths; the trunk gives after the legs, the other arm is thrown up behind him and settles after that,
+    the head comes up last; he stays, and rises. Toaku and Tahu: the punch, the arm straight under its shoulder, the other swept
+    out and back with a high elbow, the front thigh level over an upright shin, the back one upright over its knee. Dreadnought: knee and fist under all his weight, the trunk sinking on a while, the other hand on his knee to push himself up by."""
+    m = Move(r); H = HERO[r.name]; big = m.big; fist = not big
+    T, a = 0.80, 0.80; low = a + H['slam']; e = low + H['hold']; up = e + H['rise']; q = H['rise'] / 0.80; zk = -H['back']
+    yaw = 14 if fist else 8; y = r.thigh * H['low'] + 0.14
+    # the fist, before the knee and a little inside it: the trunk goes down as far as the arm needs; the hips so high that the knee is on the ground
+    for _ in range(3):
+        if fist:
+            best = None
+            for k in range(20, 88, 2):
+                for ro in range(8, 29, 4):                                  # (he leans over the fist as well: no more of either than it takes)
+                    hp, ch = (k * H['bow'], H['yaw'][0], 5 + ro * 0.4), (k * (1 - H['bow']), H['yaw'][1], 7 + ro * 0.6); C = euler(*hp) @ euler(*ch)
+                    sh = np.array([0, y, zk]) + m.sho(hp, ch) + C @ (r.p('RightArm') - (r.p('LeftArm') + r.p('RightArm')) / 2)
+                    miss = max(0, abs(sh[1] - 0.060 - r.arm * H['fist'][2]) - 0.004) * 1e3 + k * 0.1 + max(0, ro - 12) * 0.4
+                    if best is None or miss < best[0]: best = (miss, hp, ch, sh)
+            _, hp, ch, sh = best; at = np.array([sh[0] + H['fist'][0], 0.0, sh[2] + H['fist'][1]])
+        else:
+            at = np.array([-m.sx * 0.80, 0.0, zk + 0.27])
+            hp, ch = m.bend('R', at + [0, 0.02, 0], [0, y, zk], (22, yaw, 0), (18, 6, 0), most=54)
+        o = euler(*hp) @ (r.p('RightUpLeg') - r.p('Hips')); y = H['knee'] + r.thigh * H['low'] - o[1]
+    kz = zk + o[2] + r.thigh * math.sqrt(1 - H['low'] ** 2) * (-1 if fist else 1); F = r.feet['Right']; k_ = euler(H['toes']) @ (F['ankle'] - F['ball'])
+    toe = kz - math.sqrt(max(0.01, (r.shin * 0.995) ** 2 - (k_[1] - H['knee']) ** 2)) - k_[2]
+    # in the air: out of the fall the legs swing under him, apart and bent; the hips wait for the ground
+    top = m.high * (0.93 if not big else 0.96)
+    m.pel(0, 0, m.high + 0.03); m.pel(a - 0.30, 0, m.high); m.pel(a - 0.03, 0, top, v=[0, 0, 0]); m.pel(a, 0, top - 0.004, v=[0, -(top - y) / H['slam'] * 1.25, 0]); m.pel(low, zk, y, v=[0, 0, 0])
+    sink = 0.012 if not big else 0.030; s1 = low + (0.10 if not big else 0.30)
+    m.pel(s1, zk, y - sink, v=[0, 0, 0]); m.pel(s1 + (0.16 if not big else 0.30), zk, y - sink * 0.6, v=[0, 0, 0]); m.pel(e, zk + 0.01, y - sink * 0.6, v=[0, 0, 0.02])
+    m.hip(0, 34, 0, 0); m.chest(0, 6, 0, 0); m.head(0, 40)
+    m.hip(a - 0.30, 14, -10, 0); m.chest(a - 0.30, -6, -26, -8); m.head(a - 0.30, 40)
+    m.hip(a - 0.05, 16, -4, 0); m.chest(a - 0.05, 14 if fist else 20, -10, 0); m.head(a - 0.05, 48)
+    b = low + (0.05 if not big else 0.12); st = b + (0.16 if not big else 0.32); over = 6 if not big else 9
+    m.hip(low, hp[0] * 0.80, hp[1], hp[2]); m.chest(low, ch[0] * 0.70, ch[1], ch[2])
+    m.hip(b, hp[0] + over * 0.4, hp[1], hp[2]); m.chest(b, ch[0] + over, ch[1], ch[2]); m.hip(st, hp[0], hp[1], hp[2]); m.chest(st, ch[0], ch[1], ch[2])
+    m.hip(e - 0.02, hp[0] - (0 if fist else 2), hp[1], hp[2]); m.chest(e - 0.02, ch[0] - (0 if fist else 4), ch[1], ch[2])      # (his arm is straight: no farther up, or it leaves the ground)
+    m.head(low, 62, yaw); m.head(b + 0.04, 74, yaw); m.head(b + H['hold'] * 0.42, 62, yaw * 0.6); m.head(b + H['hold'] * 0.80, 14 if fist else 2, 0); m.head(e, 10 if fist else 0, 0)
+    # the legs: one wide with its foot flat, the other's knee down and its toes behind it
+    xl = m.wx + H['wide']; zl = zk + H['ahead']
+    m.foot('L', a - 0.55, 0.05, -0.80, -0.10, 30); m.foot('R', a - 0.55, 0.08, -0.68, -0.30, 40)
+    m.foot('L', a - 0.12, 0.26, -0.80, 0.22, 4, world=True); m.foot('R', a - 0.12, 0.10, -0.74, -0.16, 40, world=True)
+    m.step('L', a, up - 0.30 * q, (xl, 0, zl), pitch=((0, -8), (0.03, 0), (0.9, 0), (1, 34 if big else 12)), yaw=8 if not big else 20, soft=0.06)
+    m.step('R', a + 0.012, e + 0.20 * q, (-m.wx * (1.6 if fist else 1.25), 0, toe), pitch=((0, 40), (0.08, H['toes']), (0.80, H['toes']), (1, H['toes'] + 4)), yaw=0, soft=0.06)
+    for t_, k in ((a - 0.12, 9), (a + 0.03, H['out']), (e + 0.10 * q, H['out']), (e + 0.32 * q, 9)): m.pole['fR'].append((t_, [k]))      # (the knee down beside him, not under him)
+    if fist:
+        for t_, k in ((a - 0.12, 9), (a + 0.03, H['up']), (e + 0.10 * q, H['up']), (e + 0.45 * q, 9)): m.pole['fL'].append((t_, [k]))      # (the front thigh level, its shin upright)
+    # the arms
+    m.hand('LR', 0.05, 0.80, 0.25, 0.10, 5)
+    m.hand('R', a - 0.32, 0.46, 0.50, -0.42, 0, pole=(0.7, 0.2, -0.7)); m.hand('R', a - 0.15, 0.42, 0.56, -0.30, 0, pole=(0.8, 0.0, -0.6)); m.hand('R', a - 0.05, 0.30, 0.36, 0.56, 0, pole=(0.9, -0.2, -0.3)); m.hand('R', a + 0.01, 0.16, -0.20, 0.90, 0, pole=(0.9, -0.2, -0.3))
+    m.grip('R', low - 0.005, e + 0.04, at, fingers=(0.10, -0.96, 0.24), palm=(0.05, -0.24, -0.96), pole=(0.85, 0.0, -0.5) if big else (0.35, 0.0, -1.0), soft=0.05)
+    m.hand('L', a - 0.30, 0.34, 0.02, 0.76, 5); m.hand('L', a - 0.08, 0.50, 0.10, 0.66, 5); m.hand('L', a + 0.02, 0.80, 0.02, 0.24, 5)
+    if fist:
+        # (as it stands to the world: swept out and back, the elbow high, the hand hanging lower than it)
+        C = (euler(*hp) @ euler(*ch)).T
+        def fling(t, v, pole=(0.45, 1.0, 0.1)): m.hand('L', t, *(C @ np.array(v, float)), 5, pole=tuple(C @ np.array(pole, float)))
+        fling(low + 0.03, (0.74, 0.10, -0.30)); fling(low + 0.14, (0.58, 0.26, -0.62)); fling(low + 0.34, (0.62, 0.10, -0.62)); fling(e, (0.63, 0.05, -0.60))
+    else:
+        kneeL = np.array([m.wx + H['wide'] * 0.62, 0.0, 0.0])
+        m.hand('L', low + 0.05, 0.84, 0.02, -0.24, 5); m.hand('L', low + 0.24, 0.66, -0.16, -0.36, 5); m.hand('L', low + 0.55, 0.40, -0.50, 0.44, 10); m.hand('L', e, 0.34, -0.46, 0.50, 20); m.hand('L', e + 0.55, 0.30, -0.66, 0.34, 14)
+    # up: off the wide leg, the other foot brought under him, then the wide one after it
+    m.mark(0.0, 'off the edge'); m.mark(a, 'touches down'); m.mark(low, 'fist and knee'); m.mark(e, 'pushes up')
+    zs = zl - 0.05 if fist else zk + 0.10                              # (the punch: up over his front foot)
+    m.hip(e + 0.30 * q, hp[0] * 0.75, hp[1] * 0.4, 0); m.chest(e + 0.30 * q, ch[0] * 0.8, 0, 0); m.head(e + 0.30 * q, 0, 0)
+    m.pel(e + 0.34 * q, (zk + zs) / 2 if fist else zk + 0.05, y + (m.high - y) * 0.40, x=0.045); m.foot('R', e + 0.32 * q, 0.04, -0.66, 0.02, 28)
+    m.step('R', e + 0.46 * q, up + 9, (-m.wx, 0, zs + 0.03), pitch=((0, -4), (0.01, 0), (1, 0)), yaw=-10, soft=0.08)
+    m.foot('L', up - 0.16 * q, 0.10, -0.86, 0.04, 14); m.step('L', up, up + 9, (m.wx, 0, zs + 0.03), pitch=((0, -4), (0.01, 0), (1, 0)), yaw=10, soft=0.08)
+    m.pel(up - 0.26 * q, zs - 0.01, m.high - 0.05, x=-0.02); m.hip(up - 0.26 * q, 14, 0, 0); m.chest(up - 0.26 * q, 12, 0, 0); m.hand('LR', up - 0.30 * q, 0.34, -0.74, 0.06, 10)
+    m.head(up, 2, 0); m.stand_at(up + 0.26 * q, zs + 0.015); m.stand_at(up + 0.5 * q, zs + 0.015); m.T = up + 0.45 * q
+    return m
+
+
 def rise(m, t, z, yaw=0.0, y=0.0, D=0.55):
     """Up from the landing to standing."""
     e = t + D * (0.55 + 0.45 * m.slow)
@@ -1022,30 +1100,6 @@ def ground_slide(r, dist=1.5, beam=None, seed=8.0):
     return m.shift(m.start)
 
 
-def vault_slide(r, h=0.36, d=0.62, rough=0.02, seed=9.0, dist=1.1, beam=None):
-    """Off the hands the legs stay in front, and he goes from the flight straight down into the slide."""
-    m = Move(r); v = m.v
-    if m.big:
-        # the big one sits onto it: a hand and a hip across the top, and off it into the slide
-        b, bz, by = kong(m, h, d, rough, seed)
-    else: b, bz, by = kong(m, h, d, rough, seed)
-    y1 = 0.16
-    up = 0.0 if not m.small else 0.03
-    T = m.arc(max(0.003, up), by, y1)
-    zc = max(bz + v * T, d + 0.10); T = max(T, (zc - bz) / (v * 1.12))
-    m.fly(b, (bz, by), b + T, (zc, y1), 2 * (by - y1 + 2 * up) / T ** 2 if T > m.arc(max(0.003, up), by, y1) + 1e-3 else m.g)
-    m.hip(b + T * 0.5, -18, 0); m.chest(b + T * 0.5, 30, 0); m.head(b + T * 0.5, 10)
-    m.foot('LR', b + T * 0.30, 0.02, -0.56, 0.58, 0); m.foot('L', b + T * 0.75, 0.0, -0.80, 0.52, -8); m.foot('R', b + T * 0.80, -0.06, -0.62, 0.34, 20, turn=20)
-    m.hand('L', b + T * 0.6, 0.55, -0.20, 0.25, 5); m.hand('R', b + T * 0.6, 0.50, -0.55, -0.30, 5)
-    a = b + T
-    if beam is not None: m.box(zc + dist * 0.45, zc + dist * 0.45 + 0.14, beam, beam + 0.2, w=2.0, kind='trunk', over=False)
-    for x in m.boxes[:1]: x['over'] = True
-    e, ze, f, out = slide_core(m, a, zc, v * 0.95, dist, back=(26 if m.small else 14) if beam is not None else 0)
-    m.runout(e + 0.12 * m.s['step'], ze + out * 0.12 * m.s['step'], f, 3, v=(out + m.v) / 2 * 0.95)
-    return m.shift(m.start)
-
-
-# ================================================================================================ out from it
 def wall_dive(r, h=0.75, off='ledge', seed=10.0):
     """Off a ledge or off a wall's face: pushed long and flat through the air, taken on the hands and rolled out of. The big one
     leaps, and lands on his feet and a fist."""

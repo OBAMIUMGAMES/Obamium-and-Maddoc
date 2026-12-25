@@ -146,27 +146,21 @@ def columns(seed):
     rng = np.random.default_rng(seed)
     spots = [(0, 0)] + [(np.cos(a) * 0.92, np.sin(a) * 0.92) for a in np.arange(6) * np.pi / 3] + [(1.75, 0.35), (-1.6, -0.75), (0.5, 1.75)]
     heights = rng.uniform(0.9, 3.4, len(spots)) * np.array([1.25] + [1.0] * 6 + [0.6] * 3)
-    out = [[], [], []]
+    out = [[], [], [], []]
+    # the same columns at every level, so that the cluster keeps its outline: in the merged rings each is one length of
+    # five sides, then four - and from afar only the six tallest, which hide the others
+    tall = np.sort(heights)[-6]
     for (x, z), hgt in zip(spots, heights):
         tilt = rng.normal(size=2) * 0.035
         r = rng.uniform(0.44, 0.55)
         phase = rng.uniform(0, np.pi / 3)
-        for lod in range(3):
-            if lod == 2 and hgt < 2.4:
-                continue                                   # the low ones are not seen from afar
+        for lod in range(4):
+            if lod == 3 and hgt < tall:
+                continue
             path = np.array([[x, -0.4, z], [x + tilt[0] * hgt * 0.5, hgt * 0.5, z + tilt[1] * hgt * 0.5], [x + tilt[0] * hgt, hgt, z + tilt[1] * hgt]])
-            v, f, _ = S.tube(path if lod < 2 else path[[0, 2]], [r, r, r * 0.97] if lod < 2 else [r, r], 6 if lod < 2 else 3, closed_top=True, phase=phase)
+            v, f, _ = S.tube(path if lod < 2 else path[[0, 2]], [r, r, r * 0.97] if lod < 2 else [r, r * 0.97], (6, 6, 5, 4)[lod], closed_top=True, phase=phase)
             v[-1] = path[-1] + np.array([0, 0.04, 0])      # a nearly flat, slightly domed top
             out[lod].append(stone(v, f, np.random.default_rng(seed + int(hgt * 100)), flat=True, ground=0.5, cap=0.9))
-    # from afar: the cluster as one five-sided block, the tallest column standing out of it
-    tall = int(np.argmax(heights))
-    body = float(np.sort(heights)[-4])
-    far = []
-    for (x, z), hgt, r, sides in (((0.1, 0.1), body, 1.45, 5), (spots[tall], heights[tall], 0.55, 3)):
-        v, f, _ = S.tube(np.array([[x, -0.4, z], [x, hgt, z]]), [r, r * 0.96], sides, closed_top=True, phase=0.4)
-        v[-1] = [x, hgt + 0.04, z]
-        far.append(stone(v, f, np.random.default_rng(seed + 5 + sides), flat=True, ground=0.5, cap=0.9))
-    out.append(far)
     return out
 
 
@@ -202,7 +196,7 @@ def main():
         ('slab_a', 'rock', *boulder(SEED + 4, (1.9, 0.42, 1.25), 9, soften=0.22, rough=0.03), None),
         ('spire_a', 'spire', *stack(SEED + 2005, [((1.5, 1.5, 1.4), (0, 0)), ((1.15, 1.25, 1.1), (0.2, -0.1)), ((0.85, 1.0, 0.8), (0.05, 0.15)), ((0.55, 0.7, 0.5), (0.15, 0.0))], lean=0.05, points=10, extent=(1.7, 1.95, 1.7)), None),   # (four stones: 10 points each keeps lod2 to its 64 triangles; the seed: the roundest of 60 tried, its worst stone's farthest corner 1.28 x its mean distance - SEED + 5 made a horn of 1.44)
         ('spire_b', 'spire', *stack(SEED + 6, [((2.1, 1.7, 0.95), (0, 0)), ((1.7, 1.6, 0.8), (-0.15, 0.05)), ((1.05, 1.3, 0.6), (0.2, 0.0))], lean=-0.04, points=12), None),
-        ('columns_a', 'spire', *columns(SEED + 7), None),
+        ('columns_a', 'columns', *columns(SEED + 7), None),
         ('ice_a', 'rock', *shards(SEED + 8, 1, 2.6), None),
         ('ice_b', 'spire', *shards(SEED + 9, 4, 3.4), None),
     ]

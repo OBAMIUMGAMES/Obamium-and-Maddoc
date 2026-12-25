@@ -5,16 +5,16 @@
  * height, width, depth, the room over it, the ground beyond) says which of a few clips goes over it - a hurdle, a speed
  * vault, a step, a long vault, a pull-up onto it - and the clip is laid over the thing itself (parkour.js Placed): its
  * run-in joined to his stride where he is, its hands and feet on the real top, its landing on the real ground beyond,
- * its time his own speed's. The run's speed and SPRINT carry on out of it. Sprinting over something long, or VAULT
- * pressed again on the way over, he comes down into a ground slide. With nothing ahead to vault, at a run, VAULT is
- * the ground slide itself (under a beam, into a turn).
+ * its time his own speed's: HIS MOMENTUM IS KEPT - the clip runs as fast as takes him over at the speed he came with
+ * (evenly()), a sprint goes on gathering meanwhile, and he runs on at that speed beyond it. With nothing ahead to vault,
+ * at a run, VAULT is the ground slide (under a beam, into a turn).
  *
  * SLIDE. Down onto his hip, held there while it lasts, up into the run: on the flat his speed against a friction, on
  * ground too steep to stand on gravity's pull along it (this one starts by itself); the stick steers it a little. He is
  * low meanwhile: what he could not stand under lets him pass, and he does not get up under it. JUMP jumps out of it.
  */
 import { rootAt } from './clips.js';
-import { vaultProbe, slopeAt, isWater, rollClear } from './probes.js';
+import { vaultProbe, slopeAt, isWater } from './probes.js';
 import { FLUID } from '../world/worldData.js';
 import { clamp, lerp, smooth, approach } from './kit.js';
 import { Placed, inStep, speedAt, timeAtZ } from './parkour.js';
@@ -50,7 +50,19 @@ function approachClear(tr, p) {
 
 
 /** Each kind's clip. */
-const CLIP = { hurdle: 'PK_Hurdle', speed: 'PK_Speed', step: 'PK_Step', up: 'PK_Step', scale: 'PK_Step', long: 'PK_Long', longer: 'PK_Longer', dash: 'PK_Dash', mantle: 'PK_Mantle', over: 'PK_Mantle' };
+const CLIP = { hurdle: 'PK_Hurdle', speed: 'PK_Speed', step: 'PK_Step', up: 'PK_Step', scale: 'PK_Step', long: 'PK_Long', longer: 'PK_Longer', mantle: 'PK_Mantle', over: 'PK_Mantle' };
+
+/** The next of `list` he has: each in its turn, so that none comes twice running. */
+export function inTurn(tr, key, list) {
+  const own = list.filter((n) => tr.has.has(n)), i = tr.turns[key] || 0;
+  tr.turns[key] = i + 1;
+  return own[i % own.length];
+}
+/** In the air in a flip: over and open again before he comes down, then his landing (or the fall that is left). */
+export function fliesIn(tr, clip, out) {
+  const E = tr.C[clip].events, o = tr.cfg.dive.flip.open;
+  tr.fly = { clip, from: E.takeoff, to: E.land, own: false, flip: true, open: E.takeoff + (E.land - E.takeoff) * o, out };
+}
 
 /**
  * What VAULT would go over or onto where he stands: the probe's answer when it is a move of his, else null. The probe
@@ -100,19 +112,19 @@ export function startVault(tr, world) {
     return true;
   }
   tr.vaultBuf = 0;
-  // sprinting over something long enough, with room to slide beyond it: straight into the slide
-  if ((p.kind === 'long' || p.kind === 'longer') && tr.sprint && !p.fall && tr.has.has('PK_Dash') && slideRoom(tr, p)) p.kind = 'dash';
   tr.dbg.plan = p.kind;
   startOver(tr, p, world);
   return true;
 }
 /** Over or onto what the probe found: at once, or once he is near enough for the clip's own run-in. */
 function startOver(tr, p, world) {
-  const f = tr.f, clip = CLIP[p.kind], m = tr.C[clip], s = tr.s, fx = Math.sin(p.facing), fz = Math.cos(p.facing);
+  // (who shows off has other ways over it: each in its turn)
+  const f = tr.f, c0 = CLIP[p.kind], clip = tr.prof.tumble ? inTurn(tr, c0, [c0, `${c0}B`, `${c0}C`]) : c0, m = tr.C[clip], s = tr.s, fx = Math.sin(p.facing), fz = Math.cos(p.facing);
   tr.vault = { kind: p.kind, clip, p, facing: p.facing, speed: Math.max(tr.speed, tr.prof.walk[1]), phase: 'run', runT: 0, lx: f.pos.x + fx * p.near, lz: f.pos.z + fz * p.near, y0: f.pos.y, fx, fz };
   tr.go('vault');
+  tr.vault.from = p.kind === 'mantle' || p.kind === 'over' ? 0 : runIn(tr, m, tr.vault.speed);
   // (nearer than the clip's own run-in: at once, from where he is in it)
-  if (p.near <= -rootAt(m, 0, _a).z * s) begin(tr, world);
+  if (p.near <= -rootAt(m, tr.vault.from, _a).z * s) begin(tr, world);
 }
 /** CLIMB before something no higher than his chest: up onto what the probe found (`p.kind` mantle, or up), as VAULT would. */
 export function mantleOnto(tr, p, world) {
@@ -120,10 +132,79 @@ export function mantleOnto(tr, p, world) {
   tr.vaultBuf = 0;
   startOver(tr, p, world);
 }
-/** The ground beyond a vault clear and level for a slide. */
-function slideRoom(tr, p) {
-  const u = p.far + tr.R + 0.35, f = tr.f, dx = Math.sin(p.facing), dz = Math.cos(p.facing);
-  return rollClear(tr.g, f.pos.x + dx * u, f.pos.z + dz * u, p.land.y, dx, dz, tr.H * 1.3, tr.R, tr.R * 0.6);
+/**
+ * UP ONTO A TOP FROM THE AIR, at a run: the platform he jumps for is a little too high for his feet - not a ledge to
+ * hang from. The foot he leads with is set on its edge and he runs on over it (PK_Step), his speed kept.
+ * @returns {boolean} he is on his way onto it: nothing is to be caught with the hands (tr.mode 'vault' from the step on)
+ */
+export function stepUpTo(tr, dt, ctl, world) {
+  const f = tr.f, g = tr.g, a = tr.aim, clip = tr.has.has('PK_StepUp') ? 'PK_StepUp' : 'PK_Step', m = tr.C[clip], H = tr.H, S = tr.cfg.aim.step, G = world.cfg.arena.gravity;
+  if (!a || !m || tr.fly || !tr.has.has(clip) || !(tr.stickOn)) return false;
+  const fx = Math.sin(f.facing), fz = Math.cos(f.facing), y = f.pos.y, v = f.vel.x * fx + f.vel.z * fz, on = (u) => Math.abs(g.height(f.pos.x + fx * u, f.pos.z + fz * u, a.top + 0.3) - a.top) < 0.25;
+  if (v < tr.prof.run * S.from) return false;
+  let near = 0; const far = tr.cfg.aim.look * H;
+  while (near < far && !on(near)) near += 0.1;
+  if (near >= far || near <= 0) return false;
+  for (let i = 0, lo = near - 0.1; i < 5; i++) { const q = (lo + near) / 2; if (on(q)) near = q; else lo = q; }
+  // where his feet are as he comes to it: over it (he lands on it), or too far under it for a step (his hands take it)
+  const foot = m.contacts.find((c) => c[4] > 0.05), first = foot[1] - S.early, last = foot[1] - S.late, at = (t) => -rootAt(m, t, _a).z * tr.s;
+  const N = Math.max(at(foot[1]), tr.R * 0.6), t = Math.max(0, near - N) / v;
+  let low = a.top - (y + f.vel.y * t - 0.5 * G * t * t);
+  // (just off the ground, and it will be a tall step: a little more of a jump)
+  if (!tr.lifted && tr.airT < 0.2 && f.vel.y > 0 && low > S.easy * H) {
+    // (... and, jumped too early for that, a little faster)
+    for (let k = 1; k < S.push + 0.01; k += 0.05) {
+      const T = t / k, l = a.top - (y + f.vel.y * T - 0.5 * G * T * T), dv = clamp((l - S.easy * H) / T, 0, S.lift);
+      low = l - dv * T;
+      if (low > (k + 0.05 < S.push + 0.01 ? S.tall : S.high) * H) continue;
+      f.vel.y += dv; f.vel.x *= k; f.vel.z *= k; tr.airTop = Math.max(tr.airTop, v * k); tr.lifted = true;
+      break;
+    }
+  }
+  if (low > S.high * H) return false;
+  const t2 = (near + 0.3 * tr.R) / v;
+  if (y + f.vel.y * t2 - 0.5 * G * t2 * t2 > a.top + 0.02) return false;
+  // a place to stand on there, wide and dry enough, nothing over it
+  const u = near + tr.R + 0.3, x = f.pos.x + fx * u, z = f.pos.z + fz * u;
+  if (!on(u) || !g.standable(x, z, tr.R * 0.5, a.top + 0.3, g.c.maxClimb) || g.height(x, z, a.top + tr.cfg.vault.clear * H) > a.top + 0.3) return false;
+  g.pushOut(x, z, tr.R, a.top, _o);
+  if (Math.hypot(_o[0] - x, _o[1] - z) > 0.1) return false;
+  if (near > at(first) || (f.vel.y > S.rise && near > N)) return true;                 // (not yet)
+  tr.dbg.plan = 'step up';
+  tr.climbBuf = tr.climbKept = tr.vaultBuf = 0;
+  const p = { ok: true, kind: 'up', near, far: Infinity, edge: near, top: a.top, h: a.top - y, depth: Infinity, facing: f.facing, turn: 0, fall: 0, solid: true, land: { x, y: a.top, z } };
+  tr.vault = { kind: 'up', clip, p, facing: f.facing, speed: v, phase: 'run', runT: 0, lx: f.pos.x + fx * near, lz: f.pos.z + fz * near, y0: y, ground: f.groundY, fx, fz, from: first, before: last, foot: foot[1], vy: f.vel.y };
+  tr.go('vault');
+  begin(tr, world);
+  stepVault(tr, dt, ctl, world);
+  return true;
+}
+/**
+ * The first moment of the clip's run-in that keeps up with a run at `v` m/s (some were filmed from a standing start): he
+ * goes on in his own run until he is there.
+ */
+function runIn(tr, m, v) {
+  const push = m.events.push, hi = most(tr);
+  let t = Math.max(0, push - 0.04);
+  while (t > 0 && speedAt(m, t, 0.05) * tr.s * hi >= 0.97 * v) t -= 0.02;
+  return Math.max(0, t);
+}
+/** The fastest a vault's clip is played by this fighter. */
+const most = (tr) => (tr.prof.vaultRate || tr.cfg.vault.rate)[1];
+
+/**
+ * EVENLY OVER IT: how far on he is at every 1/60 s of the clip as laid (m, along his way). Between the moments that hold
+ * him to the place - off the ground, on his hands, down again - he flies as evenly as he runs, not at the ups and downs of
+ * the one who was filmed; stepVault then plays it as fast as his speed asks. Returns what that adds to the clip's own way.
+ */
+function evenly(P, t0, end, at) {
+  const n = Math.max(2, Math.ceil((end - t0) * 60) + 1), z = new Float32Array(n), e = new Float32Array(n), z0 = rootAt(P.m, t0, _a).z * P.s + P.offset(t0, _b).z;
+  for (let i = 0; i < n; i++) { const t = t0 + i / 60; z[i] = rootAt(P.m, t, _a).z * P.s + P.offset(t, _b).z - z0; }
+  const K = [...new Set(at.map((t) => Math.round(clamp((t - t0) * 60, 0, n - 1))))].sort((a, b) => a - b);
+  for (let k = 0; k + 1 < K.length; k++) for (let a = K[k], b = K[k + 1], i = a; i <= b; i++) e[i] = 0.85 * (lerp(z[a], z[b], (i - a) / (b - a)) - z[i]);
+  const out = new Float32Array(n), W = 5;
+  for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let j = -W; j <= W; j++) { const w = 1 + Math.cos(Math.PI * j / (W + 1)); v += w * e[clamp(i + j, 0, n - 1)]; c += w; } out[i] = v / c * Math.min(1, i / W, (n - 1 - i) / W); }
+  return out;
 }
 
 /** The clip laid over the obstacle, from where he is now. */
@@ -135,8 +216,9 @@ function begin(tr, world) {
   // rock counts from where a hand would find it)
   const lip = Math.min(p.edge - p.near, 0.5 * H), dc = m.box[1] * s, hc = m.box[2] * s;
   const depth = p.far - p.near, D = onto || !(depth === depth) ? dc : over ? depth : depth - lip;
-  const before = scale ? E.push - 0.15 : E.push + (E.hands || E.land ? 0.1 : 0), F = scale ? footOn(tr, Vt, m, lip, h) : null;
-  const t0 = inStep(tr.f.inst, m, timeAtZ(m, -(near + (F ? F.dz : 0)) / s, 0, before), 0.12, 0, before);
+  // (started late, close to it: from as far on as he can still be on his way up to it)
+  const c1 = m.contacts.find((c) => c[4] > 0.05), before = scale ? E.push - 0.15 : E.push + (E.land ? clamp((c1 ? c1[1] : E.land) - E.push - 0.24, 0.1, 0.3) : E.hands ? 0.1 : 0), F = scale ? footOn(tr, Vt, m, lip, h) : null;
+  const t0 = Vt.before ? timeAtZ(m, -near / s, Vt.from, Vt.before) : inStep(tr.f.inst, m, timeAtZ(m, -(near + (F ? F.dz : 0)) / s, Vt.from, before), 0.12, Math.max(0, Vt.from - 0.06), before);
   P.turn = angleDelta(f.facing, Vt.facing); P.turn0 = t0; P.turn1 = t0 + 0.3;
   P.t0 = t0; P.t = t0;
   P.keyAt(t0, f.pos.x, f.pos.y, f.pos.z);
@@ -148,7 +230,7 @@ function begin(tr, world) {
     // (nor so near the first step up a rock's side that he would have to come back for it)
     const c0 = m.contacts.find((c) => c[4] > 0.05), on = F ? c0[5] * s + F.dz - 0.75 * (rootAt(m, c0[1], _a).z - rootAt(m, F.c[2], _b).z) * s : 0;
     const at = Math.min(Math.max(on, Math.min(lip + 0.12 * H, depth === depth ? depth / 2 : Infinity)), depth === depth ? Math.max(depth / 2, depth - 0.2 * H) : Infinity);
-    P.plant(g, 0.22 * H, (c) => (c[4] > 0.05 ? { x: c[3] * s, y: h, z: at + (c[5] - c0[5]) * s } : F && c === F.c ? { x: c[3] * s, y: F.y, z: F.z } : null), t0);
+    P.plant(g, 0.22 * H, (c) => (c[4] > 0.05 ? Vt.before && c[0][0] === 'h' ? null : { x: c[3] * s, y: h, z: at + (c[5] - c0[5]) * s } : F && c === F.c ? { x: c[3] * s, y: F.y, z: F.z } : null), t0);
   } else if (onto || over) {
     const mid = D * 0.5;
     P.plant(g, 0.22 * H, (c) => (c[4] > 0.05 ? { x: c[3] * s, y: h, z: over ? clamp(c[5] * s, 0.03 * H, mid + 0.05 * H) : lip + c[5] * s } : null), t0);
@@ -186,7 +268,10 @@ function begin(tr, world) {
       const dz = stop - zEnd, dy = (u) => Math.max(g.height(Vt.lx + Vt.fx * u, Vt.lz + Vt.fz * u, p.top + 0.3), y0 + 0.5 * h) - y0 - hc;
       const go = rootAt(m, E.go, _b).z * s;
       const gz = Math.min(Math.max(dz, lip), stop - go);
-      P.key(E.go, 0, dy(go + gz), gz); P.key(end, 0, dy(stop), dz);
+      // (clear of what rises beside him up there: his body comes over there as he pulls up, it is not pushed there once he stands)
+      const u = go + gz, X = Vt.lx + Vt.fx * u, Z = Vt.lz + Vt.fz * u, Y = y0 + hc + dy(u);
+      g.pushOut(X, Z, tr.R, Y, _o); const ox = _o[0] - X, oz = _o[1] - Z, far = Math.hypot(ox, oz) < 1.2 * tr.R ? 1 : 0, sx = far * (ox * Vt.fz - oz * Vt.fx), sz = far * (ox * Vt.fx + oz * Vt.fz);
+      P.key(E.go, sx, dy(u), gz + sz); P.key(end, sx, dy(stop), dz + sz);
     }
     Vt.end = end;
     // (over a wall as tall as he is: once he is up on it, off the far side)
@@ -194,7 +279,7 @@ function begin(tr, world) {
   } else {
     // over it where his hands or feet are on it; his body as much higher (or lower) than the clip's as its top is
     top.sort((a, b) => a.t0 + a.t1 - b.t0 - b.t1);
-    const shift = D - dc + lip, ly = p.fall > 0.4 ? y0 : p.land.y;
+    const shift = D - dc + lip, on = further(tr, Vt, m, t0, shift), ly = p.fall > 0.4 ? y0 : p.land.y;
     let tb = -1;
     for (let i = 0; i < top.length; i++) {
       const c = top[i], t = Math.max(t0 + 0.05, (c.t0 + c.t1) / 2);
@@ -205,7 +290,7 @@ function begin(tr, world) {
     }
     if (!top.length) P.key(lerp(E.push, E.land, 0.45), 0, h - hc, lerp(lip, shift, 0.5));
     const zl = rootAt(m, E.land, _b);
-    P.key(E.land, 0, ly - y0 - zl.y * s, shift);
+    P.key(E.land, 0, ly - y0 - zl.y * s, shift + on);
     // (down a drop beyond: he is let go once he is past it)
     Vt.fall = p.fall > 0.4;
     Vt.end = E.land;
@@ -213,13 +298,38 @@ function begin(tr, world) {
   const clipRun = Math.max(1, speedAt(m, (t0 + E.push) / 2) * s);
   const rate = tr.prof.vaultRate || tr.cfg.vault.rate;
   Vt.rate = clamp(Vt.speed / clipRun, rate[0], rate[1]);
+  Vt.even = !onto && !over;
+  if (Vt.even) { P.even = evenly(P, t0, Vt.end, [Math.max(t0, E.push), ...top.map((c) => (c.t0 + c.t1) / 2).filter((t) => t > Math.max(t0, E.push) + 0.1 && t < Vt.end - 0.1), Vt.end]); P.even0 = t0; }
   Vt.phase = 'clip'; Vt.hit = false; Vt.touched = false;
-  Vt.floor = y0;
+  Vt.floor = Vt.before ? -Infinity : y0;
   Vt.t0 = t0;
   Vt.rise = (onto || scale) && lip > 0.02 ? riseOver(tr, Vt, P, lip) : null;
   tr.placed = P;
   tr.ct = t0;
-  if (t0 > E.push - 0.05) world.audio.jump();
+  if (t0 > E.push - 0.05 && !Vt.before) world.audio.jump();
+}
+
+/** The faster he comes the further beyond it he lands (m), where the ground there is clear and as level: his clip is not hurried for it. */
+function further(tr, Vt, m, t0, shift) {
+  const E = m.events, g = tr.g, p = Vt.p, hi = most(tr) * 0.86, a = Math.max(t0, E.push), s = tr.s;
+  // (no further than the ground found beyond it, where what stands there would have him land in it)
+  const clip = rootAt(m, E.land, _b).z * s + shift, found = (p.land.x - Vt.lx) * Vt.fx + (p.land.z - Vt.lz) * Vt.fz;
+  for (let u = found; u < clip;) {
+    const last = u; u = Math.min(clip, u + 0.2);
+    const x = Vt.lx + Vt.fx * u, k = Vt.lz + Vt.fz * u, y = p.land.y + 0.1;
+    g.pushOut(x, k, tr.R, y, _o);
+    if (g.height(x, k, y) - y > g.c.stepUp || Math.hypot(_o[0] - x, _o[1] - k) > 0.4 * tr.R) return Math.max(found, last - 0.2) - clip;
+  }
+  if (p.fall > 0.4) return 0;
+  const has = (rootAt(m, E.land, _b).z - rootAt(m, a, _a).z) * s + shift, z = rootAt(m, E.land, _b).z * s + shift, want = Math.min(Vt.speed * (E.land - a) / hi - has, tr.cfg.vault.on * tr.H);
+  let on = 0;
+  for (let d = 0.2; d <= want + 0.3; d += 0.2) {
+    const x = Vt.lx + Vt.fx * (z + d), k = Vt.lz + Vt.fz * (z + d);
+    g.pushOut(x, k, tr.R, p.land.y + 0.1, _o);
+    if (Math.abs(g.height(x, k, p.land.y + 0.6) - p.land.y) > 0.12 || Math.hypot(_o[0] - x, _o[1] - k) > 0.03) return Math.max(0, on - 0.3);
+    on = d;
+  }
+  return clamp(want, 0, on);
 }
 
 /** The first of the two steps up a rock: the clip's push-off foot, put on the rock's side instead of the ground before it. */
@@ -246,6 +356,8 @@ function riseOver(tr, Vt, P, lip) {
   }
   for (let i = 0; i < n; i++) for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) out[i] = Math.max(out[i], need[j] * (0.5 + 0.5 * Math.cos(Math.PI * (i - j) / W)));
   for (let i = 0; i < n; i++) { let v = 0, c = 0; for (let j = Math.max(0, i - 4); j <= Math.min(n - 1, i + 4); j++, c++) v += out[j]; need[i] = v / c; }
+  // (from where he is now)
+  for (let i = Math.min(n, W) - 1, r0 = need[0]; i >= 0; i--) need[i] -= r0 * (1 - i / W);
   return need;
 }
 /** How much of the way from a rock's foot to its edge he stays back while he pulls himself up (share). */
@@ -263,34 +375,55 @@ function stepVault(tr, dt, ctl, world) {
     const near = (Vt.lx - f.pos.x) * Vt.fx + (Vt.lz - f.pos.z) * Vt.fz, side = (Vt.lx - f.pos.x) * Vt.fz - (Vt.lz - f.pos.z) * Vt.fx;
     f.vel.x = Vt.fx * tr.speed + Vt.fz * clamp(side * 3, -1, 1); f.vel.z = Vt.fz * tr.speed - Vt.fx * clamp(side * 3, -1, 1);
     const n0 = near;
-    f.physics(dt, world, 0);
+    tr.physics(dt, world);
     tr.stride = tr.speed; Vt.runT += dt; Vt.y0 = f.pos.y;
     if (!f.onGround) { tr.vault = null; tr.toAir('fall'); return; }
-    if (n0 - tr.speed * dt <= -rootAt(tr.C[Vt.clip], 0, _a).z * tr.s) begin(tr, world);
+    if (n0 - tr.speed * dt <= -rootAt(tr.C[Vt.clip], Vt.from, _a).z * tr.s) begin(tr, world);
     else if (Vt.runT > 1.2) { tr.vault = null; tr.toGround(tr.speed); }
     return;
   }
   const P = tr.placed, m = P.m, E = m.events, prev = tr.ct;
-  if (tr.vaultBuf > 0 && (Vt.kind === 'long' || Vt.kind === 'longer') && !Vt.fall) { tr.vaultBuf = 0; Vt.slide = true; }     // (pressed again on the way: down into the slide)
-  // his speed's time; further to go than the clip has it takes a little longer, not so much faster
-  const q = Math.min(m.duration, prev + dt * Vt.rate), own = (rootAt(m, q, _a).z - rootAt(m, prev, _b).z) * tr.s, real = P.travel(prev, q);
-  const k = own > 1e-4 && real > 1e-4 ? clamp(Math.sqrt(own / real), 0.7, 1.25) : 1;
-  tr.ct = P.t = Math.min(Vt.end, prev + dt * Vt.rate * k);
+  let k = Vt.rate;
+  if (Vt.even) {
+    // as fast as takes him on at his own speed, which a sprint goes on gathering
+    if (ctl.mag >= tr.cfg.stick.dead) { const w = tr.wishSpeed(ctl); if (w > Vt.speed) Vt.speed = approach(Vt.speed, w, tr.prof.accel * tr.cfg.vault.gather * dt); }
+    const a = Math.max(Vt.t0, prev - 0.03), b = Math.min(Vt.end, prev + 0.05), v = P.travel(a, b) / Math.max(1e-3, b - a), R = tr.prof.vaultRate || tr.cfg.vault.rate;
+    k = clamp(Vt.speed / Math.max(0.1, v), R[0], R[1]);
+    Vt.k = k = Vt.k === undefined ? k : approach(Vt.k, k, tr.cfg.vault.ease * dt);
+  } else {
+    // his speed's time; further to go than the clip has it takes a little longer, not so much faster
+    const q = Math.min(m.duration, prev + dt * Vt.rate), own = (rootAt(m, q, _a).z - rootAt(m, prev, _b).z) * tr.s, real = P.travel(prev, q);
+    if (own > 1e-4 && real > 1e-4) k *= clamp(Math.sqrt(own / real), 0.7, 1.25);
+  }
+  // (never faster over the ground than he could go: begun late, the way he still has to make takes its time)
+  const way = P.travel(prev, Math.min(Vt.end, prev + dt * k)), top = 1.6 * Math.max(Vt.speed, tr.prof.run) * dt;
+  if (way > top && top > 0) k *= Math.max(0.15, top / way);
+  tr.ct = P.t = Math.min(Vt.end, prev + dt * k);
   P.body(tr.ct, _a);
   const up = E.foot ?? E.land;
   let y = _a.y;
   if (tr.ct < up) y = Math.max(y, Math.min(Vt.floor, Vt.y0));
+  if (Vt.before) {
+    // from the air: he falls on until his foot is nearly on the edge, is caught on that leg and driven up over it
+    const T0 = Vt.foot - tr.cfg.aim.step.catch;
+    if (tr.ct < T0) { Vt.vy -= world.cfg.arena.gravity * dt; y = f.pos.y + Vt.vy * dt; }
+    else {
+      if (!Vt.by) Vt.by = [prev, f.pos.y, Vt.vy * (Vt.end - prev) / Math.max(0.3, k)];
+      const [b0, by, m0] = Vt.by, q = clamp((tr.ct - b0) / (Vt.end - b0), 0, 1), w = 1 - q;
+      y = by * (1 + 2 * q) * w * w + m0 * q * w * w + Vt.p.top * q * q * (3 - 2 * q);
+    }
+  }
   if (Vt.rise) { const i = clamp((tr.ct - Vt.t0) * 60, 0, Vt.rise.length - 1), n = Math.floor(i); y += lerp(Vt.rise[n], Vt.rise[Math.min(n + 1, Vt.rise.length - 1)], i - n); }
   if (dt > 0) f.vel.set((_a.x - f.pos.x) / dt, (y - f.pos.y) / dt, (_a.z - f.pos.z) / dt);
   f.pos.set(_a.x, y, _a.z);
   f.facing = P.yaw(tr.ct);
   tr.speed = tr.stride = Vt.speed;
-  f.onGround = tr.ct < E.push; f.groundY = Vt.y0;
+  f.onGround = tr.ct < E.push; f.groundY = Vt.ground ?? Vt.y0;
   if (prev < E.push && tr.ct >= E.push) world.audio.jump();
   if (!Vt.hit && P.plants.length && tr.ct >= P.plants[0].t0) { Vt.hit = true; world.audio.grip(); world.fx.dust(f.pos, 3, 1.2 * tr.H / 3.6, tr.H / 3.6); }
   if (Vt.fall && P.plants.length ? tr.ct >= Math.min(E.land - 0.04, Math.max(...P.plants.map((c) => c.t1)) + 0.02) && past(Vt, f) > -0.1 : Vt.fall && tr.ct >= E.land - 0.12) {
     // the ground is further down there: he goes on into the air, his clip still running out
-    drop(tr, Vt, Vt.speed * 0.9, Math.min(0.5, f.vel.y), E.land - 0.02);
+    drop(tr, Vt, Vt.speed, Math.min(0.5, f.vel.y), E.land - 0.02);
     return;
   }
   if (Vt.kind === 'over' && tr.ct >= Vt.end - 1e-4) {
@@ -309,19 +442,19 @@ function stepVault(tr, dt, ctl, world) {
   if (Vt.kind === 'up' || Vt.kind === 'scale') {
     const on = ctl.mag >= tr.cfg.stick.dead;
     world.audio.step(0.5);
-    tr.vault = null; tr.endPlaced(); tr.toGround(on ? Math.min(Vt.speed, tr.prof.run) * 0.85 : tr.prof.walk[0]);
-    if (on) tr.inStride();
+    tr.vault = null; tr.endPlaced(); tr.toGround(on ? Vt.speed : tr.prof.walk[0]);
+    // (what is left of this frame: on at his speed)
+    if (on) { const rest = Math.max(0, dt - (Vt.end - prev) / k) * Vt.speed; f.pos.x += Vt.fx * rest; f.pos.z += Vt.fz * rest; tr.inStride(); }
     return;
   }
-  // down beyond it, into the run (or the slide), his speed kept
+  // down beyond it, into the run, his speed kept
   world.audio.land();
   world.fx.dust(f.pos, 6, 2.2 * tr.H / 3.6, tr.H / 3.6);
   f.vel.y = 0;
   tr.vault = null;
-  const held = ctl.mag >= tr.cfg.stick.dead, slide = Vt.kind === 'dash' || Vt.slide;
+  const held = ctl.mag >= tr.cfg.stick.dead;
   tr.endPlaced();
   tr.toGround(Vt.speed);
-  if (slide) { startSlide(tr, world, true, Vt.kind === 'dash'); return; }
   if (!held) tr.speed = Vt.speed * 0.75;
   if (tr.speed > tr.prof.walk[1]) tr.inStride();
 }
@@ -360,13 +493,12 @@ export function slideWanted(tr) {
 }
 
 /**
- * Into the slide from the ground, the momentum he had carried into it. `own`: his choice (VAULT), on whatever ground;
- * `down`: he is on his hip already (out of the vault that comes down so).
+ * Into the slide from the ground, the momentum he had carried into it. `own`: his choice (VAULT), on whatever ground.
  */
-export function startSlide(tr, world, own = false, down = false) {
+export function startSlide(tr, world, own = false) {
   const f = tr.f, E = tr.C.PK_Slide.events, k = own ? tr.cfg.slide.push : 1;
-  tr.slide = { phase: down ? 'hold' : 'in', vx: f.vel.x * k, vz: f.vel.z * k, v0: Math.hypot(f.vel.x, f.vel.z) * k, air: 0, gentle: 0, snd: 0, own, down: own, k: 0 };
-  tr.ct = down ? E.hip : own ? 0.12 : E.hip * 0.4;
+  tr.slide = { phase: 'in', vx: f.vel.x * k, vz: f.vel.z * k, v0: Math.hypot(f.vel.x, f.vel.z) * k, air: 0, gentle: 0, snd: 0, own, down: own, k: 0 };
+  tr.ct = own ? 0.12 : E.hip * 0.4;
   tr.go('slide');
   f.moveRules = own ? tr.rulesLow : tr.rulesOn;
   world.audio.scrape();
@@ -436,6 +568,8 @@ function stepSlide(tr, dt, ctl, world) {
   if (Sl.phase !== 'out') f.turnTowards(sp > 1 ? Math.atan2(Sl.vx, Sl.vz) : steep ? Math.atan2(S.dx, S.dz) : f.facing, 7, dt);
   tr.sense();
   if (tr.deepWater()) { endSlide(tr); startSwim(tr, world, 0, false); return; }
+  // (down a bank into lava: it holds him up)
+  if (tr.holdUp()) { endSlide(tr); tr.toGround(sp); return; }
   if (tr.lavaStep(dt, ctl, world, true)) return;
   // off the ground: a bump (it carries on), or a drop (a fall)
   if (!f.onGround) { Sl.air += dt; if (Sl.air > 0.2) { endSlide(tr); tr.toAir('fall'); } return; }

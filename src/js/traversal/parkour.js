@@ -65,8 +65,15 @@ export class Placed {
     return this.key(t, dx * this.fz - dz * this.fx - r.x * this.s, y - this.y - r.y * this.s, dx * this.fx + dz * this.fz - r.z * this.s);
   }
 
-  /** The offset at clip time t: a monotone cubic through the keys (no overshoot, no stop at a key passed through). */
+  /** The offset at clip time t: the keys', and (`even`, 60 a second from `even0`) what evens out his way over an obstacle. */
   offset(t, out) {
+    this.keyed(t, out);
+    const E = this.even;
+    if (E) { const k = clamp((t - this.even0) * 60, 0, E.length - 1), i = Math.min(E.length - 2, Math.floor(k)); out.z += E[i] + (E[i + 1] - E[i]) * (k - i); }
+    return out;
+  }
+  /** Through the keys: a monotone cubic (no overshoot, no stop at a key passed through). */
+  keyed(t, out) {
     const K = this.keys, n = K.length;
     if (!n) { out.x = out.y = out.z = 0; return out; }
     if (n === 1 || t <= K[0][0]) { out.x = K[0][1]; out.y = K[0][2]; out.z = K[0][3]; return out; }
@@ -219,8 +226,9 @@ export function inStep(inst, m, t0, most, lo, hi) {
   return at;
 }
 /** Set the gait clips to the moment their feet stand as clip `m`'s do at `t` (and `dir`: the way the feet are passing). */
-export function runInStep(inst, m, t, names) {
-  if (!posable(inst) || !m.steps) return;
+export function runInStep(inst, m, t, names, clip = '') {
+  if (!posable(inst)) return;
+  if (!m.steps) { const F = inst.actions[clip] && gaitFeet(inst, inst.actions[clip]); if (!F) return; m.steps = F; }      // (a clip of the capture's: read off it, once)
   stepsAt(m, t, _p); stepsAt(m, Math.min(m.duration, t + 0.05), _p2);
   const x = _p.x, y = _p.y, vx = _p2.x - x;
   for (const n of names) {
@@ -282,11 +290,15 @@ export class Limbs {
     /** The farthest points of each hand and foot (made when first needed). */
     this.points = null;
     this.live = 0;
+    /** On a wall: 1 while he goes, down to 0 as he stops - then what was on its way to a hold takes hold where it is. */
+    this.moves = 1;
     /** The pose the clips made of the bones the last frame's IK turned (given back before the next: the mixer writes
      *  only what changed). */
     this.kept = [];
-    if (this.ik) for (const L of Object.values(this.ik.limbs)) for (const b of L.bones) this.kept.push({ b, q: new THREE.Quaternion() });
+    if (this.ik) for (const L of Object.values(this.ik.limbs)) for (const b of L.bones) this.kept.push({ b, q: new THREE.Quaternion(), was: new THREE.Quaternion() });
     this.dirty = false;
+    /** Whether the last frame was posed here too (`was`: as it was drawn). */
+    this.drawn = false;
     /** A foot's joint over its sole, a hand's over its palm (m). */
     this.sole = 0.05 * tr.H; this.palm = 0.02 * tr.H;
     /** For the tests: how far the last frame's planted limbs were from their places (m), and the deepest any was in rock. */
@@ -305,8 +317,9 @@ export class Limbs {
     const tr = this.tr, ik = this.ik;
     if (!ik) return false;
     const P = tr.active ? tr.placed : null, w = P ? clamp01((tr.f.weights[P.clip] || 0) * 1.05) : 0;
-    const rock = tr.active && tr.mode === 'climb' && tr.face && tr.face.surface, hang = tr.active && tr.mode === 'hang' && tr.t < 0.5, hop = tr.active && tr.mode === 'air' && tr.hop, walks = tr.active && tr.mode === 'ground';
-    if (P || rock || hang || hop) this.live = 0.35; else if ((this.live -= dt) <= 0) return false;
+    const wall = tr.active && tr.mode === 'climb' && tr.face, rock = wall && tr.face.surface, hang = tr.active && tr.mode === 'hang' && tr.t < 0.5, hop = tr.active && tr.mode === 'air' && tr.hop, walks = tr.active && tr.mode === 'ground';
+    if (wall) this.moves = clamp01(this.moves + (tr.on || Math.abs(tr.vy) > 0.1 || Math.abs(tr.side) > 0.1 ? 6 : -4) * dt); else this.moves = 1;
+    if (P || wall || hang || hop) this.live = 0.35; else if ((this.live -= dt) <= 0) { this.drawn = false; return false; }
     for (const k of this.kept) k.q.copy(k.b.quaternion);
     this.dirty = true;
     ik.refresh();
@@ -325,14 +338,16 @@ export class Limbs {
         }
         if (c) {
           P.carry(c.x, c.y, c.z, P.t, _p);
-          const v = planted * w;
+          // (a hand he has come right over lets go: his elbow has no way to bend there)
+          const over = L.arm ? smooth(0.16, 0.34, Math.hypot(L.end.x + c.X.x - _p.x - L.root.x, L.end.y + c.X.y - _p.y - L.root.y, L.end.z + c.X.z - _p.z - L.root.z) / L.len) : 1, v = planted * w * over;
           T.x = (c.X.x - _p.x) * v; T.y = (c.X.y - _p.y) * v; T.z = (c.X.z - _p.z) * v;
           const d = Math.hypot(T.x, T.y, T.z), most = 0.35 * tr.H;           // (further off than that he misses it)
           if (d > most) { T.x *= most / d; T.y *= most / d; T.z *= most / d; }
         }
         else if (P.brace && !L.arm) this.brace(L, Math.min(smooth(P.brace[0], P.brace[0] + 0.1, P.t), 1 - smooth(P.brace[1], P.brace[1] + 0.12, P.t)) * w, T);
-      } else if (rock) this.onRock(key, L, T);
+      } else if (wall) this.onRock(key, L, T);
       else if (hang && L.arm) this.onLedge(L, T);
+      if (P && L.arm && planted < 0.5 && w > 0.3) this.inward(L, T);
       const held = planted > 0.98 && w > 0.98;
       if (held) { O.x = T.x; O.y = T.y; O.z = T.z; } else { O.x += (T.x - O.x) * k; O.y += (T.y - O.y) * k; O.z += (T.z - O.z) * k; }
       const x = L.end.x + O.x, z = L.end.z + O.z;
@@ -345,7 +360,7 @@ export class Limbs {
       let short = 0;
       if (Math.abs(O.x) + Math.abs(O.y) + Math.abs(O.z) + O.lift >= 2e-3) short = ik.solve(key, x, y, z);
       // all of the hand or the foot, not only its joint, is out of the stone
-      const C = this.clear(key, L, P ? w : rock || hang || ((hop || walks) && !L.arm) ? 1 : 0, rock, planted), q = 1 - Math.exp(-(C.x * C.x + C.y * C.y + C.z * C.z > O.cx * O.cx + O.cy * O.cy + O.cz * O.cz ? (hop || walks || L.arm ? 70 : 34) : 10) * dt);
+      const C = this.clear(key, L, P ? (P.face ? 1 : w) : rock || hang || ((hop || walks) && !L.arm) ? 1 : 0, rock, planted), q = 1 - Math.exp(-(C.x * C.x + C.y * C.y + C.z * C.z > O.cx * O.cx + O.cy * O.cy + O.cz * O.cz ? (P && L.arm ? 160 : hop || walks || L.arm ? 70 : 34) : 10) * dt);
       O.cx += (C.x - O.cx) * q; O.cy += (C.y - O.cy) * q; O.cz += (C.z - O.cz) * q;
       if (Math.abs(O.cx) + Math.abs(O.cy) + Math.abs(O.cz) > 2e-3) {
         // (never up under his own hip: the knee has a way to bend)
@@ -356,6 +371,10 @@ export class Limbs {
       }
       if (held) this.worst = Math.max(this.worst, short);
     }
+    // nothing turns faster than a limb can: an elbow his body passes over comes round in a few frames, not in one
+    const most = tr.cfg.limbTurn * dt;
+    for (const q of this.kept) { if (this.drawn) { q.b.quaternion.copy(q.was.rotateTowards(q.b.quaternion, most)); } q.was.copy(q.b.quaternion); }
+    this.drawn = true;
     return true;
   }
 
@@ -384,9 +403,22 @@ export class Limbs {
     // (a foot that stands is where the ground is: only a little of it)
     if (!L.arm && planted > 0.5) { up = Math.min(up, 0.05 * H); back = Math.min(back, 0.05 * H); }
     // (and a leg bends back and up only so far)
-    if (!L.arm) { back = Math.min(back, 0.13 * H); up = Math.min(up, Math.max(0, L.root.y - 0.2 * H - L.end.y)); }
+    if (!L.arm) { back = Math.min(back, (rise ? 0.13 : 0.18) * H); up = Math.min(up, Math.max(0, L.root.y - 0.2 * H - L.end.y)); }
+    // (and a hand never back past his own shoulder: the elbow would turn over)
+    else back = Math.min(back, Math.max(0, (L.end.x - L.root.x) * fx + (L.end.z - L.root.z) * fz - 0.3 * L.len));
     out.x = -fx * back * w; out.z = -fz * back * w; out.y = up * w;
     return out;
+  }
+
+  /** A free hand where the rock stands well above it: drawn in to his side, where it is not (never thrown up over his head). */
+  inward(L, T) {
+    const tr = this.tr, H = tr.H, x = L.end.x + T.x, z = L.end.z + T.z, y = L.end.y + T.y, over = (u) => surfaceTop(tr.g, x + dx * u, z + dz * u, L.root.y) + this.palm - y;
+    let dx = tr.f.pos.x - x, dz = tr.f.pos.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d < 0.05 * H) return;
+    dx /= d; dz /= d;
+    if (!(over(0) > 0.08 * H)) return;
+    for (let u = 0.06 * H; u < Math.min(d, 0.36 * H); u += 0.06 * H) if (!(over(u) > 0.05 * H)) { T.x += dx * u; T.z += dz * u; return; }
   }
 
   /** Hands on the edge he has just come to hang from, while his body settles under them. */
@@ -399,32 +431,35 @@ export class Limbs {
 
   /**
    * On a natural face: how far limb L is off the rock where its hand or foot is, along the way he faces - his hold is
-   * the rock's, wherever it stands out or falls back from the plane his clip climbs.
+   * the rock's, wherever it stands out or falls back from the plane his clip climbs. One on its way to the next hold
+   * stays close to the rock too (`near` H at most), and is on it when he stops.
    */
   onRock(key, L, out) {
     const tr = this.tr, f = tr.f, g = tr.g, b = tr.surf ? tr.surf.beta : 0, fx = Math.sin(f.facing), fz = Math.cos(f.facing);
     const W = L.arm ? tr.M.climbIdle : tr.M.climbClip, dy = L.end.y - f.pos.y, cb = Math.cos(b), sb = Math.sin(b);
     const plane = W * cb + ((dy + W * sb) / cb) * sb;                      // (the clip's wall, leaning with him, at this height)
+    const S = tr.cfg.climb, grip = L.arm ? tr.M.gripHand : tr.M.gripFoot, most = S.near * tr.H * this.moves;
+    // (`u` ahead is the rock: a hold's distance from it, or as near as one on its way goes)
+    const to = (u) => { const gap = u - grip, m = u - grip - (gap > 0 && most > 1e-3 ? most * Math.tanh(gap / most) : 0); out.x = fx * m; out.z = fz * m; };
     const at = (u) => g.openGround(L.end.x + fx * u, L.end.z + fz * u) - L.end.y;
     const s0 = plane - ((L.end.x - f.pos.x) * fx + (L.end.z - f.pos.z) * fz), R = 0.24 * tr.H, step = 0.06 * tr.H;
-    let a = s0 - R, d = -R;
+    if (!tr.face.surface) { to(s0); return; }
+    let a = s0 - R;
     if (at(a) <= 0) {
       let hit = -1;
       for (let u = a + step; u <= s0 + R + 1e-6; u += step) { if (at(u) > 0) { hit = u; break; } a = u; }
       if (hit === -1) {
         // past the lip, where the rock slopes back out of his reach: a hand down on the slope itself, just past its edge
         if (!L.arm) return;
-        const u = s0 + 0.09 * tr.H, dy = at(u) + this.palm, v = this.holding(key);
+        const u = s0 + 0.09 * tr.H, dy = at(u) + this.palm, v = Math.max(1 - this.moves, this.holding(key));
         if (dy < -0.4 * tr.H) return;
         out.x = fx * u * v; out.z = fz * u * v; out.y = dy * v;
         return;
       }
       for (let i = 0; i < 4; i++) { const m = (a + hit) / 2; if (at(m) > 0) hit = m; else a = m; }
-      d = hit - s0;
+      a = hit;
     }
-    // a hold is on the rock; a hand or a foot on its way to the next only keeps out of it
-    const v = d < 0 ? 1 : this.holding(key);
-    out.x = fx * d * v; out.z = fz * d * v;
+    to(a);
   }
 
   /** Pulling himself up a rock's sloping side: the foot braced on the slope in front of it (`v` 0..1). */

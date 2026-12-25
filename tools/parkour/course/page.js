@@ -13,11 +13,13 @@ import { parseTraversal } from '../../../src/js/traversal/clips.js';
 import { parseKit } from '../../../src/js/world/propsData.js';
 import { buildCourse, Runner, LANE } from './course.js';
 import { DemoTonua, tonuaConfig } from './tonua.js';
+import { createFx } from '../../../src/js/fx.js';
 
 const DT = 1 / 60, noop = () => {}, quiet = () => new Proxy({}, { get: () => noop });
 const KIND = { toaku: Toaku, tahu: SuperTahu, dreadnought: Dreadnought, tonua: DemoTonua };
 const q = new URLSearchParams(location.search), shots = q.has('shots');
-const bytes = async (u) => new Uint8Array(await (await fetch(u)).arrayBuffer());
+// (in the offline app the files come as scripts: build.mjs --offline)
+const bytes = async (u) => (window.__file ? window.__file(u) : new Uint8Array(await (await fetch(u)).arrayBuffer()));
 const el = (id) => document.getElementById(id);
 
 const renderer = new THREE.WebGLRenderer({ canvas: el('view'), antialias: true, preserveDrawingBuffer: shots });
@@ -28,6 +30,9 @@ const cam = new THREE.PerspectiveCamera(38, 1, 0.1, 300);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 13, bottom: -9, near: 1, far: 60 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(sun, sun.target, new THREE.HemisphereLight(0xdceaf2, 0x8a7d6a, 1.25));
+
+// the game's own dust, cracks and rings; a landing's shake and the moment everything holds
+const fx = createFx(scene, cam, document.createElement('div')); let hold = 0, shaken = 0;
 
 /** The ground: worn paving with a mark every metre and a stronger one every five, so distances are read off it. */
 function paving() {
@@ -44,6 +49,7 @@ const stoneMat = new THREE.MeshStandardMaterial({ color: 0x8b8a86, roughness: 0.
 
 const env = (() => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 p;void main(){vec3 c=mix(vec3(.75,.72,.66),vec3(.5,.66,.82),smoothstep(0.,.8,p.y));c=mix(c,vec3(.42,.37,.3),smoothstep(0.,-.3,p.y));gl_FragColor=vec4(c,1.);}' }))); return new THREE.PMREMGenerator(renderer).fromScene(s).texture; })();
 
+const shown = {};
 let kits = null, course = null, drawn = new THREE.Group(), fighter = null, tr = null, runner = null, lane = null, frame = 0;
 scene.add(drawn);
 const tpl = {}, lib = {};
@@ -73,13 +79,16 @@ async function put(kind, id) {
   const c = kind === 'tonua' ? tonuaConfig : CONFIG[kind];
   if (!course || course.H !== c.height) { course = buildCourse(kits, c.height); course.H = c.height; meshes(); }
   if (fighter) scene.remove(fighter.root);
+  fx.clear(); hold = shaken = 0;
   lane = course.lanes.find((l) => l.id === id) || course.lanes[0];
   fighter = new KIND[kind](c, buildCharacterInstance(tpl[kind], kind));
   fighter.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
   scene.add(fighter.root);
   const g = course.ground;
-  world = { cfg: CONFIG, map: { ground: g, snapDown: CONFIG.matanui.ground.snapDown, groundHeight: (x, z, y) => g.height(x, z, y), sameLevel: () => true, resolve: (...a) => g.resolve(...a) }, fx: quiet(), audio: quiet(), shake: noop, hitStop: noop, onPlayerHurt: noop, onPlayerDead: noop, onCombo: noop, cinematic: () => false, enemies: [] };
+  world = { cfg: CONFIG, map: { ground: g, snapDown: CONFIG.matanui.ground.snapDown, groundHeight: (x, z, y) => g.height(x, z, y), sameLevel: () => true, surfaceAt: () => 'stone', resolve: (...a) => g.resolve(...a) }, fx, audio: quiet(), shake: (a) => { shaken = Math.min(1.2, Math.max(shaken, a)); }, hitStop: (t) => { hold = Math.max(hold, t); }, onPlayerHurt: noop, onPlayerDead: noop, onCombo: noop, cinematic: () => false, enemies: [] };
   tr = new Traverser(fighter, lib[kind], { cfg: CONFIG.traversal, routes: null, kind }); fighter.trav = tr; tr.explore = true;
+  // (his ways over a thing go on in their turn from one go at a lane to the next; `turn`: that one, for the pictures)
+  tr.turns = window.course.turn === undefined ? shown[kind] ||= {} : new Proxy({}, { get: () => window.course.turn });
   fighter.pos.set(lane.x, lane.y, lane.z); fighter.groundY = lane.y; fighter.onGround = true; fighter.facing = lane.facing;
   runner = new Runner(lane, fighter, tr); frame = 0;
   for (let i = 0; i < 20; i++) { g.dt = DT; fighter.update(DT, { moveX: 0, moveY: 0 }, lane.facing - Math.PI, world); }
@@ -88,9 +97,10 @@ async function put(kind, id) {
 }
 /** One frame of the game. `input` null: the lane's run. */
 function step(input = null, camYaw = null) {
-  course.ground.dt = DT;
-  const i = input || (runner && runner.step(DT)) || { moveX: 0, moveY: 0 };
-  fighter.update(DT, i, camYaw === null ? lane.facing - Math.PI : camYaw, world);
+  const dt = DT * (hold > 0 ? CONFIG.feel.hitStopScale : 1); hold = Math.max(0, hold - DT); shaken = Math.max(0, shaken - DT * 2.5);
+  fx.update(dt); course.ground.dt = dt;
+  const i = input || (runner && runner.step(dt)) || { moveX: 0, moveY: 0 };
+  fighter.update(dt, i, camYaw === null ? lane.facing - Math.PI : camYaw, world);
   frame++;
   return !!(runner && runner.done);
 }
@@ -99,6 +109,7 @@ const look = new THREE.Vector3();
 function view(side = Math.PI / 2, dist = 3.1, up = 0.28, at = null) {
   const H = fighter.height, t = at || look.set(fighter.pos.x, fighter.pos.y + H * 0.5, fighter.pos.z), a = side;
   cam.position.set(t.x + Math.sin(a) * dist * H * 1, t.y + up * H, t.z + Math.cos(a) * dist * H);
+  if (shaken > 0 && !shots) { const k = shaken * shaken * 0.6 * H / 3.6; cam.position.x += (Math.random() - 0.5) * k; cam.position.y += (Math.random() - 0.5) * k; cam.position.z += (Math.random() - 0.5) * k; }
   cam.lookAt(t); sun.target.position.copy(t); sun.position.set(t.x + 9, t.y + 17, t.z + 9); sun.target.updateMatrixWorld();
 }
 const size = (w, h, r = 1) => { renderer.setPixelRatio(r); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };

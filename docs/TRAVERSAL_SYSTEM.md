@@ -70,7 +70,6 @@ Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md
    | up | `PK_Step` | a low rock or block too deep to pass (`vault.up`): a running step up onto it, on from there |
    | scale | `PK_Step` | a taller rock whose side slopes (`vault.scale`): one foot on its side, the next on its crown. Tonua's own rule: he vaults rocks |
    | long, longer | `PK_Long`, `PK_Longer` | wide: both hands, legs through |
-   | dash into a slide | `PK_Dash` | the same at a sprint, with room beyond |
    | mantle | `PK_Mantle` | to his chest, or too deep to pass |
    | over | `PK_Mantle` | as high, but thin: up and down the far side |
    | wall, ledge | `PK_ClimbOn`, `PK_Climb`, `PK_Ledge` | higher: CLIMB. As soon as the edge is within reach he takes it, whatever the climbing cycle is at |
@@ -82,7 +81,8 @@ Design, research and the moves themselves: `design/mata-nui/reference/PARKOUR.md
 3. **Fitting it** (`parkour.js` `Placed`). The clip's path is warped so its contacts meet the real edge, top and landing;
    strides before the take-off are stretched to it; speed, distance and duration follow his run.
 4. **Hands and feet** (`limbIk.js`) are held on the real surface while the clip has them planted, and let go smoothly.
-5. **Out of it** he goes on in stride at the speed he came with. Beside a rock he is eased clear (`easeOut`), not pushed.
+5. **Out of it** he goes on in stride at the speed he came with. Beside a rock he is eased clear (`easeOut`), not pushed. What a hand or a foot
+   is put on may turn its limb `limbTurn` rad/s at most: an elbow never snaps round.
 6. **On a rock face** (`climbing.js`) he is moved along at most `climb.follow` H a second where the rock steps back or out,
    never put there in one frame. A pull-up ends shorter or farther in (`END_BY`) where its own end is a hollow or a wall.
    Held under a lip that is no place to stand, he goes along it until he has risen clear of it for a moment (`wayRound`).
@@ -101,6 +101,24 @@ himself where his feet fall short, on rocks, decks and walls whether registered 
 How far each gets, over a gap in shares of his height, platforms level: walking off 1.0 (Dreadnought 0.6), running off 1.4
 (1.0), a running jump 2.2 (1.8).
 
+**Landings** (0.62.3; `traverser.js` `landingKind`; `landing` and `jump` in the config).
+
+| He comes down | Landing |
+|---|---|
+| Stick ahead, onto a top about as high as the one he left (`landing.level`) | straight on into his run; a harder one bends his knees and costs a little speed |
+| Stick ahead, lower, with room | a roll (Dreadnought: down on a knee) |
+| Standing, or no room | on both feet, `PK_Land` |
+| Falling more than 15 m (`jump.skyDrop`) | free fall on the way (`TR_SkyFall`, the owner's Falling_1), then `PK_Hero`: Toaku and Super Tahu a fist into the ground, Dreadnought a knee and all his weight, the ground cracked under them |
+
+**Speed over obstacles** (0.62.3; `vault` in the config). A vault is played as fast as takes him over at the speed he came
+with (`evenly()` in `moves.js`), and he runs on at it. No vault ends in a slide any more.
+
+**Up from platform to platform** (0.62.3; `moves.js` `stepUpTo`; `aim.step`). Coming to the edge at a run or a jog with his feet
+no more than `high` H under it, he does not hang from it: he sets a foot on it and runs on at the speed he came with. He
+falls on along his own arc until just before that foot is down, then the leg drives him up (`PK_Step`; Dreadnought's
+upright `PK_StepUp`). Just after the take-off a jump that would end in too tall a step gets up to `lift` m/s more height
+and `push` x his speed. Lower than that his hands take it, and he comes in at the speed he had (`climb.pullKeep`).
+
 **The course** (`tools/parkour/course/`): 31 lanes of fences, walls, blocks, boulders, logs, cliffs, ledges, drops and a
 beam, on the game's own controller. `build.mjs <out> [tonua dir]` makes a page to watch or play; `shots.cjs` films every
 lane (`--sides`: from the front, both sides, the back and above, with the obstacle drawn thin; look at a changed clip this way); `tests/unit/traversal/course.test.mjs` runs them all for every fighter and fails on a jolt or a stop. Tonua runs it
@@ -118,7 +136,10 @@ shipped libraries no longer carry those three clips, so `--pack` names a directo
 
 **Since 0.62.0 the parkour moves are a set of their own**: 16 `PK_*` clips a fighter, made on his own rig, each fitted to what
 is in front of him (see above). They replaced the pack's vault, landings, climbing, mantle, drop and slide clips. The
-ledge hang and the hand-over-hand along it (`TR_Hang`, `TR_ShimmyR`, `TR_ShimmyL`) are now made from his own pull-up.
+ledge hang (`TR_Hang`) is made from his own pull-up. Sideways he moves by the pack's Braced Hang Shimmy again: along a
+ledge (`TR_ShimmyR`, `TR_ShimmyL`) with his hands on its edge, across a wall (`PK_SideR`, `PK_SideL`) with hands and feet
+flat on its face. On a wall every hand and foot holds the real rock; one on its way to the next hold keeps within
+`traversal.climb.near` of it, and takes hold when he stops (`Limbs.onRock`).
 
 What is left of the supplied pack (22 Mixamo animations on the Y Bot) is standing, walking, sprinting, jumping, falling
 and swimming, listed below. The catalogue of that part is `tools/traversal/catalogue.mjs`.
@@ -692,6 +713,34 @@ above, with a teleport spot and a check in `locations.spec.cjs` run for every fi
 tall, he needs more headroom and reach); `traversecheck.mjs`'s `checkClimb` / `checkVault` try an entry with the
 same bench the survey uses. The registry is queried only within a few metres of the fighter (16 m cells), so a
 registered climb costs nothing far from it.
+
+---
+
+## Tried all over the island
+
+`traversecheck.mjs` tries the places the island needs a way up; `node tools/matanui/roam.mjs --fighter=<id>` lets a
+fighter roam from about 2,150 places (the villages' streets, decks and roofs, the landmarks, the open land of every
+region; the villages' buildings, walls and roofs are ground there as in the game, `loadIsland(…, { landmarks: true })`) for 30 s each, running, jumping, vaulting, climbing and going off edges, and reports where he moved further in
+a frame than he can, ended under the ground, was trapped, or was in a move that did not end. `--at=<a report's start>`
+repeats one. What it found, and the rule each now follows (0.62.3; `tests/unit/traversal/island.test.mjs`):
+
+- **Beside a rock** (closer to its side than he is wide, on the ground, in the air, landing or sliding) he is eased out of
+  it, `easeOut` m/s faster than he moves (`Traverser.physics`); never onto the top of the next rock. A move that ends in
+  a rock's side steps him clear (`stepClear`).
+- **A river or a lava run down a hillside** has a straight surface between its samples, as it is drawn
+  (`Ground._levelAt`), not a step every 3 m.
+- **At the foot of a lavafall** he is in the pool he stands in, not at the level of the lava over the brink (`sense`).
+- **Over an obstacle** he lands where the probe found ground, never in what stands behind it (`moves.js` `further`), and
+  is raised over its edge from where he is.
+- **Where a face's top overhangs** he climbs on where he is; he is not lifted onto what hangs over him.
+- **A lip off to his side** (the climb ends beside where he is) he moves over to in the pull-up, rather than being put
+  there first.
+- **Fallen into the spread foot of a giant tree** he is eased out of it like out of a rock, up to 8 m.
+- **Caught late at a lip** the pull-up goes straight to where it ends, not first over the edge and then along it.
+- **Deep in lava** he rises to its surface at 7 m/s, not at once.
+
+The old Ko-Wahi test wall (developer test area only) stood inside the rebuilt Ko-Koro; it is now on the open shore
+north-west of it, so `ko-wahi-wall` measures the climb again.
 
 ---
 

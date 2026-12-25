@@ -132,7 +132,7 @@ test('on a face, the stick held to the side climbs across it between its sides (
     const T = {}, pose = () => { for (const n of f.channels) T[n] = 0; tr.animTargets(T, f.inst.actions); return T; };
     const y0 = f.pos.y, x0 = f.pos.x;
     let right = 0;
-    across(1, EAST, 1, () => { right = Math.max(right, pose().TR_ShimmyR || 0); });
+    across(1, EAST, 1, () => { right = Math.max(right, pose().PK_SideR || 0); });
     assert.equal(tr.mode, 'climb', `${kind}: still on the face`);
     assert.ok(f.pos.x > x0 + 0.4, `${kind}: across to his right (${x0.toFixed(2)} -> ${f.pos.x.toFixed(2)})`);
     assert.ok(Math.abs(f.pos.y - y0) < 1e-6, `${kind}: at the same height`);
@@ -150,7 +150,7 @@ test('on a face, the stick held to the side climbs across it between its sides (
     // on a ladder nothing goes across (poseClimb shows no shimmy without a face)
     tr.side = 0.5; const face = tr.face; tr.face = null;
     const p = pose();
-    assert.ok(!(p.TR_ShimmyR > 0) && !(p.TR_ShimmyL > 0), `${kind}: no shimmy off a face`);
+    assert.ok(!(p.PK_SideR > 0) && !(p.PK_SideL > 0), `${kind}: no shimmy off a face`);
     tr.face = face; tr.side = 0;
   }
 });

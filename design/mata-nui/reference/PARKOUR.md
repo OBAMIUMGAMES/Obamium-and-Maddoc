@@ -84,12 +84,20 @@ Read (search excerpts): https://gamedeveloper.com/design/center-of-mass-tools-an
 https://www.redbull.com/us-en/how-to-rip-perfect-entry-cliff-diving . Pose pages of meshy.ai and animationmentor.com refuse
 automatic reading: not used. No recording's motion is in these clips.
 
+## Landings, vaults and the climb sideways (0.62.3)
+
+- **A long fall** (over 15 m) ends on the ground, not in a jog: a fist and a knee for Toaku and Super Tahu, a knee under all his
+  weight for Dreadnought. Made for each of them, over the recorded take-offs and runs, not taken from a recording.
+- **Platform to platform**: level, the landing is a stride of the run; higher, a foot goes on the edge and the leg drives him up.
+- **Vaults** keep the speed he came with. None goes into a slide.
+- **Sideways on a wall** hands and feet move as in the pack's Braced Hang Shimmy, each held on the real rock.
+
 ## Recordings used and studied
 
 | Source | Licence | Use |
 |---|---|---|
 | Parkour Mocap (GLB) by codepawl, https://huggingface.co/datasets/codepawl/parkour-mocap-glb | Apache 2.0, credit | vaults, mantles, drops: movement refitted to our rigs |
-| CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (FBX form: https://huggingface.co/datasets/gbionics/cmu-fbx) | free to use, also in products; the raw data is not to be resold; credit | runs, dive rolls (127_06, 127_24, 128_11, 16_55): refitted; ladder and ledge takes studied |
+| CMU Graphics Lab Motion Capture Database, http://mocap.cs.cmu.edu (FBX form: https://huggingface.co/datasets/gbionics/cmu-fbx) | free to use, also in products; the raw data is not to be resold; credit | runs, dive rolls and turns in the air (127_06, 127_24, 128_11, 16_55, 90_08): refitted; ladder and ledge takes studied |
 | Universal Animation Library 1 and 2 by Quaternius, https://quaternius.com/packs/universalanimationlibrary2.html | CC0 | studied only |
 | LAAS-CNRS parkour database, https://gepettoweb.laas.fr/parkour/ (Maldonado, Bailly, Soueres, Watier 2017) | none stated | studied only (pull-up and landing timing); no motion taken from it |
 | Game Animation Sample, https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016 | not for use with AI, Unreal only | not downloaded; its public description of the method only |

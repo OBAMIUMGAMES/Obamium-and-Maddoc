@@ -16,6 +16,9 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 /** The clips that grip (they carry finger tracks); every other clip's fingers take TR_Hands' rest pose. */
 export const GRIPPING = new Set(['TR_Hang', 'TR_ShimmyR', 'TR_ShimmyL']);
 
+/** Clips made without fingers that want the run's closed fists. */
+const FISTS = new Set(['TR_Sprint', 'PK_Hero']);
+
 const FINGER = /Hand(Thumb|Index|Middle|Ring|Pinky)\d\.quaternion$/;
 
 const hasFingers = (action) => !!action.getClip && action.getClip().tracks.some((t) => FINGER.test(t.name));
@@ -65,7 +68,7 @@ export function attachTraversalClips(fighter, lib) {
   let hands = null;
   for (const [name, own] of Object.entries(lib.clips)) {
     if (inst.actions[name]) { if (name !== 'TR_Hands') names.push(name); continue; }     // (already there)
-    const clip = name === 'TR_Sprint' && inst.actions.Run && inst.actions.Run.getClip ? withHandsOf(own, inst.actions.Run.getClip()) : own;
+    const clip = FISTS.has(name) && inst.actions.Run && inst.actions.Run.getClip ? withHandsOf(own, inst.actions.Run.getClip()) : own;
     const a = inst.mixer.clipAction(clip);
     const m = lib.meta.clips[name];
     if (m.mode === 'once') { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.timeScale = 0; }
@@ -133,11 +136,14 @@ export function clipMeasures(meta, scale, off = 0) {
   M.hang = hangOff('TR_Hang');
   M.shimmyR = hangOff('TR_ShimmyR');
   M.shimmyL = hangOff('TR_ShimmyL');
+  // across a wall: his own clip for it, at its own speed; its hands and feet this far (their joints) from the rock they hold
+  M.sideways = C.PK_SideR && C.PK_SideL ? C.PK_SideR.speed * scale : 0;
   // climbing: the wall this far in front of the position in the climbing cycle, and the cycle's own speed
   const cl = C.PK_Climb, r = { x: 0, y: 0, z: 0 };
   M.climbClip = cl ? -rootAt(cl, 0, r).z * scale : 0;
   M.climbOut = M.climbClip + off;
   M.climbIdle = M.climbOut;
+  M.gripHand = cl && cl.grip ? cl.grip[0] * scale + off : 0; M.gripFoot = cl && cl.grip ? cl.grip[1] * scale : 0;
   M.climb = cl ? (cl.gain / cl.duration) * scale : 1;
   // ground speeds at rate 1, m/s
   const sp = (name) => (C[name] && C[name].speed ? C[name].speed * scale : 1);

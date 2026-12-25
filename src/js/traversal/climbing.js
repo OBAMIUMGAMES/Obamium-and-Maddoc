@@ -21,7 +21,7 @@ import { readSurface, surfaceUAt, surfaceNear, surfaceAt, dropAt, groundAlong, h
 import { clamp, lerp, smooth, approach } from './kit.js';
 import { Placed, timeAtZ, yawAt } from './parkour.js';
 import { vaultProbe, isWater, fluidHere } from './probes.js';
-import { mantleOnto } from './moves.js';
+import { mantleOnto, inTurn, fliesIn } from './moves.js';
 
 const _a = { x: 0, y: 0, z: 0 }, _b = { x: 0, y: 0, z: 0 }, _e = { x: 0, y: 0, z: 0 }, _q = { x: 0, z: 0 }, _o = [0, 0], _sl = { x: 0, z: 0 };
 const _o2 = [0, 0];
@@ -287,7 +287,8 @@ function stepClimbOn(tr, dt, ctl, world) {
   const f = tr.f, P = tr.placed, m = P.m, E = m.events, prev = tr.ct;
   tr.ct = P.t = Math.min(E.wall, prev + dt * P.rate);
   P.body(tr.ct, _a);
-  f.pos.set(_a.x, Math.max(_a.y, tr.g.height(_a.x, _a.z, _a.y + 0.3)), _a.z);
+  const gy = tr.g.height(_a.x, _a.z, _a.y + 0.3);
+  f.pos.set(_a.x, gy > _a.y + tr.g.c.stepUp ? _a.y : Math.max(_a.y, gy), _a.z);          // (not onto what hangs over him there)
   f.facing = P.yaw(tr.ct);
   tr.stride = tr.speed;
   if (prev < E.push && tr.ct >= E.push) world.audio.jump();
@@ -397,9 +398,9 @@ function letGo(tr, nx, nz, world) {
  * Where something stands in the way out, or what is under it is no ground to land on: no.
  */
 function diveOff(tr, nx, nz, world) {
-  const m = tr.C.PK_WallDive, D = tr.cfg.dive, f = tr.f, g = tr.g;
-  if (!m) return false;
-  const k = Math.sqrt(tr.H / 3.6), v = D.out * k, G = world.cfg.arena.gravity, up = D.rise * k;
+  const D = tr.cfg.dive, f = tr.f, g = tr.g;
+  if (!tr.C.PK_WallDive) return false;
+  const k = Math.sqrt(tr.H / 3.6), v = D.out * k, G = world.cfg.arena.gravity, up = tr.prof.tumble ? D.flip.wall * k : D.rise * k;
   // along the arc: nothing in it, down to the ground
   let x = f.pos.x, y = f.pos.y, z = f.pos.z, ly = -Infinity;
   for (let t = 0.1; t < 3; t += 0.1) {
@@ -414,14 +415,15 @@ function diveOff(tr, nx, nz, world) {
   if (!isWater(w.kind) && f.pos.y - ly < 0.15 * tr.H) return false;           // (his feet all but on the ground)
   tr.endPlaced(true);
   tr.face = tr.ladder = tr.surf = tr.ledge = null;
-  tr.wd = { nx, nz, v, up, x: f.pos.x, y: f.pos.y, z: f.pos.z, turn: angleDelta(f.facing, Math.atan2(nx, nz) + Math.PI) };
+  const clip = inTurn(tr, 'wall', ['PK_WallFlip', 'PK_WallDive']), m = tr.C[clip];
+  tr.wd = { clip, nx, nz, v, up, x: f.pos.x, y: f.pos.y, z: f.pos.z, turn: angleDelta(f.facing, Math.atan2(nx, nz) + Math.PI) };
   tr.ct = m.events.wall || 0;
   tr.go('wallDive');
   world.audio.step(0.5);
   return true;
 }
 function stepWallDive(tr, dt, ctl, world) {
-  const f = tr.f, W = tr.wd, m = tr.C.PK_WallDive, E = m.events, s = tr.s, t0 = E.wall || 0;
+  const f = tr.f, W = tr.wd, m = tr.C[W.clip], E = m.events, s = tr.s, t0 = E.wall || 0;
   tr.ct = Math.min(E.takeoff, tr.ct + dt);
   const a = rootAt(m, t0, _a), z0 = a.z, y0 = a.y, r = rootAt(m, tr.ct, _b);
   f.pos.set(W.x + W.nx * (r.z - z0) * s, W.y + Math.max(0, r.y - y0) * s, W.z + W.nz * (r.z - z0) * s);
@@ -430,7 +432,8 @@ function stepWallDive(tr, dt, ctl, world) {
   f.vel.set(W.nx * W.v, W.up, W.nz * W.v);
   f.onGround = false;
   tr.speed = W.v; tr.wd = null;
-  tr.fly = { clip: 'PK_WallDive', from: E.takeoff, to: E.land, own: true, out: Math.atan2(W.nx, W.nz) };
+  if (tr.prof.tumble) fliesIn(tr, W.clip, Math.atan2(W.nx, W.nz));
+  else tr.fly = { clip: W.clip, from: E.takeoff, to: E.land, own: true, out: Math.atan2(W.nx, W.nz) };
   tr.toAir('clip');
   world.audio.whoosh();
   world.fx.dust(f.pos, 5, 2 * tr.H / 3.6, tr.H / 3.6);
@@ -510,8 +513,8 @@ function layLedge(tr, L, s, t0, pitch = 0) {
   // (up a leaning face the edge is still well ahead of his feet: he comes up to it over as much of the clip as that takes)
   else {
     pointOn(L, s, -rootAt(m, t0, _b).z * sc, _q);
-    const need = Math.max(C.grabBlend + 0.08, Math.hypot(f.pos.x - _q.x, f.pos.z - _q.z) / C.pullIn), w = Math.min(need, Math.max(E.go - 0.3 - t0, C.grabBlend + 0.08), E.go - 0.04 - t0);   // (caught late, his feet nearly up: on the top before he walks on)
-    P.key(t0 + w, 0, 0, 0);
+    const need = Math.max(C.grabBlend + 0.08, Math.hypot(f.pos.x - _q.x, f.pos.z - _q.z) / Math.max(C.pullIn, C.pullKeep * (tr.cameAt || 0))), w = Math.min(need, Math.max(E.go - 0.3 - t0, C.grabBlend + 0.08), E.go - 0.04 - t0);   // (caught late, his feet nearly up: on the top before he walks on)
+    if (t0 + w < E.go - 0.2) P.key(t0 + w, 0, 0, 0);                           // (later than that, straight to where he ends)
     P.slow = Math.max(0.35, w / need); P.slowTo = t0 + w;                     // (... and slower where there is not enough of it)
   }
   // where he ends: clear of what stands there (endRoom), his feet on a natural top's own ground
@@ -521,6 +524,14 @@ function layLedge(tr, L, s, t0, pitch = 0) {
   g.pushOut(_q.x, _q.z, tr.R, L.y, _o);
   let ex = _o[0] - _q.x, ez = _o[1] - _q.z;
   if (Math.hypot(ex, ez) > C.endSide || ex * L.nx + ez * L.nz > C.endPush) ex = ez = 0;
+  if (L.surface) {
+    // rock standing up beside him where he comes up: that much farther from it, if there is ground there
+    pointOn(L, s, end, _q);
+    const W = 1.6 * tr.R, x0 = _q.x + ex, z0 = _q.z + ez, at = (u, d) => g.openGround(x0 + P.fx * u + P.fz * d, z0 + P.fz * u - P.fx * d);
+    const free = (sg) => { let w = W; for (const u of [-0.8 * tr.R, 0, 0.7 * tr.R]) { const y = at(u, 0) + 0.2 * tr.H; for (let d = 0.2 * tr.R; d < w; d += 0.2 * tr.R) if (at(u, sg * d) > y) w = d; } return w; };
+    const a = free(1), b = free(-1), k = a < W && b < W ? (a - b) / 2 : a < W ? a - W : W - b, d = clamp(k, -C.endSide, C.endSide);
+    if (d && Math.abs(at(0, d) - at(0, 0)) < 0.2 * tr.H) { ex += P.fz * d; ez -= P.fx * d; }
+  }
   const go = rootAt(m, E.go, _b).z * sc + by, sx = ex * P.fz - ez * P.fx, sz = ex * P.fx + ez * P.fz + by;
   const oy = (u) => {
     if (!L.surface) return dh;
@@ -552,6 +563,7 @@ export function startPull(tr, L, s, world, pitch = 0, t0 = -1) {
     if (y > rootAt(m, E.pull, _a).y) for (t0 = E.pull; t0 < Math.min(E.foot, E.go - 0.16) && rootAt(m, t0, _a).y < y; t0 += 0.02);
   }
   tr.ledge = L; tr.hs = s;
+  tr.cameAt = Math.hypot(f.vel.x, f.vel.z);                                 // (in at a run: his body goes on in at it)
   f.vel.set(0, 0, 0);
   tr.sprint = false; tr.on = null; tr.caught = false;
   tr.face = null; tr.ladder = null;
@@ -569,7 +581,7 @@ function stepPull(tr, dt, ctl, world) {
     f.turnTowards(Math.atan2(dx, dz), 10, dt);
     tr.speed = approach(tr.speed, J.v, tr.prof.accel * dt); tr.stride = tr.speed;
     f.vel.x = Math.sin(f.facing) * tr.speed; f.vel.z = Math.cos(f.facing) * tr.speed;
-    f.physics(dt, world, 0);
+    tr.physics(dt, world);
     if (!f.onGround) { tr.hj = null; tr.ledge = null; tr.toAir('fall'); return; }
     // (near enough - or as near as the rock before the edge lets him)
     J.stuck = J.last !== undefined && J.last - d < tr.speed * dt * 0.3 ? (J.stuck || 0) + dt : 0; J.last = d;
@@ -601,7 +613,8 @@ function stepPull(tr, dt, ctl, world) {
   if (tr.ct >= m.duration - 1e-4 || (tr.ct >= E.go && (moving || tr.jumpBuf > 0))) {
     tr.ledge = null;
     tr.endPlaced();
-    tr.toGround(moving ? tr.prof.walk[1] * 0.9 : 0);
+    tr.toGround(moving ? Math.max(tr.prof.walk[1] * 0.9, Math.min(tr.prof.run, tr.cfg.climb.pullKeep * (tr.cameAt || 0))) : 0);
+    tr.cameAt = 0;
   }
 }
 
@@ -963,7 +976,9 @@ function wayRound(tr, pl, y, facing, out) {
 const _pr = { x: 0, z: 0, uM: 0, uH: 0 };
 function pullOver(tr, pl, y, facing, lip, world) {
   const f = tr.f, lean = tr.surf.beta;
-  f.pos.set(pl.x, y, pl.z); f.facing = facing;
+  // (the lip lies off to his side: over to it in the pull-up, not put there)
+  if (Math.hypot(pl.x - f.pos.x, pl.z - f.pos.z) < 0.12 * tr.H) f.pos.set(pl.x, y, pl.z); else f.pos.y = y;
+  f.facing = facing;
   tr.surf = null;
   startPull(tr, lip.L, lip.s, world, lean);
 }
@@ -1037,7 +1052,9 @@ function stepSurface(tr, dt, ctl, world) {
   sf.free = tr.dbg.held ? 0 : (sf.free || 0) + dt;
   if (sf.round && sf.free > 0.2 && Math.abs(tr.side) > 0) { sf.round = 0; sf.tried = 0; }
   // the foot: the ground again
-  const gy = g.height(pl.x, pl.z, y + 0.3);
+  let gy = g.height(pl.x, pl.z, y + 0.3);
+  // (rock closing in over him where that would take him: he goes on up where he is, he is not put on top of it)
+  if (gy > y + g.c.stepUp) { pl.x = f.pos.x; pl.z = f.pos.z; tr.side = 0; gy = Math.min(y, g.height(pl.x, pl.z, y + 0.3)); }
   // (where the rock steps back or out he is taken there, not put there)
   const mx = pl.x - f.pos.x, mz = pl.z - f.pos.z, far = Math.hypot(mx, mz), most = C.follow * tr.H * dt, k = far > most ? most / far : 1;
   f.pos.set(f.pos.x + mx * k, Math.max(y, gy), f.pos.z + mz * k);
@@ -1084,14 +1101,15 @@ function poseClimbIdle(tr, T, A) { T.PK_Climb = 1; A.PK_Climb.timeScale = 0; ret
 function poseClimb(tr, T, A) {
   const P = tr.prof, M = tr.M, v = tr.vy;
   if (tr.on) { T.PK_ClimbOn = 1; A.PK_ClimbOn.time = tr.on.t; return 16; }
-  // across a face: the braced shimmy, at the rate of the move (never on a ladder)
-  const sd = tr.face && A.TR_ShimmyR && A.TR_ShimmyL ? tr.side : 0, sv = P.shimmy * tr.cfg.climb.side;
+  // across a face, at the rate of the move (never on a ladder)
+  const own = M.sideways && A.PK_SideR && A.PK_SideL, R = own ? 'PK_SideR' : 'TR_ShimmyR', L = own ? 'PK_SideL' : 'TR_ShimmyL', at = own ? M.sideways : M.shimmy;
+  const sd = tr.face && A[R] && A[L] ? tr.side : 0, sv = P.shimmy * tr.cfg.climb.side;
   const r = sd > 0 ? smooth(0.05, 0.3, sd / sv) : 0, l = sd < 0 ? smooth(0.05, 0.3, -sd / sv) : 0;
   T.PK_Climb = Math.max(0, 1 - r - l);
-  if (sd !== 0) { T.TR_ShimmyR = r; T.TR_ShimmyL = l; }
+  if (sd !== 0) { T[R] = r; T[L] = l; }
   // the cycle at the rate of the climb, up and down (still when he stops: it carries on where it was)
   A.PK_Climb.timeScale = Math.abs(v) > 0.01 ? v / M.climb : 0;
-  if (sd !== 0) { A.TR_ShimmyR.timeScale = sd > 0.01 ? sd / M.shimmy : 0; A.TR_ShimmyL.timeScale = sd < -0.01 ? -sd / M.shimmy : 0; }
+  if (sd !== 0) { A[R].timeScale = sd > 0.01 ? sd / at : 0; A[L].timeScale = sd < -0.01 ? -sd / at : 0; }
   return tr.t < 0.3 ? 12 : 8;
 }
 function poseClimbOn(tr, T, A) {
@@ -1121,7 +1139,7 @@ function posePull(tr, T, A) {
   return tr.mode === 'mantle' ? 20 : 16;
 }
 function poseLower(tr, T, A) { T.PK_Down = 1; A.PK_Down.time = tr.ct; return 14; }
-function poseWallDive(tr, T, A) { T.PK_WallDive = 1; A.PK_WallDive.time = tr.ct; return 22; }
+function poseWallDive(tr, T, A) { const c = tr.wd.clip; T[c] = 1; A[c].time = tr.ct; return 22; }
 
 /** The climbing modes (traverser.js MODES). */
 export const CLIMB_MODES = {

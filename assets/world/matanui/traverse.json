@@ -2,7 +2,7 @@
  "version": 1,
  "about": "The island's own traversal, surveyed: natural climbs (one per place the island needs a way up) and natural obstacles to vault, each tried by every playable fighter with the game's traversal controller on the island's ground; the places with no natural climb, and why. Used by the developer's tools only (teleports, route tour, the map's developer layer); nothing here makes anything climbable. design/mata-nui/env-overhaul/ROUTES.md",
  "generator": "tools/matanui/traversecheck.mjs",
- "island": "4cf5fbb902ca92ac",
+ "island": "03e5816cdfcca328",
  "fighters": {
   "toaku": {
    "height": 3.6,
@@ -14,7 +14,7 @@
   "tahu": {
    "height": 3,
    "radius": 0.75,
-   "vaultMax": 0.6,
+   "vaultMax": 0.65,
    "mantleMax": 1.06,
    "vaultDepth": 3.4
   },
@@ -481,16 +481,16 @@
    "name": "Po-Wahi: 17 m of rock toward naho bay",
    "purpose": "waterview",
    "toward": "naho_bay",
-   "x": 178.54,
-   "y": 8.75,
-   "z": -951.85,
+   "x": 178.19,
+   "y": 8.72,
+   "z": -951.5,
    "facing": 3.927,
    "h": 16.8,
    "material": "rock",
    "top": {
-    "x": 180.02,
-    "y": 50.78,
-    "z": -956.07
+    "x": 177.91,
+    "y": 50.76,
+    "z": -956.89
    },
    "seed": {
     "region": "po",
@@ -507,22 +507,22 @@
      "toaku": {
       "ok": true,
       "how": "face",
-      "time": 18,
-      "gained": 41.76,
+      "time": 18.3,
+      "gained": 42.08,
       "stage": "top"
      },
      "tahu": {
       "ok": true,
       "how": "face",
       "time": 21.5,
-      "gained": 42.01,
+      "gained": 42.05,
       "stage": "top"
      },
      "dreadnought": {
       "ok": true,
       "how": "face",
-      "time": 26.6,
-      "gained": 41.68,
+      "time": 25.6,
+      "gained": 41.96,
       "stage": "top"
      }
     },
