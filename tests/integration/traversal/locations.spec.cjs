@@ -615,7 +615,7 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     await shot(name, 'climbing');
     // the stick held up the face; let go once he is pulled up over its lip, as a player stops on a summit and as the
     // survey does (traversecheck.mjs checkClimb: held on, a small rock's top is walked off its far side)
-    const pull = up.stopped ? up : await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: pulled });
+    const pull = up.stopped ? up : await tv.run({ frames: 10800, stick: 1, aim: s0.facing, until: pulled });
     const top = await tv.run({ frames: 600, aim: s0.facing, until: toTop });
     await shot(name, 'top');
     const gained = top.state.pos.y - s0.pos.y, held = top.state.trail.includes('climb') || top.state.trail.includes('hangJump');
@@ -663,7 +663,8 @@ const EXPLORE_BUTTONS = ['#btn-xjump', '#btn-sprint', '#btn-climb', '#btn-vault'
     await shot('network-lateral', 'across');
     const moved = Math.abs(along(cross.state) - a0), rise = cross.state.pos.y - y0;
     const held = up.state.mode === 'climb' && cross.state.mode === 'climb' && cross.lowest > y0 - 1.2;
-    const top = await tv.run({ frames: 4800, stick: 1, aim: s0.facing, until: toTop });
+    // (the way across goes up the mountain's own flank, not the survey's 60 m: up to 290 m, 160 s at a climb)
+    const top = await tv.run({ frames: 10800, stick: 1, aim: s0.facing, until: toTop });
     await shot('network-lateral', 'top');
     report('network-lateral', `lateral climbing on ${wide && wide.id} (${f2(wide && wide.h)} m of natural rock): the stick to the side moves him across it, still climbing; then up onto its top`,
       ok && walk.stopped && held && moved >= 1.0 && Math.abs(rise) < 1.5 && top.stopped && !cross.weaponOut,
