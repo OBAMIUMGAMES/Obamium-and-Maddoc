@@ -21,6 +21,12 @@ def ease(a, b, t):
     return s * s * s * (s * (6 * s - 15) + 10)
 
 
+def natural(u, out=0.55):
+    """Where an elbow goes for an arm that points along u (out, up, forward, on the chest): behind it while it hangs, under it when it
+    reaches ahead, in front of it when it is over his head - and always a little to the outside."""
+    side = abs(u[0]); out = out * (1 - 0.45 * max(0.0, u[1])); return np.array([out * (1 - 0.6 * side), -u[2] - 0.55 * side - 0.12, u[1] * (0.55 if u[1] > 0 else 1.0) - 0.30 * side])
+
+
 def euler(pitch=0.0, yaw=0.0, roll=0.0):
     return Rot.from_euler('YXZ', [yaw, pitch, roll], degrees=True).as_matrix()
 
@@ -71,6 +77,7 @@ class Score:
         self.free = {n: [] for n in ('hL', 'hR', 'fL', 'fR')}
         self.set = {n: [] for n in ('hL', 'hR', 'fL', 'fR')}
         self.pole = {n: [] for n in ('hL', 'hR', 'fL', 'fR')}
+        self.led = {'hL': [], 'hR': []}                                    # (when an elbow's way is a hold's own)
         self.rest = []                                            # (t0, t1): lying or sliding on the ground there, by his own shape
         self.boxes, self.marks, self.props = [], [], {}
 
@@ -104,7 +111,7 @@ class Score:
         """A hand set on the rock from t0 to t1: its palm at `at`, its fingers pointing `fingers`, facing `palm`.
         turn (ta, tb, fingers, palm): it rolls over to that between ta and tb, where it is (a hang become a press)."""
         self.set['h' + s].append(dict(t0=t0, t1=t1, at=np.array(at, float), f=unit(np.array(fingers, float)), p=unit(np.array(palm, float)), soft=soft, turn=turn))
-        if pole is not None: self.pole['h' + s] += [(t0, pole), (t1, pole)]
+        if pole is not None: self.pole['h' + s] += [(t0, pole), (t1, pole)]; self.led['h' + s].append((t0, t1))
     def step(self, s, t0, t1, at, pitch=((0, 0),), yaw=0.0, soft=0.08, slope=0.0):
         """A foot set down from t0 to t1: the ball of it at `at` (x, y, z); pitch keys (share of the plant 0..1, heel up +)."""
         self.set['f' + s].append(dict(t0=t0, t1=t1, at=np.array(at, float), yaw=yaw, slope=slope, soft=soft, pitch=Track([(a, b) for a, b in pitch])))
@@ -372,7 +379,10 @@ class Score:
                         sh = f['at'] + C @ (r.p(side + 'Shoulder') - r.p(top))
                         o = sh + C @ cl @ (r.p(side + 'Arm') - r.p(side + 'Shoulder'))
                     a, b, u0, v0 = r.upper, r.fore, r.p(side + 'ForeArm') - r.p(side + 'Arm'), r.p(side + 'Hand') - r.p(side + 'ForeArm')
-                    pole = self.poles[key](t) if self.poles[key] else np.array([0.55, -0.45, -0.75])
+                    pole = natural(M @ (C.T @ unit(at - o)))
+                    if self.led[key]:
+                        k = 1 - ease(0, 0.22, min(max(x - t, t - y, 0) for x, y in self.led[key]))
+                        if k > 0: pole = unit(pole) * (1 - k) + unit(np.array(self.poles[key](t))) * k
                     pw, rest_pole, names = C @ (M @ pole), -Z, (side + 'Arm', side + 'ForeArm', side + 'Hand')
                 else:
                     a, b, u0, v0 = r.thigh, r.shin, r.p(side + 'Leg') - r.p(side + 'UpLeg'), r.p(side + 'Foot') - r.p(side + 'Leg')

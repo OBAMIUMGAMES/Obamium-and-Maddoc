@@ -7,7 +7,7 @@ bend says, and where there is no bend, where it lay before and will lie after.
 """
 import math
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.linalg import solveh_banded
 from scipy.spatial.transform import Rotation as Rot
 
@@ -301,4 +301,21 @@ def finish(rig, G, P, fps, sets, times, boxes, g=None):
     small = [i for i in rig.order if ('Hand' in rig.names[i] and not rig.names[i].endswith('Hand')) or 'Toe' in rig.names[i]]
     own = {i: turned(np.einsum('tji,tjk->tik', G[:, rig.parent[i]], G[:, i]), np.zeros(len(G)), fps, 420) for i in small}
     for i in small: G[:, i] = np.einsum('tij,tjk->tik', G[:, rig.parent[i]], own[i])
-    return G, P
+    return lifted(rig, G, P, boxes), P
+
+
+def lifted(rig, G, P, boxes):
+    """No foot is left in the ground by what evened it: the leg takes it up by as much."""
+    G = G.copy()
+    for _ in range(2):
+        X = places(rig, G, P)
+        for side in SIDES:
+            ix = np.where([rig.names[o] in (side + 'Leg', side + 'Foot', side + 'ToeBase') for o in rig.owner])[0]; o = rig.owner[ix]
+            v = X[:, o] + np.einsum('tnij,nj->tni', G[:, o], rig.V[ix] - rig.Pr[o]); fl = np.zeros(v.shape[:2])
+            for b in boxes:
+                # (a thing's top counts only for a foot that is on it, not for one going by its side)
+                if b['y'][0] < 0.05: fl = np.where((v[..., 2] > b['z'][0]) & (v[..., 2] < b['z'][1]) & (v[..., 1] > b['y'][1] - 0.10), b['y'][1], fl)
+            low = np.maximum(0, (fl - v[..., 1]).max(1) - 0.008)
+            if low.max() < 0.004: continue
+            e = np.zeros((len(G), 3)); e[:, 1] = np.minimum(0.10, np.maximum(low, gaussian_filter1d(maximum_filter1d(low, 5), 1.5))); bring(rig, G, side, False, e)
+    return G

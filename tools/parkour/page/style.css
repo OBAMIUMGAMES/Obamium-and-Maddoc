@@ -19,12 +19,14 @@ button[aria-pressed=true]{background:var(--hot);color:var(--hotink);font-weight:
 #stage{position:relative;overflow:hidden;background:#b8cfd2}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #tags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#tags span{position:absolute;left:0;top:0;background:#15302fe0;padding:2px 9px;border-radius:5px;font-size:14px;white-space:nowrap;will-change:transform}
+#tags span{position:absolute;left:0;top:0;background:#15302fe0;padding:1px 7px;border-radius:5px;font-size:13px;white-space:nowrap;will-change:transform}
+#tags span[hidden]{display:none}
 #wait{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:#b8cfd2;color:#15302f;font-weight:600}
 #wait p{margin:0}progress{width:220px;accent-color:#d6492a}
 #wait[hidden]{display:none}
-#cams{position:absolute;z-index:2;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-#cams button{background:#15302fd9;padding:6px 11px}#cams button[aria-pressed=true]{background:var(--hot)}
+#cams{display:flex;gap:6px}
+#cams button{background:none;box-shadow:inset 0 0 0 1px var(--line);min-height:40px;padding:4px 11px}#cams button[aria-pressed=true]{background:var(--soft);color:var(--deep)}
+#cams button:last-child{margin-left:auto}
 #deck{padding:12px 20px 16px;display:grid;gap:10px}
 #variants,#speeds{display:flex;gap:6px;flex-wrap:wrap}
 #line{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center}
@@ -37,13 +39,13 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 #how{max-width:75ch}#size{color:var(--soft);font-size:15px}
 #note #credit{grid-column:1/-1;color:var(--soft);font-size:13px;margin-top:-8px}
 @media(max-width:860px){
- body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
- aside{padding:10px 12px 8px;gap:8px;overflow:visible}h1{display:none}
- #who,#moves,#variants{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
- #who button,#moves button,#variants button{flex:none;min-height:44px}#moves button{background:var(--mid)}
- #who button small{display:none}
- main{height:auto}#deck{padding:8px 12px 12px;gap:8px}
+ html,body{height:auto}body{display:block;overflow:auto}
+ aside{padding:8px 12px;gap:6px;overflow:visible}h1{display:none}
+ #who,#moves,#variants,#cams{display:flex;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+ #who button,#moves button,#variants button,#cams button{flex:none;min-height:44px;white-space:nowrap}#moves button{background:var(--mid)}
+ #who button small{display:none}#cams button{font-size:15px;padding:4px 10px}
+ main{display:block;height:auto}#stage{height:max(300px,50svh)}#deck{padding:8px 12px 14px;gap:8px}
  #line{gap:8px}#speeds{flex-wrap:nowrap;gap:4px}#speeds button{padding:6px 8px}
- #note{grid-template-columns:minmax(0,1fr);gap:3px;min-height:128px;font-size:15px;line-height:1.35}#phase{font-size:20px}#note #credit{margin-top:5px;font-size:12px}
- #tags span{font-size:13px;padding:1px 6px}#cams{left:12px}#cams button{font-size:14px;padding:4px 9px}
+ #note{grid-template-columns:minmax(0,1fr);gap:4px;font-size:15px;line-height:1.4}#phase{font-size:20px}#note #credit{margin-top:5px;font-size:12px}
+ #tags span{font-size:11px;padding:0 5px}
 }

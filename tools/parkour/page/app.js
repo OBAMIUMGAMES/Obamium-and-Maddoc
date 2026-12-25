@@ -8,7 +8,7 @@ import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const $ = (id) => document.getElementById(id);
 const FOLK = {
-  tonua: { name: 'Tonua', size: '1.75 m', style: 'Quick and showy: short touches, dives and rolls, straight back into the run.' },
+  tonua: { name: 'Tonua', size: '1.75 m', style: 'Quick and always showing off: whatever is low enough he goes over heels over head, and he lands running.' },
   tahu: { name: 'Super Tahu', size: '3.0 m', style: 'Athletic and fluid, with a slightly longer stride for the height.' },
   toaku: { name: 'Toaku', size: '3.6 m', style: 'Athletic and powerful: one strong push, long flight, soft landing.' },
   dreadnought: { name: 'Dreadnought', size: '5.2 m', style: 'Heavy and deliberate: strength and reach in place of jumps, and every step sinks.' },
@@ -16,6 +16,13 @@ const FOLK = {
 const ORDER = ['tonua', 'tahu', 'toaku', 'dreadnought'];
 const HOW = {
   'short_vault/Narrow fence': ['Low and thin, so no hand is needed: one long stride over it and the run carries on.', 'Low enough to step over. The lead leg swings high, the arms balance the weight, and the front foot lands hard.'],
+  'short_vault/Narrow fence/tonua': 'A jump off both feet and a tucked front flip clean over the fence, straight back into the run.',
+  'short_vault/Low wall/tonua': 'No hands: a side flip over the top of the wall, landing already running.',
+  'short_vault/Low rock/tonua': 'One step on top is all it takes to turn the rock into a springboard for a side flip.',
+  'wide_vault/Wide rock/tonua': 'Up onto the rock in stride, then a front flip off its far edge.',
+  'vault_slide/tonua': 'A one-arm vault with both legs swung wide of the body, feet first onto the ground and down into the slide in the same movement.',
+  'wall_dive/From a ledge/tonua': 'Off the edge with a front flip on the way down, then on running.',
+  'wall_dive/Off a wall/tonua': 'Up the wall, a turn and a hard push off it, and a front flip before the feet touch the ground.',
   short_vault: ['One hand takes the top for a moment, the legs swing past, and the feet land already running.', 'One leg goes over first, an arm takes the weight on the top, and the body turns across before it drops down the far side.'],
   'short_vault/Low rock/toaku': 'Room on top for one foot: a step up and off the far side without breaking the run.',
   'short_vault/Low rock/tahu': 'Room on top for one foot: a step up and off the far side without breaking the run.',
@@ -27,10 +34,10 @@ const HOW = {
   ledge_ascent: ['A jump and one step on the face to catch the edge, a short hang, then pull, chest over and up.', 'Barely a jump: the edge is caught, the body swings in, and the arms haul it up in stages.'],
   ledge_descent: ['Turn round at the edge, hands down, legs lowered to a full hang, then let go and land facing out.', 'A slow turn, one knee, then the arms let the weight down. The drop left over is small, and it still lands heavily.'],
   ground_slide: ['Down onto one hip with the other leg stretched ahead, a hand trails behind, and the back leg pushes up into the run.', 'More of a plough than a glide: it starts slower, stops sooner and needs a big push to stand again.'],
-  wall_dive: ['A push from the edge or the wall into a stretched dive, hands first, then a roll across one shoulder.', 'A shove off with both legs, low and long. The landing is on the feet, because that mass does not dive onto its shoulders.'],
-  landing: ['Small drops are run off, straight drops sink into the knees, and high or fast ones roll across the back to spend the speed.', 'Small drops sink the knees. Bigger ones end low, on a knee and a hand, before the push back up. A rolling version is there to compare.'],
+  wall_dive: ['A push from the edge or the wall into a stretched dive, hands first, then a roll across one shoulder.', 'A shove off with both legs, low and long. The landing is on one knee and a fist, because that mass does not dive onto its shoulders.'],
+  landing: ['Small drops are run off, straight drops sink into the knees, and high or fast ones roll across the back to spend the speed.', 'Small drops sink the knees. Bigger ones put a knee and a fist on the ground, and it takes a real push to get back up.'],
 };
-const howOf = (c, who) => { const t = HOW[`${c.by}/${c.variant}/${who}`] || HOW[`${c.by}/${c.variant}`] || HOW[c.by]; return typeof t === 'string' ? t : t[who === 'dreadnought' ? 1 : 0]; };
+const howOf = (c, who) => { const t = HOW[`${c.by}/${c.variant}/${who}`] || HOW[`${c.by}/${who}`] || HOW[`${c.by}/${c.variant}`] || HOW[c.by] || ''; return typeof t === 'string' ? t : t[who === 'dreadnought' ? 1 : 0]; };
 const LIMBS = { hL: 0xff5a36, hR: 0xff5a36, fL: 0xffffff, fR: 0xffffff };
 
 // ------------------------------------------------------------------ stage
@@ -190,7 +197,7 @@ function lay(keep) {
   const all = S.who === 'all', folk = all ? ORDER : [S.who]; let x = 0; lanes = [];
   for (const w of ORDER) F[w].body.visible = folk.includes(w);
   for (const w of folk) {
-    const f = F[w], list = clipsOf(w, S.move), c = pickVariant(w, list), half = (all ? 0.62 : 0.95) * Math.max(f.T, all ? 2.4 : 0) * 0.92;
+    const f = F[w], list = clipsOf(w, S.move), c = pickVariant(w, list), half = (all ? 0.55 : 0.95) * Math.max(f.T, all ? 2.3 : 0) * 0.92;
     x += half; const lane = { f, c, x, key: c.marks[Math.min(1, c.marks.length - 1)][0] }; x += half + (all && c.boxes[0]?.over !== false ? 0.55 : 0); lanes.push(lane);
     const g = course(c, f.T, half * 2, all); yard.add(g); lane.g = g;
     lane.dots = c.contacts.map((k) => { const m = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ color: LIMBS[k.limb], transparent: true, opacity: 0.85, depthTest: false })); m.renderOrder = 5; m.scale.setScalar(0.035 * f.T); m.visible = false; marks.add(m); return m; });
@@ -218,11 +225,24 @@ function look() {
   let z = 0, y = 0; for (const l of lanes) { z += l.h.z * l.f.T; y = Math.max(y, l.h.y * l.f.T); } z /= lanes.length;
   const T = Math.max(...lanes.map((l) => l.f.T)); want.set(S.who === 'all' ? (lanes[0].x + lanes.at(-1).x) / 2 - 0.12 * (lanes.at(-1).x - lanes[0].x) : 0, S.who === 'all' ? y * 0.62 : y * 0.8 + 0.08 * T, z);
 }
+/** Everything a fighter takes up at a moment, from the point looked at: head to feet, elbow to elbow. */
+function* takes() { for (const l of lanes) for (const y of [-Math.min(l.h.y, 0.56), 0.56]) for (const x of [-0.3, 0.3]) yield tmp2.set(l.x + x * l.f.T, (l.h.y + y) * l.f.T, l.h.z * l.f.T).sub(want); }
+const tmp2 = new THREE.Vector3(), slide = new THREE.Vector3(), R = new THREE.Vector3(), U = new THREE.Vector3(), D = new THREE.Vector3();
+/** How far off, and how far to the side, the camera has to be for nobody to leave the picture at any moment of the move. */
+function fit() {
+  const all = S.who === 'all', [, x, y, z] = VIEWS[S.cam]; D.set(x, all ? Math.max(y, 0.3) : y, all && S.cam === 'side' ? 0.35 : z).normalize(); R.crossVectors(tmp.set(0, 1, 0), D).normalize(); U.crossVectors(D, R);
+  const v = Math.tan(cam.fov * Math.PI / 360), ky = v * 0.86, kx = v * cam.aspect * 0.92, m = [-1e9, -1e9, -1e9, -1e9], t0 = S.t;
+  for (let i = 0; i <= 24; i++) {
+    S.t = span[0] + (span[1] - span[0]) * i / 24; tick(0); look();
+    for (const p of takes()) { const a = p.dot(D), r = p.dot(R), u = p.dot(U); m[0] = Math.max(m[0], a + r / kx); m[1] = Math.max(m[1], a - r / kx); m[2] = Math.max(m[2], a + u / ky); m[3] = Math.max(m[3], a - u / ky); }
+  }
+  S.t = t0; tick(0); slide.copy(R).multiplyScalar((m[0] - m[1]) / 2 * kx).addScaledVector(U, (m[2] - m[3]) / 2 * ky);
+  return Math.max((m[0] + m[1]) / 2, (m[2] + m[3]) / 2, all ? 0 : 3.4 * lanes[0].f.T);
+}
 function place(hard) {
   tick(0); look(); aim.copy(want); if (!hard) return;
-  const T = Math.max(...lanes.map((l) => l.f.T)), [, x, y, z] = VIEWS[S.cam], all = S.who === 'all', asp = Math.max(0.45, Math.min(1.5, cam.aspect));
-  const wide = all ? lanes.at(-1).x - lanes[0].x + 3 : 0, d = Math.max((all ? 3.5 : 4.1) * T, wide * 1.3) / Math.sqrt(asp) * (all ? (asp < 0.7 ? 1.6 : asp < 1.1 ? 1.35 : 1.18) : 1.12); tmp.set(x, all ? Math.max(y, 0.3) : y, all && S.cam === 'side' ? 0.35 : z).normalize().multiplyScalar(d);
-  orbit.target.copy(aim); cam.position.copy(aim).add(tmp); if (cam.position.y < 0.3) cam.position.y = 0.3; orbit.update();
+  const d = fit(); look(); aim.copy(want);
+  orbit.target.copy(aim).add(slide); cam.position.copy(orbit.target).addScaledVector(D, d); if (cam.position.y < 0.3) cam.position.y = 0.3; orbit.update();
 }
 function follow(dt) {
   look(); const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 1; tmp.copy(want).sub(aim); if (tmp.length() > 6) tmp.multiplyScalar(1); else { tmp.z *= 1 - Math.exp(-dt * 30); tmp.y *= k; tmp.x *= k; }
@@ -244,12 +264,12 @@ function frame(now) {
   tick(dt); if (jump) { jump = false; look(); tmp.copy(want).sub(aim); aim.add(tmp); orbit.target.add(tmp); cam.position.add(tmp); } else follow(dt);
   orbit.update(); gl.render(scene, cam);
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const w0 = $('cams').offsetTop + $('cams').offsetHeight + 4, put = [];
-  for (const l of lanes) if (l.tag) {
-    tmp.set(l.x, (l.h.y + 0.56) * l.f.T + 0.15, l.h.z * l.f.T).project(cam); const e = l.tag, tw = e.offsetWidth, th = e.offsetHeight + 2;
-    const x = Math.max(4, Math.min(w - tw - 4, (tmp.x * 0.5 + 0.5) * w - tw / 2)); let y = Math.max(w0, (0.5 - tmp.y * 0.5) * h - 28);
-    for (const p of [...put].sort((a, b) => a.y - b.y)) if (x < p.x + p.w && x + tw > p.x && y < p.y + th && y + th > p.y) y = p.y + th;
-    put.push({ x, y, w: tw }); e.style.transform = `translate(${x}px,${y}px)`;
+  const put = [];
+  for (const l of lanes) if (l.tag) {                                                                  // a name over each head, gone when the head is out of the picture
+    tmp.set(l.x, (l.h.y + 0.60) * l.f.T, l.h.z * l.f.T).project(cam); const e = l.tag, cx = (tmp.x * 0.5 + 0.5) * w, out = tmp.z > 1 || cx < 0 || cx > w || tmp.y < -1 || tmp.y > 1.05; if (e.hidden !== out) e.hidden = out; if (out) continue;
+    const tw = e.offsetWidth, th = e.offsetHeight + 2, x = Math.max(2, Math.min(w - tw - 2, cx - tw / 2)); let y = (0.5 - tmp.y * 0.5) * h - th - 2;
+    for (const p of [...put].sort((a, b) => b.y - a.y)) if (x < p.x + p.w && x + tw > p.x && y < p.y + th && y + th > p.y) y = p.y - th;
+    y = Math.max(2, y); put.push({ x, y, w: tw }); e.style.transform = `translate(${x}px,${y}px)`;
   }
   if (!dragging) $('scrub').value = (S.t - span[0]) / (span[1] - span[0]) * 1000;
   const l = lanes[0], ph = [...l.c.marks].reverse().find((m) => l.t >= m[0] - 0.02), say = S.who === 'all' ? l.c.label : ph ? ph[1] : 'running in'; if ($('phase').textContent !== say) $('phase').textContent = say;

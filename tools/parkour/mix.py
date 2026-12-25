@@ -183,6 +183,8 @@ class Mix(Perform):
 
 
 RUN = {'tonua': ('127_06', 1.0), 'toaku': ('127_06', 1.0), 'tahu': ('127_06', 1.03), 'dreadnought': ('35_20', 1.12)}
+#      how a runner's arms are carried on his build: held off further, swung wider, the forearms ahead of him and not across him
+ARMS = {'toaku': dict(off=20, play=1.35, open=16), 'tahu': dict(off=17, play=1.2, open=10), 'tonua': dict(off=9, play=1.25, open=8), 'dreadnought': dict()}
 #      the moments his feet come down, in the recording's seconds: (foot, t)
 BEATS = {'127_06': [('R', 0.17), ('L', 0.53), ('R', 0.85), ('L', 1.17)], '35_20': [('L', 0.25), ('R', 0.63), ('L', 1.0)]}
 
@@ -193,7 +195,7 @@ def run(r, foot, speed, steps, last=True):
     i = len(B) - 1 if last else 0
     flip = B[i][0] != foot
     t = Take(name, mirror=flip); a, b = (max(0.0, B[max(0, i - steps)][1] - 0.12), len(t.P) / 60 - 0.02) if last else (max(0, B[0][1] - 0.12), len(t.P) / 60 - 0.02)
-    m = Perform(r, t, a, b, speed=speed, rate=rate); m.solve(FPS)
+    m = Perform(r, t, a, b, speed=speed, rate=rate, arms=ARMS[r.name]); m.solve(FPS)
     ps = m.set['f' + foot]; p = min(ps, key=lambda p: abs(p['t0'] - (B[i][1] - a) * m.k)); return m, p
 
 

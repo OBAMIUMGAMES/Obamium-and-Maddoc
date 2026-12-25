@@ -34,7 +34,7 @@ def downs(w): return [('Low ledge', dict(h=1.35)), ('High ledge', dict(h=2.0 if 
 def dives(w): return [('From a ledge', dict(h=0.75 if w != 'dreadnought' else 0.6)), ('Off a wall', dict(off='wall'))]
 
 
-def falls(w): return [('Small drop', dict(drop=0.40, speed=0.9)), ('Straight down', dict(drop=1.15 if w != 'dreadnought' else 0.95, speed=0.12 if w != 'dreadnought' else 0.35)), ('High and fast', dict(drop=1.7 if w != 'dreadnought' else 1.25, speed=1.0))] + ([('Rolling instead', dict(drop=1.25, speed=1.0, roll=True))] if w == 'dreadnought' else [])
+def falls(w): return [('Small drop', dict(drop=0.40, speed=0.9)), ('Straight down', dict(drop=1.15 if w != 'dreadnought' else 0.95, speed=0.12 if w != 'dreadnought' else 0.35)), ('High and fast', dict(drop=1.7 if w != 'dreadnought' else 1.25, speed=1.0))]
 
 
 

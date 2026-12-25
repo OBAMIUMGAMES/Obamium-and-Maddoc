@@ -37,10 +37,11 @@ class Perform(Score):
     """take: the recording; a, b: the stretch of it, in its seconds."""
 
     def __init__(self, rig, take, a, b, speed=None, rate=1.0, h=0.0, d=0.0, kind='rock', rough=0.0, seed=1.0, w=1.1, over=True, name='', far=1.0, edit=None,
-                 ledge=None, fly=None, rolls=(), lift=0.0, off=0.06, fast=(0.80, 1.28)):
+                 ledge=None, fly=None, rolls=(), lift=0.0, off=0.06, fast=(0.80, 1.28), upright=None, arms=None, on=None, carry=1.0, late=1.0):
         super().__init__(rig, 1.0, name)
         s = STYLE[rig.name]
-        self.take, self.b = take, BUILD[rig.name]
+        self.take, self.b = take, dict(BUILD[rig.name], **(arms or {}))
+        self.upright = upright                                              # (from where his lean gives, the most it is; degrees)
         self.S = rig.leg / LEG
         self.k = math.sqrt(9.81 / (s['g'] / rig.tall) / (take_tall := 1.72)) * rate                     # his seconds for one of the performer's
         self.a, self.z = a, b
@@ -48,7 +49,8 @@ class Perform(Score):
         self.props = dict(rough=rough, seed=seed); self.far = far
         if h: self.box(0, d if over else max(d, 2.6), 0, h, w=w, kind=kind, over=over)
         self.speed = (speed if speed is not None else s['v'] / rig.tall)
-        self.edit = edit; self.ledge, self.fly_, self.rolls, self.lift_, self.off, self.fast = ledge, fly, rolls, lift, off, fast
+        self.edit = edit; self.late = late; self.ledge, self.fly_, self.rolls, self.lift_, self.off, self.fast = ledge, fly, rolls, lift, off, fast
+        self.on, self.carry = on, carry                                     # (on: he springs off the rock's own top, stepping up onto it in those seconds; carry: how fast he flies)
         if ledge: self.box(-3.5, 0, 0, ledge, w=1.6, kind=kind, over=False)
         self.align()
 
@@ -112,33 +114,43 @@ class Perform(Score):
         self.zraw, self.dh = z, dh
         self.gy = np.zeros(len(ix))
         if self.fly_: self.fall(ix, zz, y)
+        if self.upright: self.raise_up()
         if self.edit: self.edit(self)
         return ix
+
+    def raise_up(self):
+        """The trunk no further over than he would fold it: a big chest and a heavy head are not hung upside down to get up a rock."""
+        a, m = self.upright; G = self.Gc
+        def less(k, share=1.0):
+            u = G[:, AT[k], :, 1]; th = np.degrees(np.arctan2(u[:, 2], u[:, 1])); f = np.where(th > a, a + (m - a) * (1 - np.exp(-np.maximum(0, th - a) / (m - a))), th)
+            return gaussian_filter1d(f - th, 3, mode='nearest') * share
+        t, p = less('torso'), less('pelvis')
+        for k, d in (('torso', t), ('pelvis', p), ('head', t * 0.35)): G[:, AT[k]] = Rot.from_euler('x', d[:, None], degrees=True).as_matrix().reshape(-1, 3, 3) @ G[:, AT[k]]
 
     def fall(self, ix, zz, y):
         """The flight between two moments of the recording made as long as it is here: off the ledge, down to the ground, by the pull he
         moves under; how he holds himself on the way is the performer's."""
-        t, H = self.take, self.ledge or 0.0; g = STYLE[self.r.name]['g'] / self.r.tall; tc = ix / t.fps
+        t, H = self.take, self.ledge or (self.h if self.on else 0.0); g = STYLE[self.r.name]['g'] / self.r.tall; tc = ix / t.fps
         a, b = [int(np.argmin(abs(tc - q))) for q in self.fly_]; own = t.h * self.S if t.h else 0.0
         # where his last foot leaves the edge
         q = max('LR', key=lambda q: max([e for s_, e in t.feet[q] if e <= self.fly_[0] + 0.08] + [-1]))
         ball = (t.ball(WORD[q] + 'foot')[ix[a], 2] - (t.P[ix[a], 9, 2] + t.P[ix[a], 12, 2]) / 2) * self.S
-        zz = zz - zz[a] - ball - self.off
+        zz = zz - zz[a] - ball - (self.off if not self.on else -self.on[2])
         k0 = self.k; v = max(0.15, (zz[a] - zz[max(0, a - 6)]) / (tc[a] - tc[max(0, a - 6)]) / k0); T0 = (tc[b] - tc[a]) * k0
         ya, yb = y[a] - own + H, y[b]
         vy = (y[min(b, a + 3)] - y[max(0, a - 3)]) / (6 / t.fps * k0) * 0.8 + self.lift_
         T = (vy + math.sqrt(max(0.01, vy * vy + 2 * g * (ya - yb)))) / g
-        i = np.arange(a, b + 1); f = (tc[i] - tc[a]) / (tc[b] - tc[a]); s = f * T
+        i = np.arange(a, b + 1); f = (tc[i] - tc[a]) / (tc[b] - tc[a]); s = f ** self.late * T        # (late: he goes up before he goes over)
         line = y[a] + (y[b] - y[a]) * f; hump = y[i] - line; most = max(1e-3, hump.max()); arc = 4 * f * (1 - f) * most
         new = ya + vy * s - g * s * s / 2 + (hump - arc) * 0.6
         # (his way on through the air: as fast as he left)
-        vb = (zz[b] - zz[a]) / T0; v = 0.5 * v + 0.5 * vb
+        vb = (zz[b] - zz[a]) / T0; v = (0.5 * v + 0.5 * vb) * self.carry
         z2 = zz.copy(); z2[i] = zz[a] + v * s; z2[b + 1:] = zz[b + 1:] - zz[b] + z2[b]
-        y = y.copy(); y[:a] += H - own; y[i] = new
-        r_ = np.ones(len(ix)); r_[a:b] = T / T0; r_ = bump(r_, 3)
+        y = y.copy(); y[:a] += (H - own) * (np.array([ease(self.on[0], self.on[1], q) for q in tc[:a]]) if self.on else 1); y[i] = new
+        r_ = np.ones(len(ix)); r_[a:b] = T / T0 * np.diff(f ** self.late) * (b - a); r_ = bump(r_, 3)
         self.tau = np.concatenate([[0], np.cumsum((r_[1:] + r_[:-1]) / 2 / t.fps * k0)])
-        self.mid = np.stack([self.mid[:, 0], y, z2], 1); self.air = (a, b); self.gy[:a + 1] = H
-        self.gy[a + 1:b] = np.where(z2[a + 1:b] < 0.25, H, 0)
+        self.mid = np.stack([self.mid[:, 0], y, z2], 1); self.air = (a, b)
+        if self.ledge: self.gy[:a + 1] = H; self.gy[a + 1:b] = np.where(z2[a + 1:b] < 0.25, H, 0)
 
     # ---- his bones
     def turns(self):
@@ -164,6 +176,7 @@ class Perform(Score):
             offs = np.stack([Rot.from_euler('z', s * b['off'] * w, degrees=True).as_matrix() for w in hang])
             U = C @ offs @ up
             D[side + 'Arm'] = U @ self.A[side + 'Arm']; W = U @ fo
+            if b.get('open'): W = np.einsum('tij,tjk->tik', U @ Rot.from_euler('x', b['open'], degrees=True).as_matrix(), fo)       # (the forearm turned out from across his belly)
             D[side + 'ForeArm'] = W @ self.A[side + 'ForeArm']
             hn = Rot.from_matrix(np.einsum('tji,tjk->tik', g(WORD[q] + 'lower_arm'), g(WORD[q] + 'hand'))).as_rotvec() * 0.7
             D[side + 'Hand'] = W @ Rot.from_rotvec(hn).as_matrix() @ self.A[side + 'Hand']
