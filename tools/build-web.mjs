@@ -9,7 +9,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statS
 import { deflateSync } from 'node:zlib';
 import { dirname, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
-import { packGlb, packGeo } from './meshpack.mjs';
+import { packGlb } from './meshpack.mjs';
+import { packLandmark, packUnderworld } from './dracopack.mjs';
 import { longPack, gridPack } from './repack.mjs';
 import { namesIn, namesQuoted, pruneKit } from './kitprune.mjs';
 import { readGpuTexture, writeGpuTexture } from '../src/js/world/gpuTextures.js';
@@ -55,22 +56,27 @@ function pruned(path, bytes) {
   if (r.dropped.length) console.log(`left out of ${id} (placed nowhere): ${r.dropped.join(', ')}`);
   return r.bytes;
 }
+const landmarkList = new Map(JSON.parse(readFileSync('assets/world/landmarks/landmarks.json', 'utf8')).landmarks.map((l) => [l.id, l.materials]));
+const landmarkMaterials = (id) => landmarkList.get(id) || {};
 const worldData = {
   name: 'world-data',
   setup(b) {
+    b.onResolve({ filter: /^text:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice(5)), namespace: 'text' }));
+    b.onLoad({ filter: /.*/, namespace: 'text' }, (a) => ({ contents: readFileSync(a.path, 'utf8'), loader: 'text', watchFiles: [a.path] }));
     b.onResolve({ filter: /^optional:/ }, (a) => ({ path: resolve(a.resolveDir, a.path.slice('optional:'.length)), namespace: 'optional' }));
     // deflated: the kits (flat-shaded geometry: a fifth of their size) and the fighters' traversal clips (two fifths)
     // (and the ground cover's masks, an optional .bin: island data made before the geology overhaul has none)
-    // (and the landmarks' geometry: assets/world/landmarks/<id>.glb)
     // (and the GPU texture pack's KTX 2.0 containers: ASTC blocks of pictures with clear areas, about half their size)
-    const deflated = /[\\/]assets[\\/](world[\\/]kits|world[\\/]landmarks|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/](cover|currents)\.bin$|\.ktx2$/;
+    const deflated = /[\\/]assets[\\/](world[\\/]kits|models[\\/]traversal)[\\/][^\\/]+\.glb$|[\\/]assets[\\/]world[\\/]matanui[\\/](cover|currents)\.bin$|\.ktx2$/;
     const halved = /[\\/]assets[\\/]world[\\/](landmarks|onu)[\\/]tex[\\/][^\\/]+\.jpg$/;
     // (the world's models are packed first (tools/meshpack.mjs: meshopt, floats to 18 bits), unpacked by the data scripts)
-    const packed = /[\\/]assets[\\/]world[\\/](kits|landmarks)[\\/][^\\/]+\.glb$/;
+    // (the landmarks and the underworld: with Draco, exactly - tools/dracopack.mjs; unpacked on workers, src/js/world/meshDecoder.js)
+    const packed = /[\\/]assets[\\/]world[\\/]kits[\\/][^\\/]+\.glb$/, landmark = /[\\/]assets[\\/]world[\\/]landmarks[\\/]([^\\/]+)\.glb$/;
     b.onLoad({ filter: /.*/, namespace: 'optional' }, async (a) => {
       let bytes = existsSync(a.path) ? readFileSync(a.path) : new Uint8Array(0);
       if (bytes.length && /[\\/]assets[\\/]world[\\/]landmarks[\\/]gpu[\\/][^\\/]+\.ktx2$/.test(a.path)) bytes = cutPicture(bytes);
       if (bytes.length && /[\\/]assets[\\/]world[\\/]kits[\\/][^\\/]+\.glb$/.test(a.path)) bytes = pruned(a.path, bytes);
+      if (bytes.length && landmark.test(a.path)) return { contents: await packLandmark(new Uint8Array(bytes), landmarkMaterials(landmark.exec(a.path)[1])), loader: 'binary', watchFiles: [a.path], resolveDir: dirname(a.path) };
       if (bytes.length && packed.test(a.path)) {
         bytes = (await packGlb(new Uint8Array(bytes))).bytes;
         const long = longPack(bytes, 16);
@@ -84,8 +90,7 @@ const worldData = {
     });
     b.onLoad({ filter: /[\\/]assets[\\/]world[\\/].*\.bin$/ }, async (a) => {
       let bytes = readFileSync(a.path);
-      // (the underworld's geometry: its own packer, nothing rounded)
-      if (/[\\/]onu[\\/]geo\.bin$/.test(a.path)) bytes = await packGeo(new Uint8Array(bytes), JSON.parse(readFileSync(resolve(dirname(a.path), 'onu.json'), 'utf8')).underground.geo);
+      if (/[\\/]onu[\\/]geo\.bin$/.test(a.path)) return { contents: await packUnderworld(new Uint8Array(bytes), JSON.parse(readFileSync(resolve(dirname(a.path), 'onu.json'), 'utf8')).underground.geo), loader: 'binary' };
       if (/[\\/]matanui[\\/]sky\.bin$/.test(a.path)) { const { nx, nz } = JSON.parse(readFileSync(resolve(dirname(a.path), 'island.json'), 'utf8')).sky; bytes = gridPack(bytes, nx, nz); }
       return { contents: deflateSync(bytes, { level: 9 }), loader: 'binary' };
     });
@@ -93,13 +98,13 @@ const worldData = {
 };
 // (the island's pictures are two more scripts, of which the game adds one: the GPU texture pack where the GPU samples
 // ASTC, the WebP/JPEG originals elsewhere; src/js/world/data/matanuiGpuData.js, matanuiTexData.js)
-for (const [id, entry] of [['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData'], ['onu', 'onuData'], ['onu-tex', 'onuTexData'], ['onu-gpu', 'onuGpuData']]) {
+for (const [id, entry] of [['meshdec', 'meshDecoderData'], ['matanui', 'matanuiData'], ['matanui-tex', 'matanuiTexData'], ['matanui-gpu', 'matanuiGpuData'], ['onu', 'onuData'], ['onu-tex', 'onuTexData'], ['onu-gpu', 'onuGpuData']]) {
   if (ONLY && !ONLY.includes(id)) continue;
   await build({
     entryPoints: [`src/js/world/data/${entry}.js`],
     bundle: true, minify: !process.env.READABLE, format: 'iife', target: ['chrome80'],
     outfile: `${OUT}/world/${id}.js`, legalComments: 'none',
-    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary', '.jpg': 'binary', '.ktx2': 'binary' }, plugins: [worldData],
+    loader: { '.png': 'binary', '.webp': 'binary', '.glb': 'binary', '.jpg': 'binary', '.ktx2': 'binary', '.wasm': 'binary' }, plugins: [worldData],
   });
   console.log(`world data -> ${OUT}/world/${id}.js (${(statSync(`${OUT}/world/${id}.js`).size / 1048576).toFixed(2)} MB)`);
 }

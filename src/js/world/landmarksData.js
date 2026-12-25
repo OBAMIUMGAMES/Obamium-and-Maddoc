@@ -29,17 +29,23 @@ export function parseLandmark(bytes) {
     const start = bin + (view.byteOffset || 0) + (acc.byteOffset || 0), length = acc.count * WIDTH[acc.type];
     return new T(bytes.slice(start, start + length * T.BYTES_PER_ELEMENT).buffer);
   };
+  return landmarkParts(doc.nodes.filter((n) => n.mesh !== undefined).map((node) => {
+    const p = doc.meshes[node.mesh].primitives[0], a = p.attributes;
+    return { name: node.name || '', position: read(a.POSITION), normal: read(a.NORMAL), uv: a.TEXCOORD_0 !== undefined ? read(a.TEXCOORD_0) : null,
+      index: read(p.indices), ...(a.COLOR_0 !== undefined ? { color: read(a.COLOR_0) } : {}) };
+  }));
+}
+/**
+ * The same of a landmark's meshes as the game's own packing gives them (data/dracomesh.js): by material and level.
+ * @param {{name:string, position:Float32Array, normal:Float32Array, uv?:Float32Array, color?:Uint8Array, index:TypedArray}[]} meshes
+ */
+export function landmarkParts(meshes) {
   const out = new Map();
-  for (const node of doc.nodes) {
-    const m = /^(.+)__lod(\d)$/.exec(node.name || '');
-    if (!m || node.mesh === undefined) continue;
-    const p = doc.meshes[node.mesh].primitives[0];
+  for (const { name, position, normal, uv = null, index, color } of meshes) {
+    const m = /^(.+)__lod(\d)$/.exec(name);
+    if (!m) continue;
     const entry = out.get(m[1]) || { lods: [] };
-    entry.lods[Number(m[2])] = {
-      position: read(p.attributes.POSITION), normal: read(p.attributes.NORMAL),
-      uv: p.attributes.TEXCOORD_0 !== undefined ? read(p.attributes.TEXCOORD_0) : null, index: read(p.indices),
-      ...(p.attributes.COLOR_0 !== undefined ? { color: read(p.attributes.COLOR_0) } : {}),
-    };
+    entry.lods[Number(m[2])] = { position, normal, uv, index, ...(color ? { color } : {}) };
     out.set(m[1], entry);
   }
   return out;

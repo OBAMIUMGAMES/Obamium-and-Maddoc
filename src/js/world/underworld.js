@@ -10,6 +10,7 @@
  * What is walked: floors one over another (layers.bin, layeredGround.js), half a metre a cell; the camera keeps in the
  * hollows of a coarser grid (roof.bin). What moves: the mine's lift (lift.js) and the Ussals of the stables (ussals.js).
  */
+import { onGpuOnly } from './gpuOnly.js';
 import * as THREE from 'three';
 import { footAt, nearestStand } from './ground.js';
 import { LayeredGround, hollows, readLayers } from './layeredGround.js';
@@ -23,31 +24,34 @@ const TAU = Math.PI * 2;
  * The geometry's primitives (export.py geo.bin / geo.json) as buffer geometries: positions and uvs decoded to floats,
  * normals as normalized bytes, the baked light as normalized bytes (`light`: the square root of the light; the
  * material squares it).
- * @param {Uint8Array} bytes geo.bin
+ * @param {Uint8Array|object[]} bytes geo.bin, or its primitives as the game's own packing gives them (data/dracomesh.js)
  * @param {{primitives:object[]}} listing geo.json
  * @returns {{level:number, cell:number[], material:string, geometry:THREE.BufferGeometry, centre:number[], radius:number}[]}
  */
 export function parseGeo(bytes, listing) {
-  const out = [];
-  const ab = bytes.buffer, base = bytes.byteOffset;
-  const view = (T, [off, len]) => new T(ab.slice(base + off, base + off + len));
-  for (const p of listing.primitives) {
-    const q = view(Uint16Array, p.position), pos = new Float32Array(q.length);
+  const out = [], meshes = Array.isArray(bytes) ? bytes : null;
+  const view = (T, [off, len]) => new T(bytes.buffer.slice(bytes.byteOffset + off, bytes.byteOffset + off + len));
+  listing.primitives.forEach((p, k) => {
+    const m = meshes ? meshes[k] : { position: view(Uint16Array, p.position), uv: view(Int16Array, p.uv), normal: view(Int8Array, p.normal), light: view(Uint8Array, p.light),
+      index: p.vertices < 65536 ? view(Uint16Array, p.index) : view(Uint32Array, p.index) };
+    if (meshes) meshes[k] = null;                   // (read once)
+    const q = m.position, pos = new Float32Array(q.length);
     for (let i = 0; i < q.length; i += 3) {
       pos[i] = p.min[0] + q[i] * p.step; pos[i + 1] = p.min[1] + q[i + 1] * p.step; pos[i + 2] = p.min[2] + q[i + 2] * p.step;
     }
-    const qu = view(Int16Array, p.uv), uv = new Float32Array(qu.length);
+    const qu = m.uv, uv = new Float32Array(qu.length);
     for (let i = 0; i < qu.length; i++) uv[i] = qu[i] / 512;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(view(Int8Array, p.normal), 3, true));
+    g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 3, true));
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    g.setAttribute('color', new THREE.BufferAttribute(view(Uint8Array, p.light), 3, true));
-    g.setIndex(new THREE.BufferAttribute(p.vertices < 65536 ? view(Uint16Array, p.index) : view(Uint32Array, p.index), 1));
+    g.setAttribute('color', new THREE.BufferAttribute(m.light, 3, true));
+    g.setIndex(new THREE.BufferAttribute(m.index, 1));
     g.computeBoundingSphere();
+    if (meshes && !p.part) onGpuOnly(g);            // (what moves keeps its numbers: the lift's rope is woven anew)
     const c = [(p.min[0] + p.max[0]) / 2, (p.min[1] + p.max[1]) / 2, (p.min[2] + p.max[2]) / 2];
     out.push({ level: p.level, cell: p.cell, material: p.material, part: p.part || null, geometry: g, centre: c, radius: Math.hypot(p.max[0] - c[0], p.max[1] - c[1], p.max[2] - c[2]) });
-  }
+  });
   return out;
 }
 

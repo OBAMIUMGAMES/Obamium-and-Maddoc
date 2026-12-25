@@ -53,7 +53,7 @@ simulation); the findings that drove the changes:
 Each is small, reversible (one module flag, one build step or one guard), and unit-tested where it has logic.
 
 ### 3.1 Mesh packing (build) — `tools/meshpack.mjs`, `src/js/world/data/meshpack.js`
-- Every kit and landmark GLB is packed at build time with meshoptimizer's codecs (already a dependency; three.js
+- (0.62.4: the kits only; the landmarks are packed exactly, 3.1b.) Every kit and landmark GLB is packed at build time with meshoptimizer's codecs (already a dependency; three.js
   already ships its decoder): index buffers with the triangle codec, float attributes with the exponential filter
   (positions 18 bits with a shared exponent per vertex, normals/tangents 14, UVs 18, colours 12), everything else
   lossless.
@@ -64,6 +64,21 @@ Each is small, reversible (one module flag, one build step or one guard), and un
 - **Limitations**: the decoded copy is the same size as before in RAM/VRAM (no quantised GPU attributes yet). The
   index codec may rotate a triangle's vertex order (same winding). Onu-Koro's geometry (already quantised) was
   measured at only −1.3 MB and was left as is.
+
+### 3.1b Exact packing of the landmarks and Onu-Koro (0.62.4) — `tools/dracopack.mjs`, `src/js/world/meshDecoder.js`
+- The landmarks' files hold whole steps of a grid already (positions 1/2048 m, normals 1/512, UVs 1/4096) and Onu-Koro's
+  geometry is whole numbers. Both are now coded as those numbers with Draco: **nothing is rounded** (3.1 rounded positions
+  by up to 4 mm, 8 mm far from a piece's middle). The build unpacks every file again and compares it corner by corner with
+  its source (`sameTriangles`); a number off its grid stops it. Only triangles without any area are left out.
+- Not shipped any more: UVs of materials that are painted over the world or plain (nothing read them), the normals and
+  colours of `_solid` shapes (stood against, never drawn).
+- Unpacked on up to four workers (`meshDecoder.js`; the decoder is a script of its own, `world/meshdec.js`) while the page
+  makes the textures ready; on the page itself where it may have no worker. The kits stay with 3.1 (not on a grid).
+- **Memory**: the packed and unpacked files are no longer kept once read (they were held as long as the island was); a
+  landmark's normals are 16-bit directions (the lit shaders make them one long); and once a landmark's or a cave cell's
+  numbers are on the GPU the page lets go of its own copy (`gpuOnly.js`). Both worlds are only ever let go whole and read
+  again, never sent to the GPU a second time. What moves by its own numbers (the lift's rope) keeps them.
+- Compare two builds with `tools/matanui/perfscenes.cjs`. Before and after: `production/perf-overhaul/0.62.4-size-and-memory.md`.
 
 ### 3.2 Half-resolution JPEG fallback in the APK — `tools/build-web.mjs` (`APK=1`)
 - The Android build halves the landmark and Onu-Koro fallback JPEGs (mozjpeg q90, ≥256 px). ASTC GPUs (nearly all

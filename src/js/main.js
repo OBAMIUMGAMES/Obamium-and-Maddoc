@@ -78,6 +78,7 @@ import { buildMataNui } from './world/matanui.js';
 import { buildUnderworld } from './world/underworld.js';
 import { STYLE_NAMES, nextStyle } from './world/style.js';
 import { loadWorldScript, forgetWorldScript, surfaceTexture, groundLayers, floraTextures, rockTextures, coverTexture, packedTextures, landmarkTextures, onuTextures } from './world/loader.js';
+import { decodeMeshes } from './world/meshDecoder.js';
 import { supportsAstc } from './world/gpuTextures.js';
 import { createWorldMap } from './world/worldMap.js';
 import { devMarks } from './world/mapView.js';
@@ -1701,6 +1702,10 @@ function worldLoading(on, text = '', k = 0) {
   if (text) $('#wl-sub').textContent = text;
   $('#wl-fill').style.transform = `scaleX(${Math.max(0, Math.min(1, k))})`;
 }
+/** The worlds' packed models by id, unpacked off the main thread (meshDecoder.js; its decoder is a script of its own). */
+async function unpackMeshes(files) {
+  try { return await decodeMeshes(files, await loadWorldScript('meshdec')); } finally { forgetWorldScript('meshdec'); }
+}
 /** The island's map, loaded once: the data script, the height field and its layers, the textures. */
 function loadMataNui(step = () => {}) {
   if (maps.matanui) return Promise.resolve(maps.matanui);
@@ -1710,6 +1715,9 @@ function loadMataNui(step = () => {}) {
     step('CHARTING THE ISLAND', 0.1);
     await nextFrame();
     const d = await loadWorldScript('matanui');
+    forgetWorldScript('matanui');                     // (its text is let go of now, not once the island stands: what is needed of it is in `d`)
+    const meshes = unpackMeshes(d.landmarks.files);   // (on workers, while the rest is made ready here)
+    meshes.catch(() => {});
     step('RAISING THE MOUNTAINS', 0.4);
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
@@ -1719,12 +1727,12 @@ function loadMataNui(step = () => {}) {
     const cover = d.cover && coverAtlas ? { kit: d.cover.kit, listing: d.cover.listing, masks: d.cover.masks, atlas: coverAtlas } : null;
     step('FILLING THE SEAS', 0.7);
     await nextFrame();
-    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, currents: d.currents, kits: d.kits, flora, rock, cover, landmarks: d.landmarks, landmarkTextures: landmarkTex, landmarkStream, storage: journeyStore() });
+    const landmarks = { list: d.landmarks.list, files: Object.fromEntries(await meshes), once: true };
+    const m = buildMataNui(data, cfg.matanui, { surface, layers, maxAnisotropy: aniso, props: d.props, currents: d.currents, kits: d.kits, once: true, flora, rock, cover, landmarks, landmarkTextures: landmarkTex, landmarkStream, storage: journeyStore() });
     step('MARKING THE CLIMBS', 0.85);
     await nextFrame();
     m.traversal = await loadTraversal(d, m);
     worldChart = d.chart || null;
-    forgetWorldScript('matanui');                     // (what the island keeps of it, it holds itself)
     maps.matanui = m;
     scene.add(m.group);
     G.worldLoadMs = Math.round(performance.now() - t0);
@@ -1780,6 +1788,9 @@ function loadOnu(step = () => {}) {
     step('DESCENDING', 0.1);
     await nextFrame();
     const d = await loadWorldScript('onu');
+    forgetWorldScript('onu');
+    const geo = unpackMeshes({ geo: d.files.geo });
+    geo.catch(() => {});
     step('LIGHTING THE LIGHTSTONES', 0.4);
     await nextFrame();
     const data = decodeWorld(d.meta, d.files);
@@ -1795,6 +1806,7 @@ function loadOnu(step = () => {}) {
     }
     step('CARVING THE TUNNELS', 0.7);
     await nextFrame();
+    d.files.geo = (await geo).get('geo');
     let ussal = null;
     try { ussal = await parseModel(d.files.ussal); } catch (e) { console.warn('ONU-KORO: the Ussals could not be read:', e); }
     const m = buildUnderworld(data, cfg.onu, { files: d.files, textures: tex.textures, ussal }, cfg.matanui.ground);
@@ -1807,7 +1819,6 @@ function loadOnu(step = () => {}) {
     // no climbing of the rock itself underground (its walls are its mounds' rock: the climbing would take him into it)
     m.traversal = { libs, routes: buildRoutes(m.ground, { routes: [], ladderPieces: [] }, { sites: [] }), sites: null, spots: {}, list: [],
       cfg: { ...cfg.traversal, climb: { ...cfg.traversal.climb, surface: null } } };
-    forgetWorldScript('onu');
     maps.onu = m;
     scene.add(m.group);
     G.onuLoadMs = Math.round(performance.now() - t0);

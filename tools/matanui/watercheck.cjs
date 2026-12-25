@@ -37,8 +37,8 @@ const shots = JSON.parse(fs.readFileSync(path.resolve(flags.shots), 'utf8')).fil
       meshes++;
       if (!seen.has(o.geometry)) {
         seen.add(o.geometry);
-        for (const a of Object.values(o.geometry.attributes)) geometry += a.array.byteLength;
-        if (o.geometry.index) { geometry += o.geometry.index.array.byteLength; triangles += o.geometry.index.count / 3 * (o.geometry.instanceCount && isFinite(o.geometry.instanceCount) ? o.geometry.instanceCount : 1); }
+        for (const a of Object.values(o.geometry.attributes)) geometry += a.count * a.itemSize * a.array.BYTES_PER_ELEMENT;
+        if (o.geometry.index) { geometry += o.geometry.index.count * o.geometry.index.array.BYTES_PER_ELEMENT; triangles += o.geometry.index.count / 3 * (o.geometry.instanceCount && isFinite(o.geometry.instanceCount) ? o.geometry.instanceCount : 1); }
       }
       for (const u of Object.values(o.material.uniforms || {})) {
         const t = u.value;

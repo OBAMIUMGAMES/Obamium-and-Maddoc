@@ -7,10 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { MeshoptEncoder } from 'meshoptimizer';
-import { packGlb, packGeo, reordered } from '../../../tools/meshpack.mjs';
-import { ready, unpackMesh, unpackGeo } from '../../../src/js/world/data/meshpack.js';
+import { packGlb, reordered } from '../../../tools/meshpack.mjs';
+import { ready, unpackMesh } from '../../../src/js/world/data/meshpack.js';
 
-const DIRS = ['../../../assets/world/landmarks/', '../../../assets/world/kits/'];
+const DIRS = ['../../../assets/world/kits/'];     // (the landmarks and the underworld have a packing of their own: dracopack.test.mjs)
 const FILES = DIRS.flatMap((d) => readdirSync(new URL(d, import.meta.url)).filter((f) => f.endsWith('.glb')).map((f) => new URL(d + f, import.meta.url)));
 const SIZE = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
@@ -52,25 +52,9 @@ test('putting a model in its triangles\' order draws the same triangles, corner 
   }
 });
 
-test('the underworld\'s geometry comes back exactly, corner for corner, from its packed form', async () => {
-  await ready;
-  // two triangles sharing an edge, one corner's attributes told apart by their bytes; a primitive with 32-bit indices is the same path
-  const listing = { primitives: [{ vertices: 4, triangles: 2, position: [0, 24], normal: [24, 12], uv: [36, 16], light: [52, 12], index: [64, 12] }] };
-  const geo = new Uint8Array(76).map((_, i) => i * 3 + 1);
-  geo.set(new Uint8Array(Uint16Array.of(3, 1, 0, 0, 1, 2).buffer), 64);
-  const back = unpackGeo(await packGeo(geo, listing), listing), p = listing.primitives[0];
-  const tris = (b) => {
-    const ix = new Uint16Array(b.slice(64, 76).buffer), c = (v) => [[p.position[0], 6], [p.normal[0], 3], [p.uv[0], 4], [p.light[0], 3]].map(([o, w]) => [...b.subarray(o + v * w, o + v * w + w)].join()).join('|');
-    return [0, 3].map((k) => { const t = [c(ix[k]), c(ix[k + 1]), c(ix[k + 2])], r = t.indexOf([...t].sort()[0]); return t[r] + t[(r + 1) % 3] + t[(r + 2) % 3]; }).sort();
-  };
-  assert.equal(back.length, geo.length);
-  assert.deepEqual(tris(back), tris(geo));
-  assert.deepEqual(unpackGeo(geo, listing), geo, 'bytes that are not packed come back as they are');
-});
-
 test('every world model round-trips through the packer: same layout, same triangles, floats within tolerance', async () => {
   await ready;
-  assert.ok(FILES.length >= 10, 'the landmarks and kits are found');
+  assert.ok(FILES.length >= 4, 'the kits are found');
   for (const f of FILES) {
     const source = new Uint8Array(readFileSync(f)), { bytes, packed } = await packGlb(source);
     // (a model too small for packing to pay is shipped as it is, its triangles in their order all the same)

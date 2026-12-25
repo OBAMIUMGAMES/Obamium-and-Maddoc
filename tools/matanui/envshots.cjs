@@ -194,8 +194,8 @@ const SHOTS = [
       g.G.map.group.traverse((o) => {
         if (!o.geometry || seen.has(o.geometry)) return;
         seen.add(o.geometry);
-        for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
-        if (o.geometry.index) bytes += o.geometry.index.array.byteLength;
+        for (const a of Object.values(o.geometry.attributes)) bytes += a.count * a.itemSize * a.array.BYTES_PER_ELEMENT;
+        if (o.geometry.index) bytes += o.geometry.index.count * o.geometry.index.array.BYTES_PER_ELEMENT;
         if (o.isInstancedMesh) bytes += o.instanceMatrix.array.byteLength;
       });
       return bytes;

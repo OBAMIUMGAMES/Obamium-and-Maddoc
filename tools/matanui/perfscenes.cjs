@@ -78,8 +78,8 @@ const RUNS = [
       map.group.traverse((o) => {
         if (!o.geometry || seen.has(o.geometry)) return;
         seen.add(o.geometry);
-        for (const a of Object.values(o.geometry.attributes)) bytes += a.array.byteLength;
-        if (o.geometry.index) bytes += o.geometry.index.array.byteLength;
+        // (by their count: landmarks let go of their numbers once they are on the GPU, gpuOnly.js)
+        for (const a of [...Object.values(o.geometry.attributes), o.geometry.index]) if (a) bytes += a.count * a.itemSize * a.array.BYTES_PER_ELEMENT;
         if (o.isInstancedMesh) bytes += o.instanceMatrix.array.byteLength;
       });
       return bytes;

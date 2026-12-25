@@ -21,7 +21,8 @@ import { streamReach } from './textureStream.js';
 import { HORIZON_GLSL, horizonFallback } from './horizon.js';
 import { sinceNoon, skyAt } from './daynight.js';
 import { createFires, firePlaces } from './fires.js';
-import { parseLandmark, landmarkMound, landmarkLevel, drawnParts } from './landmarksData.js';
+import { onGpuOnly } from './gpuOnly.js';
+import { parseLandmark, landmarkParts, landmarkMound, landmarkLevel, drawnParts } from './landmarksData.js';
 
 const _m4 = new THREE.Matrix4(), _m5 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1), _up = new THREE.Vector3(0, 1, 0), _qp = new THREE.Quaternion(), _ax = new THREE.Vector3(1, 0, 0);
 const _frustum = new THREE.Frustum(), _sphere = new THREE.Sphere();
@@ -359,7 +360,7 @@ export function createLandmarks(o) {
     if (key) sharedMaterials.set(key, { mat, own, textured });
     return { mat, textured, tones: !!def.tones };
   }
-  function geometryOf(a, textured, stone, tones) {
+  function geometryOf(a, textured, stone, tones, keep = false) {
     const geo = new THREE.BufferGeometry();
     if (stone && a.color) {
       const c = cliffCorners(a);
@@ -368,16 +369,17 @@ export function createLandmarks(o) {
       geo.setAttribute('aCliff', new THREE.BufferAttribute(c.aCliff, 4, true));
       geo.computeBoundingSphere();
       geo.computeBoundingBox();
-      return geo;
+      return onGpuOnly(geo);
     }
     geo.setAttribute('position', new THREE.BufferAttribute(a.position, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, 3));
+    const dir = a.normal instanceof Int16Array;      // (data/dracomesh.js: directions in fours of 16 bits)
+    geo.setAttribute('normal', new THREE.BufferAttribute(a.normal, dir ? 4 : 3, dir));
     if (a.uv && textured) geo.setAttribute('uv', new THREE.BufferAttribute(a.uv, 2));
     if (tones && a.color) geo.setAttribute('color', new THREE.BufferAttribute(a.color, 4, true));
     geo.setIndex(new THREE.BufferAttribute(a.index, 1));
     geo.computeBoundingSphere();
     geo.computeBoundingBox();
-    return geo;
+    return keep ? geo : onGpuOnly(geo);
   }
 
   /** A landmark that stands many times: instanced meshes per material and level, a mound per copy. */
@@ -539,7 +541,7 @@ export function createLandmarks(o) {
     for (const [name, e] of drawnParts(parts)) {
       if (!e.lods[0]) continue;
       const { mat, textured, tones } = materialOf(L, name);
-      const mesh = new THREE.Mesh(geometryOf(e.lods[0], textured, false, tones), mat);
+      const mesh = new THREE.Mesh(geometryOf(e.lods[0], textured, false, tones, true), mat);     // (kept: the lift's rope is woven anew as it moves)
       mesh.receiveShadow = true;
       holder.add(mesh);
     }
@@ -548,9 +550,10 @@ export function createLandmarks(o) {
   }
 
   for (const L of data.list.landmarks) {
-    const bytes = data.files[L.id];
-    if (!bytes) continue;
-    const parts = parseLandmark(bytes);
+    const file = data.files[L.id];
+    if (!file) continue;
+    const parts = Array.isArray(file) ? landmarkParts(file) : parseLandmark(file);
+    if (data.once) data.files[L.id] = null;         // (read once: what is drawn of it is all that stays in memory)
     if (L.moves) {
       const c = o.copies && o.copies.get(L.id);
       if (c && c.length) buildMover(L, parts, c[0]);

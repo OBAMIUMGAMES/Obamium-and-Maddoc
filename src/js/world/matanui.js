@@ -107,8 +107,14 @@ export function buildMataNui(world, cfg, assets = {}) {
   const water = createWater({ world, surface, cfg: cfg.water, horizon, volcano: meta.mangai, currents: assets.currents || null });
   group.add(water.group);
   // the kits' models: what stands on the ground is made of them (a kit is read when something first asks for it)
-  const kitCache = new Map();
-  const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, assets.kits && assets.kits[name] ? parseKit(assets.kits[name]) : null); return kitCache.get(name); } };
+  // (`once`: the caller has no other use for the files: a kit's is let go of when it has been read)
+  const kitCache = new Map(), takeKit = (name) => {
+    const bytes = assets.kits && assets.kits[name];
+    if (!bytes) return null;
+    if (assets.once) assets.kits[name] = null;
+    return parseKit(bytes);
+  };
+  const kits = { get(name) { if (!kitCache.has(name)) kitCache.set(name, takeKit(name)); return kitCache.get(name); } };
   // villages and landmarks (absent until the pipeline has laid them out)
   const structures = meta.structures ? createStructures({ world, data: meta.structures, kits, ground, layers, means: meanList, tiles: texMetres, cfg: cfg.structures, water: water.textures, horizon }) : null;
   if (structures) group.add(structures.group);
